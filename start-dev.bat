@@ -7,7 +7,7 @@ set "ROOT=%~dp0"
 if "%ROOT:~-1%"=="\" set "ROOT=%ROOT:~0,-1%"
 
 echo ========================================
-echo  ISL Avatar - Hackathon Demo Launcher
+echo  ISL Avatar - Demo Launcher
 echo ========================================
 echo.
 
