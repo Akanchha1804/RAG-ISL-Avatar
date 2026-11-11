@@ -15,9 +15,9 @@ export default function GlossDisplay({ result }) {
   const similarity =
     typeof result.similarity === 'number' ? result.similarity : null;
 
-  // There is no avatar renderer in this build, so the panel only reports what
-  // the backend produced. It says so plainly instead of implying that these
-  // glosses are being signed.
+  // The avatar renders baked clips for reviewer-approved sentences. For a
+  // sentence with no baked clip the panel says so instead of implying that
+  // the glosses are being signed.
   return (
     <div className="bg-white/5 border border-white/10 rounded-lg p-4 space-y-3">
       <h3 className="font-semibold text-white">Translation Result</h3>
@@ -111,7 +111,16 @@ export default function GlossDisplay({ result }) {
       )}
 
       <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400">
-        <span>No sign animation in this build: glosses only.</span>
+        {result.animation_url ? (
+          <span className="text-emerald-300">Playing baked avatar animation.</span>
+        ) : Array.isArray(result.animation_clips) && result.animation_clips.length > 0 ? (
+          <span className="text-amber-300">
+            Signing {result.animation_clips.length} of {glosses.length} glosses
+            {' '}(experimental gloss-by-gloss - not fluent ISL).
+          </span>
+        ) : (
+          <span>No baked sign for these glosses: text only.</span>
+        )}
         {Array.isArray(result.animation?.unresolved_tokens) &&
           result.animation.unresolved_tokens.length > 0 && (
             <span className="text-amber-300">

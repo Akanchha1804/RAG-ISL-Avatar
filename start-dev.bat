@@ -26,6 +26,8 @@ REM is not on the machine PATH.
 if exist "%ProgramFiles%\nodejs\npm.cmd" set "PATH=%ProgramFiles%\nodejs;%PATH%"
 if exist "%ProgramFiles(x86)%\nodejs\npm.cmd" set "PATH=%ProgramFiles(x86)%\nodejs;%PATH%"
 if exist "%LOCALAPPDATA%\Programs\nodejs\npm.cmd" set "PATH=%LOCALAPPDATA%\Programs\nodejs;%PATH%"
+REM This machine keeps Node as a portable zip outside PATH.
+if exist "%LOCALAPPDATA%\Programs\nodejs-portable" for /d %%D in ("%LOCALAPPDATA%\Programs\nodejs-portable\node-v*") do if exist "%%D\npm.cmd" set "PATH=%%D;%PATH%"
 if exist "%LOCALAPPDATA%\Volta\bin\npm.cmd" set "PATH=%LOCALAPPDATA%\Volta\bin;%PATH%"
 if exist "%APPDATA%\nvm" for /d %%D in ("%APPDATA%\nvm\v*") do if exist "%%D\npm.cmd" set "PATH=%%D;%PATH%"
 where npm >nul 2>&1
@@ -41,6 +43,14 @@ if not exist "%ROOT%\frontend\node_modules" (
   pushd "%ROOT%\frontend"
   call npm install
   popd
+)
+
+REM Voice needs the Whisper weights on disk. Without them the first recording
+REM spends minutes downloading ~1.6 GB instead of transcribing; say so up front.
+if not exist "%ROOT%\backend\models\faster-whisper-large-v3-turbo\model.bin" (
+  echo [warn] Whisper weights are missing - voice will download ~1.6 GB on first use.
+  echo        Expected: backend\models\faster-whisper-large-v3-turbo\model.bin
+  echo.
 )
 
 REM ---- pick a port ---------------------------------------------------------
@@ -66,15 +76,27 @@ if not errorlevel 1 (
   echo [port] 8000 is busy - using 8010 instead.
 )
 
+REM ---- LAN address ---------------------------------------------------------
+REM The UI and the API bind to 0.0.0.0 below, so a phone or a second computer on
+REM the same Wi-Fi can connect. 127.0.0.1 only ever works on this machine.
+set "LANIP="
+for /f "tokens=2 delims=:" %%A in ('ipconfig ^| findstr /c:"IPv4 Address"') do (
+  if not defined LANIP for /f "tokens=*" %%B in ("%%A") do set "LANIP=%%B"
+)
+
 REM ---- backend -------------------------------------------------------------
 REM Set the backend env here, not inline after `&&`: `set VAR=0 && ...`
 REM stores "0 " (trailing space), and main.py compares against "0" exactly,
 REM so the prefetch would run and block startup for minutes.
 set "PYTHONUNBUFFERED=1"
 set "ISL_WARMUP_MODELS=0"
+REM Voice is enabled in the UI, so load Whisper in the background while the
+REM browser opens instead of inside the first recording.
+set "ISL_WARMUP_STT=1"
 echo [1/3] Backend  http://127.0.0.1:!PORT!
+if defined LANIP echo          LAN     http://!LANIP!:!PORT!
 pushd "%ROOT%\backend"
-start "ISL Backend" cmd /k ""%ROOT%\backend\.venv\Scripts\python.exe" -m uvicorn main:app --host 127.0.0.1 --port !PORT!"
+start "ISL Backend" cmd /k ""%ROOT%\backend\.venv\Scripts\python.exe" -m uvicorn main:app --host 0.0.0.0 --port !PORT!"
 popd
 
 set /a TRIES=0
@@ -100,6 +122,7 @@ curl -s --max-time 120 -o nul -X POST -H "Content-Type: application/json" -d "{\
 
 :frontend
 echo [3/3] Frontend http://localhost:5173
+if defined LANIP echo          LAN      http://!LANIP!:5173
 set "ISL_BACKEND_URL=http://127.0.0.1:!PORT!"
 pushd "%ROOT%\frontend"
 start "ISL Frontend" cmd /k "npm run dev"
@@ -113,6 +136,10 @@ echo   hi how are you  /  help me  /  do not worry  /  are you free today
 echo   can you repeat that please  /  congratulations  /  Hindi greeting
 echo.
 echo API docs: http://127.0.0.1:!PORT!/docs
+if defined LANIP echo.
+if defined LANIP echo On another device (same Wi-Fi), open: http://!LANIP!:5173
+if defined LANIP echo If that times out, allow Python/Node through Windows Firewall first.
+if defined LANIP echo.
 echo Close the "ISL Backend" and "ISL Frontend" windows to stop.
 echo.
 

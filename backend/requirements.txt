@@ -14,6 +14,10 @@ fastapi==0.143.5
 uvicorn[standard]==0.54.0
 python-multipart==0.0.32
 faster-whisper==1.2.1
+# faster-whisper 1.2.1 still passes metadata_errors= to av.open(), and av 19
+# dropped that argument: decoding a clip raised TypeError and every voice
+# request answered 500. Keep av below 19 until faster-whisper ships a fix.
+av==16.1.0
 sentence-transformers==6.1.0
 faiss-cpu==1.15.1
 numpy==2.5.4

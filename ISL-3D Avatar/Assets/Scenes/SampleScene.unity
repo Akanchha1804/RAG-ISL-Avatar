@@ -300,7 +300,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 279f05f0622388046acd2b6e768445c8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AvatarRigInspector
-  animator: {fileID: 0}
 --- !u!114 &400158258
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -313,16 +312,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bf2f3b78efa946e4abf400593ca516a3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HandPoseMapper
-  jsonFileName: landmarks.json
-  playAnimation: 1
-  animationSpeed: 1
-  rotationSmoothness: 15
-  invertX: 0
-  invertY: 1
-  invertZ: 1
-  coordinateScale: 1
-  mirrorHands: 0
-  backendUrl: http://localhost:8000
 --- !u!114 &400158259
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -335,9 +324,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 72bc36e28d92406e8ca152b5497120c3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AvatarWebSocketClient
-  serverUrl: ws://localhost:8000/api/avatar/ws
-  handPoseMapper: {fileID: 400158258}
-  httpBaseUrl: http://localhost:8000
+--- !u!114 &400158264
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 400158252}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 770342998ff5f2c48ac009ba45a2393e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SignPlayer
+  clip: help_me_landmarks.json
+  loop: 1
+  speed: 1
+  stopAnimator: 1
 --- !u!1 &410087039
 GameObject:
   m_ObjectHideFlags: 0
@@ -614,6 +616,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -1728013695380148634, guid: e8e3a8dafb1e0314b9528bea4b1e006c, type: 3}
       insertIndex: -1
       addedObject: {fileID: 400158259}
+    - targetCorrespondingSourceObject: {fileID: -1728013695380148634, guid: e8e3a8dafb1e0314b9528bea4b1e006c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 400158264}
     - targetCorrespondingSourceObject: {fileID: -4732165671218428268, guid: e8e3a8dafb1e0314b9528bea4b1e006c, type: 3}
       insertIndex: -1
       addedObject: {fileID: 77772682}
@@ -696,9 +701,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 17b9f6d414a31c243b5ac7fbf02de027, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LandmarkLoader
-  jsonFileName: landmarks.json
-  coordinateScale: 4
-  landmarkSize: 0.04
 --- !u!4 &1755785389
 Transform:
   m_ObjectHideFlags: 0

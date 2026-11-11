@@ -11,6 +11,11 @@ function pickMimeType() {
   return '';
 }
 
+// The UI guard is 180 s and CPU transcription runs at roughly 1/10 real time,
+// so an unbounded recording turns into a multi-minute wait that looks hung.
+// One sentence fits comfortably in 30 s.
+const MAX_RECORDING_MS = 30000;
+
 export default function MicRecorder({ onAudioReady }) {
   const [isRecording, setIsRecording] = useState(false);
   const [audioURL, setAudioURL] = useState(null);
@@ -19,6 +24,14 @@ export default function MicRecorder({ onAudioReady }) {
   const streamRef = useRef(null);
   const chunksRef = useRef([]);
   const urlRef = useRef(null);
+  const autoStopRef = useRef(null);
+
+  const clearAutoStop = useCallback(() => {
+    if (autoStopRef.current) {
+      clearTimeout(autoStopRef.current);
+      autoStopRef.current = null;
+    }
+  }, []);
 
   const releaseMedia = useCallback(() => {
     if (streamRef.current) {
@@ -30,6 +43,7 @@ export default function MicRecorder({ onAudioReady }) {
   // Unmounting mid-recording used to leave the microphone light on.
   useEffect(
     () => () => {
+      clearAutoStop();
       try {
         if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
           mediaRecorderRef.current.stop();
@@ -40,11 +54,22 @@ export default function MicRecorder({ onAudioReady }) {
       releaseMedia();
       if (urlRef.current) URL.revokeObjectURL(urlRef.current);
     },
-    [releaseMedia],
+    [releaseMedia, clearAutoStop],
   );
 
   const startRecording = useCallback(async () => {
     setError(null);
+    // getUserMedia only exists in a secure context. Reaching the dev server as
+    // http://192.168.x.x:5173 is not one, so without this check the button just
+    // failed with a misleading "could not access" message.
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setError(
+        window.isSecureContext
+          ? 'This browser cannot record audio. Try Chrome, Edge or Firefox.'
+          : 'The microphone needs a secure page: open http://localhost:5173 on this computer, or serve the UI over HTTPS for other devices.',
+      );
+      return;
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
@@ -61,12 +86,15 @@ export default function MicRecorder({ onAudioReady }) {
       };
 
       mediaRecorder.onerror = () => {
+        clearAutoStop();
         setError('Recording failed. Please try again.');
         setIsRecording(false);
         releaseMedia();
       };
 
       mediaRecorder.onstop = () => {
+        clearAutoStop();
+        setIsRecording(false);
         const type = mediaRecorder.mimeType || 'audio/webm';
         const blob = new Blob(chunksRef.current, { type });
 
@@ -90,24 +118,34 @@ export default function MicRecorder({ onAudioReady }) {
 
       mediaRecorder.start();
       setIsRecording(true);
+      autoStopRef.current = setTimeout(() => {
+        const active = mediaRecorderRef.current;
+        if (active && active.state === 'recording') active.stop();
+      }, MAX_RECORDING_MS);
     } catch (err) {
       console.error('Microphone error:', err);
+      clearAutoStop();
       releaseMedia();
-      setError(
-        err.name === 'NotAllowedError'
-          ? 'Microphone access denied. Please allow microphone access and retry.'
-          : 'Could not access the microphone on this device.',
-      );
+      if (err.name === 'NotAllowedError' || err.name === 'SecurityError') {
+        setError('Microphone access denied. Please allow microphone access and retry.');
+      } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+        setError('No microphone found. Connect one and retry.');
+      } else if (err.name === 'NotReadableError') {
+        setError('The microphone is in use by another app. Close it and retry.');
+      } else {
+        setError('Could not access the microphone on this device.');
+      }
     }
-  }, [onAudioReady, releaseMedia]);
+  }, [onAudioReady, releaseMedia, clearAutoStop]);
 
   const stopRecording = useCallback(() => {
+    clearAutoStop();
     const recorder = mediaRecorderRef.current;
     if (recorder && recorder.state === 'recording') {
       recorder.stop();
       setIsRecording(false);
     }
-  }, []);
+  }, [clearAutoStop]);
 
   return (
     <div className="flex flex-col items-center gap-3">

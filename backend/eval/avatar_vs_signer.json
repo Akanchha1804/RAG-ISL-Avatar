@@ -1,0 +1,2062 @@
+{
+  "metric": "per-joint handshape angles (degrees): signer landmarks vs forward kinematics of the baked VRM bone rotations",
+  "channel_definitions": {
+    "<finger>.prox": "angle(wrist->MCP, MCP->PIP) - knuckle bend",
+    "<finger>.mid": "angle(MCP->PIP, PIP->DIP) - proximal interphalangeal bend",
+    "<finger>.dist": "angle(PIP->DIP, DIP->tip) - distal interphalangeal bend",
+    "thumb.abd": "angle(palm axis, thumb CMC->MCP) - thumb splay. The generic prox formula is not used for the thumb because on the avatar wrist->Thumb1 is a fixed rig offset, not a joint angle."
+  },
+  "notes": [
+    "Frames are compared by index; every gloss pair has equal frame counts (frame_mismatches is empty), so no resampling was applied.",
+    "The avatar side uses the same local quaternions the browser applies, propagated through the VRM hierarchy from baked Unity humanoid names.",
+    "thumb.abd keeps a constant offset because the avatar's rest thumb is more splayed than the signers' (~15 deg). That is rig geometry, not tracking error; the motion still correlates at r~0.91."
+  ],
+  "glosses_analyzed": 184,
+  "glosses_skipped": 0,
+  "total_samples": 171000,
+  "overall_mae_deg": 1.53,
+  "overall_median_deg": 0.0,
+  "within_10deg": 0.964,
+  "within_20deg": 0.987,
+  "mean_channel_r": 0.98,
+  "median_channel_r": 0.986,
+  "frame_mismatches": [],
+  "skipped": [],
+  "rest_angles_left": {
+    "thumb.abd": 40.93,
+    "thumb.mid": 2.6,
+    "thumb.dist": 0.0,
+    "index.prox": 19.61,
+    "index.mid": 2.07,
+    "index.dist": 0.0,
+    "middle.prox": 6.87,
+    "middle.mid": 0.0,
+    "middle.dist": 0.0,
+    "ring.prox": 13.83,
+    "ring.mid": 0.0,
+    "ring.dist": 0.0,
+    "little.prox": 27.23,
+    "little.mid": 0.0,
+    "little.dist": 0.0
+  },
+  "channels": {
+    "thumb.abd": {
+      "n": 11400,
+      "mae": 2.33,
+      "signer_mean": 25.6,
+      "avatar_mean": 25.6,
+      "r": 0.942
+    },
+    "thumb.mid": {
+      "n": 11400,
+      "mae": 0.01,
+      "signer_mean": 17.3,
+      "avatar_mean": 17.3,
+      "r": 0.999
+    },
+    "thumb.dist": {
+      "n": 11400,
+      "mae": 0.01,
+      "signer_mean": 18.8,
+      "avatar_mean": 18.8,
+      "r": 1.0
+    },
+    "index.prox": {
+      "n": 11400,
+      "mae": 5.49,
+      "signer_mean": 38.7,
+      "avatar_mean": 41.0,
+      "r": 0.954
+    },
+    "index.mid": {
+      "n": 11400,
+      "mae": 0.39,
+      "signer_mean": 30.0,
+      "avatar_mean": 30.0,
+      "r": 0.995
+    },
+    "index.dist": {
+      "n": 11400,
+      "mae": 0.31,
+      "signer_mean": 15.9,
+      "avatar_mean": 16.1,
+      "r": 0.985
+    },
+    "middle.prox": {
+      "n": 11400,
+      "mae": 2.39,
+      "signer_mean": 40.7,
+      "avatar_mean": 39.8,
+      "r": 0.986
+    },
+    "middle.mid": {
+      "n": 11400,
+      "mae": 0.82,
+      "signer_mean": 44.5,
+      "avatar_mean": 44.4,
+      "r": 0.992
+    },
+    "middle.dist": {
+      "n": 11400,
+      "mae": 0.7,
+      "signer_mean": 21.0,
+      "avatar_mean": 21.4,
+      "r": 0.972
+    },
+    "ring.prox": {
+      "n": 11400,
+      "mae": 2.61,
+      "signer_mean": 40.7,
+      "avatar_mean": 40.1,
+      "r": 0.987
+    },
+    "ring.mid": {
+      "n": 11400,
+      "mae": 1.01,
+      "signer_mean": 54.3,
+      "avatar_mean": 54.1,
+      "r": 0.992
+    },
+    "ring.dist": {
+      "n": 11400,
+      "mae": 0.87,
+      "signer_mean": 21.3,
+      "avatar_mean": 21.8,
+      "r": 0.959
+    },
+    "little.prox": {
+      "n": 11400,
+      "mae": 4.45,
+      "signer_mean": 42.7,
+      "avatar_mean": 43.8,
+      "r": 0.974
+    },
+    "little.mid": {
+      "n": 11400,
+      "mae": 0.87,
+      "signer_mean": 52.2,
+      "avatar_mean": 52.1,
+      "r": 0.993
+    },
+    "little.dist": {
+      "n": 11400,
+      "mae": 0.65,
+      "signer_mean": 20.1,
+      "avatar_mean": 20.5,
+      "r": 0.969
+    }
+  },
+  "per_gloss": [
+    {
+      "gloss": "nice",
+      "frames": 54,
+      "samples": 810,
+      "mae": 0.46,
+      "median": 0.0,
+      "p90": 1.34,
+      "within_10deg": 0.994,
+      "within_20deg": 0.996
+    },
+    {
+      "gloss": "beautiful",
+      "frames": 52,
+      "samples": 780,
+      "mae": 0.62,
+      "median": 0.0,
+      "p90": 1.85,
+      "within_10deg": 0.995,
+      "within_20deg": 1.0
+    },
+    {
+      "gloss": "like",
+      "frames": 47,
+      "samples": 705,
+      "mae": 0.65,
+      "median": 0.0,
+      "p90": 2.21,
+      "within_10deg": 0.999,
+      "within_20deg": 1.0
+    },
+    {
+      "gloss": "food",
+      "frames": 38,
+      "samples": 570,
+      "mae": 0.67,
+      "median": 0.0,
+      "p90": 2.64,
+      "within_10deg": 1.0,
+      "within_20deg": 1.0
+    },
+    {
+      "gloss": "in",
+      "frames": 47,
+      "samples": 1275,
+      "mae": 0.71,
+      "median": 0.0,
+      "p90": 2.67,
+      "within_10deg": 0.995,
+      "within_20deg": 0.998
+    },
+    {
+      "gloss": "fine",
+      "frames": 60,
+      "samples": 1650,
+      "mae": 0.72,
+      "median": 0.0,
+      "p90": 1.59,
+      "within_10deg": 0.986,
+      "within_20deg": 0.995
+    },
+    {
+      "gloss": "kind",
+      "frames": 70,
+      "samples": 1020,
+      "mae": 0.72,
+      "median": 0.0,
+      "p90": 2.78,
+      "within_10deg": 0.996,
+      "within_20deg": 1.0
+    },
+    {
+      "gloss": "things",
+      "frames": 50,
+      "samples": 1305,
+      "mae": 0.74,
+      "median": 0.0,
+      "p90": 2.06,
+      "within_10deg": 0.993,
+      "within_20deg": 0.996
+    },
+    {
+      "gloss": "of",
+      "frames": 26,
+      "samples": 720,
+      "mae": 0.76,
+      "median": 0.0,
+      "p90": 2.28,
+      "within_10deg": 0.996,
+      "within_20deg": 1.0
+    },
+    {
+      "gloss": "office",
+      "frames": 33,
+      "samples": 495,
+      "mae": 0.76,
+      "median": 0.0,
+      "p90": 2.24,
+      "within_10deg": 0.986,
+      "within_20deg": 1.0
+    },
+    {
+      "gloss": "understand",
+      "frames": 32,
+      "samples": 435,
+      "mae": 0.77,
+      "median": 0.0,
+      "p90": 2.32,
+      "within_10deg": 0.993,
+      "within_20deg": 0.998
+    },
+    {
+      "gloss": "today",
+      "frames": 33,
+      "samples": 495,
+      "mae": 0.79,
+      "median": 0.0,
+      "p90": 2.19,
+      "within_10deg": 0.992,
+      "within_20deg": 1.0
+    },
+    {
+      "gloss": "eat",
+      "frames": 57,
+      "samples": 855,
+      "mae": 0.81,
+      "median": 0.0,
+      "p90": 2.09,
+      "within_10deg": 0.982,
+      "within_20deg": 0.999
+    },
+    {
+      "gloss": "no",
+      "frames": 45,
+      "samples": 675,
+      "mae": 0.81,
+      "median": 0.0,
+      "p90": 1.26,
+      "within_10deg": 0.981,
+      "within_20deg": 0.993
+    },
+    {
+      "gloss": "make",
+      "frames": 41,
+      "samples": 1155,
+      "mae": 0.82,
+      "median": 0.0,
+      "p90": 3.04,
+      "within_10deg": 0.996,
+      "within_20deg": 0.998
+    },
+    {
+      "gloss": "one",
+      "frames": 25,
+      "samples": 375,
+      "mae": 0.82,
+      "median": 0.0,
+      "p90": 2.43,
+      "within_10deg": 1.0,
+      "within_20deg": 1.0
+    },
+    {
+      "gloss": "they",
+      "frames": 30,
+      "samples": 450,
+      "mae": 0.82,
+      "median": 0.0,
+      "p90": 2.1,
+      "within_10deg": 0.989,
+      "within_20deg": 0.993
+    },
+    {
+      "gloss": "which",
+      "frames": 38,
+      "samples": 570,
+      "mae": 0.83,
+      "median": 0.0,
+      "p90": 3.08,
+      "within_10deg": 0.996,
+      "within_20deg": 1.0
+    },
+    {
+      "gloss": "please",
+      "frames": 44,
+      "samples": 630,
+      "mae": 0.84,
+      "median": 0.0,
+      "p90": 2.56,
+      "within_10deg": 0.994,
+      "within_20deg": 0.997
+    },
+    {
+      "gloss": "free",
+      "frames": 58,
+      "samples": 1680,
+      "mae": 0.85,
+      "median": 0.0,
+      "p90": 1.63,
+      "within_10deg": 0.989,
+      "within_20deg": 0.992
+    },
+    {
+      "gloss": "how",
+      "frames": 20,
+      "samples": 300,
+      "mae": 0.85,
+      "median": 0.0,
+      "p90": 2.89,
+      "within_10deg": 1.0,
+      "within_20deg": 1.0
+    },
+    {
+      "gloss": "see",
+      "frames": 56,
+      "samples": 840,
+      "mae": 0.85,
+      "median": 0.0,
+      "p90": 3.34,
+      "within_10deg": 0.993,
+      "within_20deg": 0.993
+    },
+    {
+      "gloss": "school",
+      "frames": 46,
+      "samples": 1245,
+      "mae": 0.86,
+      "median": 0.0,
+      "p90": 1.51,
+      "within_10deg": 0.984,
+      "within_20deg": 0.99
+    },
+    {
+      "gloss": "cry",
+      "frames": 47,
+      "samples": 1305,
+      "mae": 0.88,
+      "median": 0.0,
+      "p90": 1.76,
+      "within_10deg": 0.99,
+      "within_20deg": 0.991
+    },
+    {
+      "gloss": "something",
+      "frames": 37,
+      "samples": 885,
+      "mae": 0.88,
+      "median": 0.0,
+      "p90": 2.79,
+      "within_10deg": 0.988,
+      "within_20deg": 1.0
+    },
+    {
+      "gloss": "yes",
+      "frames": 39,
+      "samples": 555,
+      "mae": 0.9,
+      "median": 0.0,
+      "p90": 2.26,
+      "within_10deg": 0.986,
+      "within_20deg": 0.996
+    },
+    {
+      "gloss": "with",
+      "frames": 25,
+      "samples": 705,
+      "mae": 0.92,
+      "median": 0.0,
+      "p90": 2.45,
+      "within_10deg": 0.989,
+      "within_20deg": 0.999
+    },
+    {
+      "gloss": "any",
+      "frames": 47,
+      "samples": 1290,
+      "mae": 0.93,
+      "median": 0.0,
+      "p90": 2.66,
+      "within_10deg": 0.985,
+      "within_20deg": 0.995
+    },
+    {
+      "gloss": "need",
+      "frames": 41,
+      "samples": 1140,
+      "mae": 0.93,
+      "median": 0.0,
+      "p90": 2.87,
+      "within_10deg": 0.994,
+      "within_20deg": 0.996
+    },
+    {
+      "gloss": "slower",
+      "frames": 78,
+      "samples": 2250,
+      "mae": 0.93,
+      "median": 0.0,
+      "p90": 3.36,
+      "within_10deg": 0.993,
+      "within_20deg": 0.999
+    },
+    {
+      "gloss": "health",
+      "frames": 69,
+      "samples": 1605,
+      "mae": 0.94,
+      "median": 0.0,
+      "p90": 2.61,
+      "within_10deg": 0.98,
+      "within_20deg": 0.996
+    },
+    {
+      "gloss": "repeat",
+      "frames": 45,
+      "samples": 1200,
+      "mae": 0.94,
+      "median": 0.0,
+      "p90": 3.33,
+      "within_10deg": 0.987,
+      "within_20deg": 0.999
+    },
+    {
+      "gloss": "learn",
+      "frames": 52,
+      "samples": 780,
+      "mae": 0.95,
+      "median": 0.0,
+      "p90": 2.47,
+      "within_10deg": 0.985,
+      "within_20deg": 0.995
+    },
+    {
+      "gloss": "thank_you",
+      "frames": 31,
+      "samples": 465,
+      "mae": 0.95,
+      "median": 0.0,
+      "p90": 3.19,
+      "within_10deg": 0.976,
+      "within_20deg": 1.0
+    },
+    {
+      "gloss": "name",
+      "frames": 35,
+      "samples": 525,
+      "mae": 0.96,
+      "median": 0.0,
+      "p90": 2.29,
+      "within_10deg": 0.99,
+      "within_20deg": 0.994
+    },
+    {
+      "gloss": "write",
+      "frames": 58,
+      "samples": 1650,
+      "mae": 0.96,
+      "median": 0.0,
+      "p90": 2.6,
+      "within_10deg": 0.987,
+      "within_20deg": 0.996
+    },
+    {
+      "gloss": "agree",
+      "frames": 66,
+      "samples": 1875,
+      "mae": 0.97,
+      "median": 0.0,
+      "p90": 2.98,
+      "within_10deg": 0.993,
+      "within_20deg": 0.997
+    },
+    {
+      "gloss": "fever",
+      "frames": 56,
+      "samples": 840,
+      "mae": 0.97,
+      "median": 0.0,
+      "p90": 1.95,
+      "within_10deg": 0.98,
+      "within_20deg": 0.993
+    },
+    {
+      "gloss": "comb",
+      "frames": 83,
+      "samples": 1245,
+      "mae": 0.98,
+      "median": 0.0,
+      "p90": 2.6,
+      "within_10deg": 0.986,
+      "within_20deg": 0.995
+    },
+    {
+      "gloss": "glass",
+      "frames": 67,
+      "samples": 870,
+      "mae": 0.98,
+      "median": 0.0,
+      "p90": 1.93,
+      "within_10deg": 0.986,
+      "within_20deg": 0.99
+    },
+    {
+      "gloss": "mean",
+      "frames": 49,
+      "samples": 735,
+      "mae": 0.98,
+      "median": 0.0,
+      "p90": 1.41,
+      "within_10deg": 0.982,
+      "within_20deg": 0.986
+    },
+    {
+      "gloss": "talk",
+      "frames": 121,
+      "samples": 1815,
+      "mae": 0.99,
+      "median": 0.0,
+      "p90": 2.9,
+      "within_10deg": 0.988,
+      "within_20deg": 0.998
+    },
+    {
+      "gloss": "more",
+      "frames": 52,
+      "samples": 1380,
+      "mae": 1.01,
+      "median": 0.0,
+      "p90": 3.71,
+      "within_10deg": 0.998,
+      "within_20deg": 0.999
+    },
+    {
+      "gloss": "about",
+      "frames": 31,
+      "samples": 870,
+      "mae": 1.02,
+      "median": 0.0,
+      "p90": 2.06,
+      "within_10deg": 0.993,
+      "within_20deg": 0.993
+    },
+    {
+      "gloss": "small",
+      "frames": 35,
+      "samples": 1020,
+      "mae": 1.04,
+      "median": 0.0,
+      "p90": 3.87,
+      "within_10deg": 1.0,
+      "within_20deg": 1.0
+    },
+    {
+      "gloss": "to",
+      "frames": 26,
+      "samples": 705,
+      "mae": 1.04,
+      "median": 0.0,
+      "p90": 2.67,
+      "within_10deg": 0.982,
+      "within_20deg": 1.0
+    },
+    {
+      "gloss": "ask",
+      "frames": 37,
+      "samples": 900,
+      "mae": 1.05,
+      "median": 0.0,
+      "p90": 2.78,
+      "within_10deg": 0.993,
+      "within_20deg": 0.999
+    },
+    {
+      "gloss": "market",
+      "frames": 41,
+      "samples": 930,
+      "mae": 1.05,
+      "median": 0.0,
+      "p90": 2.74,
+      "within_10deg": 0.982,
+      "within_20deg": 0.994
+    },
+    {
+      "gloss": "why",
+      "frames": 34,
+      "samples": 495,
+      "mae": 1.06,
+      "median": 0.0,
+      "p90": 3.07,
+      "within_10deg": 0.99,
+      "within_20deg": 0.998
+    },
+    {
+      "gloss": "rice",
+      "frames": 27,
+      "samples": 750,
+      "mae": 1.07,
+      "median": 0.0,
+      "p90": 2.93,
+      "within_10deg": 0.985,
+      "within_20deg": 0.996
+    },
+    {
+      "gloss": "come",
+      "frames": 31,
+      "samples": 465,
+      "mae": 1.08,
+      "median": 0.0,
+      "p90": 2.3,
+      "within_10deg": 0.974,
+      "within_20deg": 0.996
+    },
+    {
+      "gloss": "chat",
+      "frames": 92,
+      "samples": 2235,
+      "mae": 1.09,
+      "median": 0.0,
+      "p90": 2.32,
+      "within_10deg": 0.974,
+      "within_20deg": 0.991
+    },
+    {
+      "gloss": "cold",
+      "frames": 34,
+      "samples": 960,
+      "mae": 1.11,
+      "median": 0.0,
+      "p90": 3.03,
+      "within_10deg": 0.988,
+      "within_20deg": 0.994
+    },
+    {
+      "gloss": "mother",
+      "frames": 63,
+      "samples": 945,
+      "mae": 1.11,
+      "median": 0.0,
+      "p90": 3.05,
+      "within_10deg": 0.966,
+      "within_20deg": 0.998
+    },
+    {
+      "gloss": "child",
+      "frames": 181,
+      "samples": 5175,
+      "mae": 1.13,
+      "median": 0.0,
+      "p90": 3.31,
+      "within_10deg": 0.987,
+      "within_20deg": 0.996
+    },
+    {
+      "gloss": "our",
+      "frames": 41,
+      "samples": 810,
+      "mae": 1.13,
+      "median": 0.0,
+      "p90": 3.5,
+      "within_10deg": 0.988,
+      "within_20deg": 0.995
+    },
+    {
+      "gloss": "shop",
+      "frames": 43,
+      "samples": 1050,
+      "mae": 1.13,
+      "median": 0.0,
+      "p90": 4.0,
+      "within_10deg": 0.992,
+      "within_20deg": 0.999
+    },
+    {
+      "gloss": "give",
+      "frames": 23,
+      "samples": 240,
+      "mae": 1.14,
+      "median": 0.0,
+      "p90": 3.25,
+      "within_10deg": 0.975,
+      "within_20deg": 0.988
+    },
+    {
+      "gloss": "go",
+      "frames": 32,
+      "samples": 480,
+      "mae": 1.15,
+      "median": 0.0,
+      "p90": 3.45,
+      "within_10deg": 0.979,
+      "within_20deg": 0.998
+    },
+    {
+      "gloss": "doe",
+      "frames": 158,
+      "samples": 3270,
+      "mae": 1.16,
+      "median": 0.0,
+      "p90": 3.23,
+      "within_10deg": 0.98,
+      "within_20deg": 0.993
+    },
+    {
+      "gloss": "some",
+      "frames": 41,
+      "samples": 615,
+      "mae": 1.16,
+      "median": 0.0,
+      "p90": 4.13,
+      "within_10deg": 0.99,
+      "within_20deg": 1.0
+    },
+    {
+      "gloss": "worry",
+      "frames": 61,
+      "samples": 1710,
+      "mae": 1.17,
+      "median": 0.0,
+      "p90": 3.25,
+      "within_10deg": 0.973,
+      "within_20deg": 0.999
+    },
+    {
+      "gloss": "student",
+      "frames": 36,
+      "samples": 540,
+      "mae": 1.19,
+      "median": 0.0,
+      "p90": 3.53,
+      "within_10deg": 0.98,
+      "within_20deg": 0.993
+    },
+    {
+      "gloss": "try",
+      "frames": 41,
+      "samples": 1185,
+      "mae": 1.19,
+      "median": 0.0,
+      "p90": 3.74,
+      "within_10deg": 0.987,
+      "within_20deg": 0.997
+    },
+    {
+      "gloss": "it",
+      "frames": 30,
+      "samples": 450,
+      "mae": 1.2,
+      "median": 0.0,
+      "p90": 3.41,
+      "within_10deg": 0.987,
+      "within_20deg": 0.996
+    },
+    {
+      "gloss": "sorry",
+      "frames": 50,
+      "samples": 750,
+      "mae": 1.21,
+      "median": 0.0,
+      "p90": 2.25,
+      "within_10deg": 0.979,
+      "within_20deg": 0.985
+    },
+    {
+      "gloss": "doctor",
+      "frames": 39,
+      "samples": 585,
+      "mae": 1.22,
+      "median": 0.0,
+      "p90": 4.22,
+      "within_10deg": 0.942,
+      "within_20deg": 1.0
+    },
+    {
+      "gloss": "teacher",
+      "frames": 36,
+      "samples": 1020,
+      "mae": 1.22,
+      "median": 0.0,
+      "p90": 3.44,
+      "within_10deg": 0.988,
+      "within_20deg": 0.996
+    },
+    {
+      "gloss": "father",
+      "frames": 84,
+      "samples": 1260,
+      "mae": 1.23,
+      "median": 0.0,
+      "p90": 2.43,
+      "within_10deg": 0.972,
+      "within_20deg": 0.984
+    },
+    {
+      "gloss": "tell",
+      "frames": 58,
+      "samples": 870,
+      "mae": 1.24,
+      "median": 0.0,
+      "p90": 3.14,
+      "within_10deg": 0.962,
+      "within_20deg": 0.994
+    },
+    {
+      "gloss": "where",
+      "frames": 37,
+      "samples": 765,
+      "mae": 1.24,
+      "median": 0.0,
+      "p90": 3.12,
+      "within_10deg": 0.971,
+      "within_20deg": 0.988
+    },
+    {
+      "gloss": "namaste",
+      "frames": 35,
+      "samples": 1020,
+      "mae": 1.27,
+      "median": 0.0,
+      "p90": 4.63,
+      "within_10deg": 0.959,
+      "within_20deg": 1.0
+    },
+    {
+      "gloss": "room",
+      "frames": 81,
+      "samples": 2280,
+      "mae": 1.28,
+      "median": 0.0,
+      "p90": 2.8,
+      "within_10deg": 0.98,
+      "within_20deg": 0.989
+    },
+    {
+      "gloss": "place",
+      "frames": 55,
+      "samples": 1155,
+      "mae": 1.29,
+      "median": 0.0,
+      "p90": 3.27,
+      "within_10deg": 0.967,
+      "within_20deg": 0.99
+    },
+    {
+      "gloss": "age",
+      "frames": 82,
+      "samples": 1140,
+      "mae": 1.3,
+      "median": 0.0,
+      "p90": 4.35,
+      "within_10deg": 0.955,
+      "within_20deg": 1.0
+    },
+    {
+      "gloss": "brother",
+      "frames": 124,
+      "samples": 1860,
+      "mae": 1.3,
+      "median": 0.0,
+      "p90": 3.07,
+      "within_10deg": 0.966,
+      "within_20deg": 0.99
+    },
+    {
+      "gloss": "love",
+      "frames": 42,
+      "samples": 1170,
+      "mae": 1.3,
+      "median": 0.0,
+      "p90": 2.82,
+      "within_10deg": 0.983,
+      "within_20deg": 0.988
+    },
+    {
+      "gloss": "your",
+      "frames": 37,
+      "samples": 555,
+      "mae": 1.3,
+      "median": 0.0,
+      "p90": 2.36,
+      "within_10deg": 0.975,
+      "within_20deg": 0.986
+    },
+    {
+      "gloss": "college",
+      "frames": 39,
+      "samples": 810,
+      "mae": 1.31,
+      "median": 0.0,
+      "p90": 1.96,
+      "within_10deg": 0.973,
+      "within_20deg": 0.979
+    },
+    {
+      "gloss": "we",
+      "frames": 28,
+      "samples": 510,
+      "mae": 1.32,
+      "median": 0.0,
+      "p90": 3.41,
+      "within_10deg": 0.975,
+      "within_20deg": 0.988
+    },
+    {
+      "gloss": "home",
+      "frames": 58,
+      "samples": 1485,
+      "mae": 1.33,
+      "median": 0.0,
+      "p90": 4.29,
+      "within_10deg": 0.955,
+      "within_20deg": 1.0
+    },
+    {
+      "gloss": "new",
+      "frames": 54,
+      "samples": 780,
+      "mae": 1.33,
+      "median": 0.0,
+      "p90": 2.44,
+      "within_10deg": 0.978,
+      "within_20deg": 0.985
+    },
+    {
+      "gloss": "man",
+      "frames": 210,
+      "samples": 3135,
+      "mae": 1.34,
+      "median": 0.0,
+      "p90": 2.66,
+      "within_10deg": 0.967,
+      "within_20deg": 0.984
+    },
+    {
+      "gloss": "them",
+      "frames": 21,
+      "samples": 315,
+      "mae": 1.35,
+      "median": 0.0,
+      "p90": 3.88,
+      "within_10deg": 0.981,
+      "within_20deg": 0.987
+    },
+    {
+      "gloss": "water",
+      "frames": 31,
+      "samples": 465,
+      "mae": 1.36,
+      "median": 0.0,
+      "p90": 3.05,
+      "within_10deg": 0.97,
+      "within_20deg": 0.985
+    },
+    {
+      "gloss": "car",
+      "frames": 49,
+      "samples": 1365,
+      "mae": 1.38,
+      "median": 0.0,
+      "p90": 3.44,
+      "within_10deg": 0.979,
+      "within_20deg": 0.988
+    },
+    {
+      "gloss": "hungry",
+      "frames": 36,
+      "samples": 945,
+      "mae": 1.38,
+      "median": 0.0,
+      "p90": 2.8,
+      "within_10deg": 0.975,
+      "within_20deg": 0.982
+    },
+    {
+      "gloss": "what",
+      "frames": 24,
+      "samples": 360,
+      "mae": 1.38,
+      "median": 0.0,
+      "p90": 4.02,
+      "within_10deg": 0.978,
+      "within_20deg": 0.989
+    },
+    {
+      "gloss": "woman",
+      "frames": 102,
+      "samples": 1500,
+      "mae": 1.38,
+      "median": 0.0,
+      "p90": 3.61,
+      "within_10deg": 0.959,
+      "within_20deg": 0.988
+    },
+    {
+      "gloss": "house",
+      "frames": 65,
+      "samples": 1575,
+      "mae": 1.39,
+      "median": 0.0,
+      "p90": 4.98,
+      "within_10deg": 0.959,
+      "within_20deg": 0.999
+    },
+    {
+      "gloss": "sister",
+      "frames": 115,
+      "samples": 1725,
+      "mae": 1.39,
+      "median": 0.0,
+      "p90": 4.19,
+      "within_10deg": 0.95,
+      "within_20deg": 0.994
+    },
+    {
+      "gloss": "morning",
+      "frames": 48,
+      "samples": 720,
+      "mae": 1.41,
+      "median": 0.0,
+      "p90": 3.74,
+      "within_10deg": 0.96,
+      "within_20deg": 0.986
+    },
+    {
+      "gloss": "meet",
+      "frames": 51,
+      "samples": 1485,
+      "mae": 1.42,
+      "median": 0.0,
+      "p90": 3.99,
+      "within_10deg": 0.989,
+      "within_20deg": 0.991
+    },
+    {
+      "gloss": "hospital",
+      "frames": 30,
+      "samples": 450,
+      "mae": 1.43,
+      "median": 0.0,
+      "p90": 1.77,
+      "within_10deg": 0.964,
+      "within_20deg": 0.978
+    },
+    {
+      "gloss": "read",
+      "frames": 43,
+      "samples": 1245,
+      "mae": 1.43,
+      "median": 0.0,
+      "p90": 5.24,
+      "within_10deg": 0.938,
+      "within_20deg": 0.998
+    },
+    {
+      "gloss": "bread",
+      "frames": 46,
+      "samples": 1155,
+      "mae": 1.44,
+      "median": 0.0,
+      "p90": 2.96,
+      "within_10deg": 0.978,
+      "within_20deg": 0.983
+    },
+    {
+      "gloss": "phone",
+      "frames": 38,
+      "samples": 570,
+      "mae": 1.45,
+      "median": 0.0,
+      "p90": 2.17,
+      "within_10deg": 0.965,
+      "within_20deg": 0.979
+    },
+    {
+      "gloss": "big",
+      "frames": 36,
+      "samples": 825,
+      "mae": 1.46,
+      "median": 0.0,
+      "p90": 4.16,
+      "within_10deg": 0.96,
+      "within_20deg": 0.995
+    },
+    {
+      "gloss": "you",
+      "frames": 30,
+      "samples": 435,
+      "mae": 1.47,
+      "median": 0.0,
+      "p90": 3.94,
+      "within_10deg": 0.966,
+      "within_20deg": 0.986
+    },
+    {
+      "gloss": "know",
+      "frames": 37,
+      "samples": 555,
+      "mae": 1.48,
+      "median": 0.0,
+      "p90": 3.91,
+      "within_10deg": 0.96,
+      "within_20deg": 0.984
+    },
+    {
+      "gloss": "speak",
+      "frames": 35,
+      "samples": 525,
+      "mae": 1.48,
+      "median": 0.0,
+      "p90": 3.73,
+      "within_10deg": 0.966,
+      "within_20deg": 0.994
+    },
+    {
+      "gloss": "work",
+      "frames": 30,
+      "samples": 750,
+      "mae": 1.48,
+      "median": 0.0,
+      "p90": 2.58,
+      "within_10deg": 0.976,
+      "within_20deg": 0.983
+    },
+    {
+      "gloss": "delhi",
+      "frames": 31,
+      "samples": 870,
+      "mae": 1.49,
+      "median": 0.0,
+      "p90": 2.91,
+      "within_10deg": 0.943,
+      "within_20deg": 0.993
+    },
+    {
+      "gloss": "outside",
+      "frames": 35,
+      "samples": 495,
+      "mae": 1.49,
+      "median": 0.0,
+      "p90": 3.88,
+      "within_10deg": 0.952,
+      "within_20deg": 0.996
+    },
+    {
+      "gloss": "very",
+      "frames": 26,
+      "samples": 735,
+      "mae": 1.49,
+      "median": 0.0,
+      "p90": 3.56,
+      "within_10deg": 0.974,
+      "within_20deg": 0.986
+    },
+    {
+      "gloss": "good",
+      "frames": 46,
+      "samples": 690,
+      "mae": 1.5,
+      "median": 0.0,
+      "p90": 2.65,
+      "within_10deg": 0.984,
+      "within_20deg": 0.987
+    },
+    {
+      "gloss": "think",
+      "frames": 56,
+      "samples": 795,
+      "mae": 1.5,
+      "median": 0.0,
+      "p90": 4.46,
+      "within_10deg": 0.926,
+      "within_20deg": 0.996
+    },
+    {
+      "gloss": "when",
+      "frames": 43,
+      "samples": 645,
+      "mae": 1.52,
+      "median": 0.0,
+      "p90": 4.15,
+      "within_10deg": 0.943,
+      "within_20deg": 0.991
+    },
+    {
+      "gloss": "their",
+      "frames": 27,
+      "samples": 405,
+      "mae": 1.53,
+      "median": 0.0,
+      "p90": 2.43,
+      "within_10deg": 0.973,
+      "within_20deg": 0.98
+    },
+    {
+      "gloss": "happy",
+      "frames": 51,
+      "samples": 1140,
+      "mae": 1.54,
+      "median": 0.0,
+      "p90": 3.21,
+      "within_10deg": 0.971,
+      "within_20deg": 0.98
+    },
+    {
+      "gloss": "there",
+      "frames": 26,
+      "samples": 390,
+      "mae": 1.55,
+      "median": 0.0,
+      "p90": 3.38,
+      "within_10deg": 0.956,
+      "within_20deg": 0.977
+    },
+    {
+      "gloss": "help",
+      "frames": 54,
+      "samples": 1260,
+      "mae": 1.57,
+      "median": 0.0,
+      "p90": 3.77,
+      "within_10deg": 0.967,
+      "within_20deg": 0.984
+    },
+    {
+      "gloss": "shirt",
+      "frames": 42,
+      "samples": 630,
+      "mae": 1.57,
+      "median": 0.0,
+      "p90": 2.64,
+      "within_10deg": 0.976,
+      "within_20deg": 0.979
+    },
+    {
+      "gloss": "india",
+      "frames": 53,
+      "samples": 1245,
+      "mae": 1.58,
+      "median": 0.0,
+      "p90": 4.66,
+      "within_10deg": 0.969,
+      "within_20deg": 0.989
+    },
+    {
+      "gloss": "bring",
+      "frames": 31,
+      "samples": 690,
+      "mae": 1.59,
+      "median": 0.0,
+      "p90": 2.74,
+      "within_10deg": 0.97,
+      "within_20deg": 0.977
+    },
+    {
+      "gloss": "tired",
+      "frames": 37,
+      "samples": 930,
+      "mae": 1.59,
+      "median": 0.0,
+      "p90": 5.65,
+      "within_10deg": 0.955,
+      "within_20deg": 0.991
+    },
+    {
+      "gloss": "angry",
+      "frames": 42,
+      "samples": 630,
+      "mae": 1.61,
+      "median": 0.0,
+      "p90": 2.44,
+      "within_10deg": 0.979,
+      "within_20deg": 0.983
+    },
+    {
+      "gloss": "from",
+      "frames": 26,
+      "samples": 375,
+      "mae": 1.62,
+      "median": 0.0,
+      "p90": 5.13,
+      "within_10deg": 0.96,
+      "within_20deg": 0.989
+    },
+    {
+      "gloss": "have",
+      "frames": 51,
+      "samples": 1455,
+      "mae": 1.62,
+      "median": 0.0,
+      "p90": 5.96,
+      "within_10deg": 0.961,
+      "within_20deg": 0.995
+    },
+    {
+      "gloss": "stubborn",
+      "frames": 36,
+      "samples": 840,
+      "mae": 1.62,
+      "median": 0.0,
+      "p90": 3.93,
+      "within_10deg": 0.968,
+      "within_20deg": 0.992
+    },
+    {
+      "gloss": "leave",
+      "frames": 50,
+      "samples": 735,
+      "mae": 1.63,
+      "median": 0.0,
+      "p90": 3.72,
+      "within_10deg": 0.932,
+      "within_20deg": 0.993
+    },
+    {
+      "gloss": "live",
+      "frames": 37,
+      "samples": 1065,
+      "mae": 1.65,
+      "median": 0.0,
+      "p90": 2.99,
+      "within_10deg": 0.942,
+      "within_20deg": 0.99
+    },
+    {
+      "gloss": "me",
+      "frames": 31,
+      "samples": 465,
+      "mae": 1.66,
+      "median": 0.0,
+      "p90": 4.85,
+      "within_10deg": 0.981,
+      "within_20deg": 0.985
+    },
+    {
+      "gloss": "sad",
+      "frames": 52,
+      "samples": 780,
+      "mae": 1.68,
+      "median": 0.0,
+      "p90": 5.54,
+      "within_10deg": 0.946,
+      "within_20deg": 1.0
+    },
+    {
+      "gloss": "take",
+      "frames": 35,
+      "samples": 525,
+      "mae": 1.68,
+      "median": 0.0,
+      "p90": 4.36,
+      "within_10deg": 0.964,
+      "within_20deg": 0.985
+    },
+    {
+      "gloss": "time",
+      "frames": 66,
+      "samples": 1425,
+      "mae": 1.7,
+      "median": 0.0,
+      "p90": 5.72,
+      "within_10deg": 0.954,
+      "within_20deg": 0.995
+    },
+    {
+      "gloss": "boy",
+      "frames": 80,
+      "samples": 1200,
+      "mae": 1.72,
+      "median": 0.0,
+      "p90": 3.53,
+      "within_10deg": 0.967,
+      "within_20deg": 0.979
+    },
+    {
+      "gloss": "all",
+      "frames": 37,
+      "samples": 555,
+      "mae": 1.75,
+      "median": 0.0,
+      "p90": 3.72,
+      "within_10deg": 0.966,
+      "within_20deg": 0.986
+    },
+    {
+      "gloss": "welcome",
+      "frames": 35,
+      "samples": 525,
+      "mae": 1.78,
+      "median": 0.0,
+      "p90": 6.21,
+      "within_10deg": 0.941,
+      "within_20deg": 1.0
+    },
+    {
+      "gloss": "who",
+      "frames": 42,
+      "samples": 495,
+      "mae": 1.78,
+      "median": 0.0,
+      "p90": 3.9,
+      "within_10deg": 0.97,
+      "within_20deg": 0.976
+    },
+    {
+      "gloss": "she",
+      "frames": 36,
+      "samples": 540,
+      "mae": 1.79,
+      "median": 0.0,
+      "p90": 4.98,
+      "within_10deg": 0.974,
+      "within_20deg": 0.981
+    },
+    {
+      "gloss": "do",
+      "frames": 25,
+      "samples": 465,
+      "mae": 1.82,
+      "median": 0.0,
+      "p90": 4.7,
+      "within_10deg": 0.955,
+      "within_20deg": 0.983
+    },
+    {
+      "gloss": "hair",
+      "frames": 69,
+      "samples": 975,
+      "mae": 1.82,
+      "median": 0.0,
+      "p90": 8.29,
+      "within_10deg": 0.925,
+      "within_20deg": 0.997
+    },
+    {
+      "gloss": "not",
+      "frames": 47,
+      "samples": 705,
+      "mae": 1.82,
+      "median": 0.0,
+      "p90": 5.15,
+      "within_10deg": 0.935,
+      "within_20deg": 0.997
+    },
+    {
+      "gloss": "hot",
+      "frames": 43,
+      "samples": 1125,
+      "mae": 1.86,
+      "median": 0.0,
+      "p90": 4.45,
+      "within_10deg": 0.963,
+      "within_20deg": 0.973
+    },
+    {
+      "gloss": "my",
+      "frames": 31,
+      "samples": 465,
+      "mae": 1.86,
+      "median": 0.0,
+      "p90": 2.91,
+      "within_10deg": 0.974,
+      "within_20deg": 0.981
+    },
+    {
+      "gloss": "bus",
+      "frames": 51,
+      "samples": 1395,
+      "mae": 1.87,
+      "median": 0.0,
+      "p90": 5.47,
+      "within_10deg": 0.947,
+      "within_20deg": 0.986
+    },
+    {
+      "gloss": "girl",
+      "frames": 82,
+      "samples": 1215,
+      "mae": 1.87,
+      "median": 0.0,
+      "p90": 4.98,
+      "within_10deg": 0.945,
+      "within_20deg": 0.979
+    },
+    {
+      "gloss": "hide",
+      "frames": 23,
+      "samples": 420,
+      "mae": 1.87,
+      "median": 0.0,
+      "p90": 8.51,
+      "within_10deg": 0.924,
+      "within_20deg": 0.998
+    },
+    {
+      "gloss": "bad",
+      "frames": 28,
+      "samples": 420,
+      "mae": 1.9,
+      "median": 0.0,
+      "p90": 6.67,
+      "within_10deg": 0.94,
+      "within_20deg": 0.986
+    },
+    {
+      "gloss": "trust",
+      "frames": 32,
+      "samples": 735,
+      "mae": 1.91,
+      "median": 0.0,
+      "p90": 4.56,
+      "within_10deg": 0.958,
+      "within_20deg": 0.98
+    },
+    {
+      "gloss": "night",
+      "frames": 45,
+      "samples": 660,
+      "mae": 1.95,
+      "median": 0.0,
+      "p90": 4.2,
+      "within_10deg": 0.95,
+      "within_20deg": 0.97
+    },
+    {
+      "gloss": "family",
+      "frames": 79,
+      "samples": 2040,
+      "mae": 1.96,
+      "median": 0.0,
+      "p90": 5.58,
+      "within_10deg": 0.95,
+      "within_20deg": 0.987
+    },
+    {
+      "gloss": "bored",
+      "frames": 41,
+      "samples": 525,
+      "mae": 1.97,
+      "median": 0.0,
+      "p90": 3.87,
+      "within_10deg": 0.958,
+      "within_20deg": 0.973
+    },
+    {
+      "gloss": "yourself",
+      "frames": 41,
+      "samples": 600,
+      "mae": 2.03,
+      "median": 0.0,
+      "p90": 4.43,
+      "within_10deg": 0.947,
+      "within_20deg": 0.968
+    },
+    {
+      "gloss": "i",
+      "frames": 28,
+      "samples": 420,
+      "mae": 2.06,
+      "median": 0.0,
+      "p90": 2.56,
+      "within_10deg": 0.955,
+      "within_20deg": 0.957
+    },
+    {
+      "gloss": "heart",
+      "frames": 69,
+      "samples": 1035,
+      "mae": 2.07,
+      "median": 0.0,
+      "p90": 4.71,
+      "within_10deg": 0.957,
+      "within_20deg": 0.977
+    },
+    {
+      "gloss": "money",
+      "frames": 21,
+      "samples": 315,
+      "mae": 2.1,
+      "median": 0.0,
+      "p90": 4.71,
+      "within_10deg": 0.968,
+      "within_20deg": 0.975
+    },
+    {
+      "gloss": "train",
+      "frames": 42,
+      "samples": 600,
+      "mae": 2.1,
+      "median": 0.0,
+      "p90": 8.12,
+      "within_10deg": 0.94,
+      "within_20deg": 0.987
+    },
+    {
+      "gloss": "us",
+      "frames": 26,
+      "samples": 390,
+      "mae": 2.1,
+      "median": 0.0,
+      "p90": 3.95,
+      "within_10deg": 0.951,
+      "within_20deg": 0.977
+    },
+    {
+      "gloss": "serve",
+      "frames": 29,
+      "samples": 630,
+      "mae": 2.11,
+      "median": 0.0,
+      "p90": 7.71,
+      "within_10deg": 0.937,
+      "within_20deg": 0.99
+    },
+    {
+      "gloss": "stay",
+      "frames": 48,
+      "samples": 1005,
+      "mae": 2.15,
+      "median": 0.0,
+      "p90": 7.37,
+      "within_10deg": 0.924,
+      "within_20deg": 0.986
+    },
+    {
+      "gloss": "hear",
+      "frames": 71,
+      "samples": 1020,
+      "mae": 2.16,
+      "median": 0.0,
+      "p90": 8.32,
+      "within_10deg": 0.949,
+      "within_20deg": 0.995
+    },
+    {
+      "gloss": "bed",
+      "frames": 62,
+      "samples": 930,
+      "mae": 2.21,
+      "median": 0.0,
+      "p90": 8.16,
+      "within_10deg": 0.927,
+      "within_20deg": 0.977
+    },
+    {
+      "gloss": "old",
+      "frames": 46,
+      "samples": 690,
+      "mae": 2.21,
+      "median": 0.0,
+      "p90": 4.61,
+      "within_10deg": 0.971,
+      "within_20deg": 0.981
+    },
+    {
+      "gloss": "plan",
+      "frames": 76,
+      "samples": 1695,
+      "mae": 2.21,
+      "median": 0.0,
+      "p90": 4.14,
+      "within_10deg": 0.946,
+      "within_20deg": 0.972
+    },
+    {
+      "gloss": "him",
+      "frames": 45,
+      "samples": 675,
+      "mae": 2.22,
+      "median": 0.0,
+      "p90": 7.14,
+      "within_10deg": 0.932,
+      "within_20deg": 0.975
+    },
+    {
+      "gloss": "medicine",
+      "frames": 43,
+      "samples": 645,
+      "mae": 2.24,
+      "median": 0.0,
+      "p90": 5.7,
+      "within_10deg": 0.93,
+      "within_20deg": 0.974
+    },
+    {
+      "gloss": "pour",
+      "frames": 26,
+      "samples": 390,
+      "mae": 2.26,
+      "median": 0.0,
+      "p90": 3.59,
+      "within_10deg": 0.949,
+      "within_20deg": 0.959
+    },
+    {
+      "gloss": "sleep",
+      "frames": 60,
+      "samples": 1035,
+      "mae": 2.29,
+      "median": 0.0,
+      "p90": 7.86,
+      "within_10deg": 0.916,
+      "within_20deg": 0.985
+    },
+    {
+      "gloss": "her",
+      "frames": 38,
+      "samples": 570,
+      "mae": 2.38,
+      "median": 0.0,
+      "p90": 7.56,
+      "within_10deg": 0.944,
+      "within_20deg": 0.982
+    },
+    {
+      "gloss": "book",
+      "frames": 48,
+      "samples": 1155,
+      "mae": 2.51,
+      "median": 0.0,
+      "p90": 9.12,
+      "within_10deg": 0.907,
+      "within_20deg": 0.996
+    },
+    {
+      "gloss": "friend",
+      "frames": 86,
+      "samples": 1545,
+      "mae": 2.53,
+      "median": 0.0,
+      "p90": 4.72,
+      "within_10deg": 0.93,
+      "within_20deg": 0.96
+    },
+    {
+      "gloss": "drink",
+      "frames": 30,
+      "samples": 465,
+      "mae": 2.54,
+      "median": 0.0,
+      "p90": 5.96,
+      "within_10deg": 0.944,
+      "within_20deg": 0.972
+    },
+    {
+      "gloss": "get",
+      "frames": 35,
+      "samples": 525,
+      "mae": 2.6,
+      "median": 0.0,
+      "p90": 5.85,
+      "within_10deg": 0.956,
+      "within_20deg": 0.968
+    },
+    {
+      "gloss": "way",
+      "frames": 34,
+      "samples": 810,
+      "mae": 2.6,
+      "median": 0.0,
+      "p90": 9.57,
+      "within_10deg": 0.902,
+      "within_20deg": 0.98
+    },
+    {
+      "gloss": "tomorrow",
+      "frames": 40,
+      "samples": 600,
+      "mae": 2.62,
+      "median": 0.0,
+      "p90": 5.67,
+      "within_10deg": 0.938,
+      "within_20deg": 0.972
+    },
+    {
+      "gloss": "play",
+      "frames": 56,
+      "samples": 1650,
+      "mae": 2.65,
+      "median": 0.0,
+      "p90": 6.2,
+      "within_10deg": 0.937,
+      "within_20deg": 0.972
+    },
+    {
+      "gloss": "he",
+      "frames": 46,
+      "samples": 690,
+      "mae": 2.72,
+      "median": 0.0,
+      "p90": 6.86,
+      "within_10deg": 0.928,
+      "within_20deg": 0.968
+    },
+    {
+      "gloss": "wear",
+      "frames": 25,
+      "samples": 525,
+      "mae": 2.72,
+      "median": 0.0,
+      "p90": 5.78,
+      "within_10deg": 0.928,
+      "within_20deg": 0.964
+    },
+    {
+      "gloss": "become",
+      "frames": 23,
+      "samples": 240,
+      "mae": 2.83,
+      "median": 0.0,
+      "p90": 10.0,
+      "within_10deg": 0.896,
+      "within_20deg": 0.967
+    },
+    {
+      "gloss": "turn",
+      "frames": 48,
+      "samples": 705,
+      "mae": 2.99,
+      "median": 0.0,
+      "p90": 7.55,
+      "within_10deg": 0.912,
+      "within_20deg": 0.952
+    },
+    {
+      "gloss": "want",
+      "frames": 35,
+      "samples": 780,
+      "mae": 3.05,
+      "median": 0.0,
+      "p90": 9.13,
+      "within_10deg": 0.909,
+      "within_20deg": 0.953
+    },
+    {
+      "gloss": "day",
+      "frames": 37,
+      "samples": 1035,
+      "mae": 3.13,
+      "median": 0.0,
+      "p90": 11.39,
+      "within_10deg": 0.893,
+      "within_20deg": 0.955
+    },
+    {
+      "gloss": "never",
+      "frames": 56,
+      "samples": 840,
+      "mae": 3.14,
+      "median": 0.0,
+      "p90": 11.85,
+      "within_10deg": 0.886,
+      "within_20deg": 0.936
+    },
+    {
+      "gloss": "light",
+      "frames": 35,
+      "samples": 765,
+      "mae": 3.22,
+      "median": 0.0,
+      "p90": 9.46,
+      "within_10deg": 0.903,
+      "within_20deg": 0.948
+    },
+    {
+      "gloss": "difference",
+      "frames": 69,
+      "samples": 1005,
+      "mae": 3.32,
+      "median": 0.0,
+      "p90": 8.86,
+      "within_10deg": 0.905,
+      "within_20deg": 0.931
+    },
+    {
+      "gloss": "on",
+      "frames": 36,
+      "samples": 630,
+      "mae": 3.57,
+      "median": 0.0,
+      "p90": 11.11,
+      "within_10deg": 0.884,
+      "within_20deg": 0.952
+    },
+    {
+      "gloss": "now",
+      "frames": 17,
+      "samples": 255,
+      "mae": 3.74,
+      "median": 0.0,
+      "p90": 6.54,
+      "within_10deg": 0.925,
+      "within_20deg": 0.945
+    },
+    {
+      "gloss": "hurt",
+      "frames": 18,
+      "samples": 450,
+      "mae": 3.98,
+      "median": 0.0,
+      "p90": 10.55,
+      "within_10deg": 0.893,
+      "within_20deg": 0.927
+    },
+    {
+      "gloss": "this",
+      "frames": 24,
+      "samples": 345,
+      "mae": 4.04,
+      "median": 0.0,
+      "p90": 11.84,
+      "within_10deg": 0.89,
+      "within_20deg": 0.928
+    },
+    {
+      "gloss": "baby",
+      "frames": 144,
+      "samples": 2460,
+      "mae": 4.09,
+      "median": 0.0,
+      "p90": 14.15,
+      "within_10deg": 0.871,
+      "within_20deg": 0.932
+    },
+    {
+      "gloss": "that",
+      "frames": 39,
+      "samples": 480,
+      "mae": 4.15,
+      "median": 0.0,
+      "p90": 12.25,
+      "within_10deg": 0.865,
+      "within_20deg": 0.944
+    },
+    {
+      "gloss": "promise",
+      "frames": 44,
+      "samples": 660,
+      "mae": 5.4,
+      "median": 0.0,
+      "p90": 19.19,
+      "within_10deg": 0.768,
+      "within_20deg": 0.903
+    }
+  ],
+  "control": {
+    "method": "pair each gloss's avatar animation with a different gloss's signer landmarks (offset by half the list) and re-correlate",
+    "matched_mean_r": 0.957,
+    "matched_median_r": 0.994,
+    "matched_series": 4005,
+    "mismatched_mean_r": 0.017,
+    "mismatched_median_r": 0.008,
+    "mismatched_series": 3270,
+    "per_joint": {
+      "index.dist": {
+        "matched_r": 0.978,
+        "mismatched_r": 0.019
+      },
+      "index.mid": {
+        "matched_r": 0.991,
+        "mismatched_r": 0.045
+      },
+      "index.prox": {
+        "matched_r": 0.908,
+        "mismatched_r": -0.006
+      },
+      "little.dist": {
+        "matched_r": 0.928,
+        "mismatched_r": 0.009
+      },
+      "little.mid": {
+        "matched_r": 0.976,
+        "mismatched_r": -0.002
+      },
+      "little.prox": {
+        "matched_r": 0.92,
+        "mismatched_r": 0.038
+      },
+      "middle.dist": {
+        "matched_r": 0.947,
+        "mismatched_r": 0.002
+      },
+      "middle.mid": {
+        "matched_r": 0.981,
+        "mismatched_r": 0.026
+      },
+      "middle.prox": {
+        "matched_r": 0.948,
+        "mismatched_r": 0.057
+      },
+      "ring.dist": {
+        "matched_r": 0.916,
+        "mismatched_r": 0.005
+      },
+      "ring.mid": {
+        "matched_r": 0.975,
+        "mismatched_r": -0.001
+      },
+      "ring.prox": {
+        "matched_r": 0.958,
+        "mismatched_r": 0.051
+      },
+      "thumb.abd": {
+        "matched_r": 0.934,
+        "mismatched_r": 0.038
+      },
+      "thumb.dist": {
+        "matched_r": 1.0,
+        "mismatched_r": -0.058
+      },
+      "thumb.mid": {
+        "matched_r": 0.997,
+        "mismatched_r": 0.028
+      }
+    }
+  }
+}

@@ -188,3 +188,30 @@ def test_pipeline_ws_speech_language_passthrough(monkeypatch, client):
         assert complete["status"] == "done"
         assert seen["language"] == "hi"
         assert seen["audio"] == b"abc"
+
+
+def test_model_source_prefers_explicit_path(monkeypatch):
+    import stt
+
+    monkeypatch.setenv("STT_MODEL_PATH", "D:/models/whisper")
+    assert stt._model_source() == "D:/models/whisper"
+
+
+def test_model_source_uses_complete_local_copy(monkeypatch, tmp_path):
+    # Regression: a partial Hub cache made every request retry a 1.6 GB
+    # download and time out. A local directory with model.bin must win.
+    import stt
+
+    monkeypatch.delenv("STT_MODEL_PATH", raising=False)
+    (tmp_path / "model.bin").write_bytes(b"weights")
+    monkeypatch.setattr(stt, "LOCAL_MODEL_DIR", tmp_path)
+    assert stt._model_source() == str(tmp_path)
+
+
+def test_model_source_ignores_directory_without_weights(monkeypatch, tmp_path):
+    import stt
+
+    monkeypatch.delenv("STT_MODEL_PATH", raising=False)
+    monkeypatch.setattr(stt, "LOCAL_MODEL_DIR", tmp_path)
+    monkeypatch.setattr(stt, "MODEL_SIZE", "small")
+    assert stt._model_source() == "small"

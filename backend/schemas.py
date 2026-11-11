@@ -33,6 +33,10 @@ class TranslationResponse(BaseModel):
     landmark_url: str = ""
     method: str
     animation: Optional[dict] = None
+    animation_url: Optional[str] = None
+    # Composed (novel-sentence) playback: baked per-gloss clips in signing
+    # order, [{gloss, url}]. Sentence-level matches use animation_url instead.
+    animation_clips: Optional[List[dict]] = None
 
 
 class ClipItem(BaseModel):

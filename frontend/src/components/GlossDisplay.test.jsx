@@ -22,10 +22,23 @@ function result(overrides = {}) {
 }
 
 describe('GlossDisplay', () => {
-  it('states that this build has no sign animation', () => {
+  it('states that this result has no baked sign', () => {
     render(<GlossDisplay result={result()} />);
-    expect(screen.getByText('No sign animation in this build: glosses only.')).toBeTruthy();
-    expect(screen.queryByText(/Playing .* gloss clips/)).toBeNull();
+    expect(screen.getByText('No baked sign for these glosses: text only.')).toBeTruthy();
+    expect(screen.queryByText(/Playing baked avatar animation/)).toBeNull();
+  });
+
+  it('reports experimental gloss-by-gloss playback when clips exist', () => {
+    render(
+      <GlossDisplay
+        result={result({
+          animation_clips: [
+            { gloss: 'HELLO', url: '/animations/anim_gloss_namaste.json' },
+          ],
+        })}
+      />,
+    );
+    expect(screen.getByText(/Signing 1 of 2 glosses/)).toBeTruthy();
   });
 
   it('names tokens that are not in the vocabulary', () => {

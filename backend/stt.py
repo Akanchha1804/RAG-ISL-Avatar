@@ -32,11 +32,31 @@ MODEL_SIZE = os.environ.get("STT_MODEL_SIZE", "large-v3-turbo")
 _DEVICE = os.environ.get("STT_DEVICE", "cpu")
 _COMPUTE_TYPE = os.environ.get("STT_COMPUTE_TYPE", "int8")
 
+# A complete copy of the weights may sit next to the backend (gitignored). A
+# partial Hugging Face cache entry made get_model() try to finish a 1.6 GB
+# download inside the request, which hung past the frontend's 180 s guard, so
+# a local directory always wins over the Hub name.
+LOCAL_MODEL_DIR = Path(__file__).resolve().parent / "models" / "faster-whisper-large-v3-turbo"
+
+# When the Hub *is* needed, do not wait forever on a stalled socket: the demo
+# laptop runs behind a phone hotspot.
+os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "30")
+
 # 25 MB upload guard: ~5 min of opus/webm; larger files are rejected
 # before touching the model so one upload cannot OOM the CPU worker.
 MAX_AUDIO_BYTES = 25 * 1024 * 1024
 
 _WS_COLLAPSE = re.compile(r"\s+")
+
+
+def _model_source() -> str:
+    """What WhisperModel should load: STT_MODEL_PATH, a local copy, or the Hub name."""
+    explicit = (os.environ.get("STT_MODEL_PATH") or "").strip()
+    if explicit:
+        return explicit
+    if (LOCAL_MODEL_DIR / "model.bin").is_file():
+        return str(LOCAL_MODEL_DIR)
+    return MODEL_SIZE
 
 
 def get_model():
@@ -49,9 +69,10 @@ def get_model():
         if _model is None:
             from faster_whisper import WhisperModel
 
-            print(f"Loading faster-whisper model: {MODEL_SIZE} "
+            source = _model_source()
+            print(f"Loading faster-whisper model: {source} "
                   f"(device={_DEVICE}, compute={_COMPUTE_TYPE})")
-            _model = WhisperModel(MODEL_SIZE, device=_DEVICE, compute_type=_COMPUTE_TYPE)
+            _model = WhisperModel(source, device=_DEVICE, compute_type=_COMPUTE_TYPE)
             print("Model loaded.")
     return _model
 

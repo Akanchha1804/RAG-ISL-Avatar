@@ -3,8 +3,18 @@ import { apiUrl } from './config';
 async function fetchJSON(url, options = {}) {
   const res = await fetch(apiUrl(url), options);
   if (!res.ok) {
-    const err = await res.text();
-    throw new Error(`API Error ${res.status}: ${err}`);
+    const body = await res.text();
+    // FastAPI reports failures as {"detail": "..."}; show that sentence rather
+    // than raw JSON, so "No speech detected" reaches the user as written.
+    let message = `API Error ${res.status}: ${body}`;
+    try {
+      const parsed = JSON.parse(body);
+      if (typeof parsed?.detail === 'string') message = parsed.detail;
+      else if (typeof parsed?.error === 'string') message = parsed.error;
+    } catch {
+      // Not JSON (proxy error page) — keep the status-and-body message.
+    }
+    throw new Error(message);
   }
   return res.json();
 }

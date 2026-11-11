@@ -16,6 +16,8 @@ FIXTURE_DATA_DIR = TESTS_DIR / "fixtures" / "data"
 os.environ["DATA_DIR"] = str(FIXTURE_DATA_DIR)
 os.environ["DATABASE_URL"] = "postgresql+asyncpg://test:test@127.0.0.1:1/isl_test"
 os.environ["ISL_WARMUP_MODELS"] = "0"
+# Never load the real Whisper weights during the suite; STT tests inject a fake.
+os.environ["ISL_WARMUP_STT"] = "0"
 
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))

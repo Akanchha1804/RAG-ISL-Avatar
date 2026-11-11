@@ -1,0 +1,89 @@
+"""Baked-animation wiring: sentence clip vs per-gloss clips.
+
+Regression guard for the "avatar only signs the demo sentences" bug: novel
+sentences have no sentence-level bake, so they must fall back to the baked
+per-gloss clips in signing order instead of returning no animation at all.
+"""
+
+import main
+
+
+def _touch(directory, name):
+    (directory / name).write_text("{}", encoding="utf-8")
+
+
+def test_sentence_match_plays_the_whole_sentence_clip(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "ANIMATIONS_DIR", tmp_path)
+    _touch(tmp_path, "anim_hi_how_are_you.json")
+
+    result = {"gloss_sequence": ["NAMASTE", "YOU", "HOW"]}
+    main.attach_baked_animation(
+        result,
+        {
+            "method": "direct_lookup",
+            "matched_sentence": "Hi how are you",
+            "landmark_file": "hi_how_are_you_landmarks.json",
+        },
+    )
+
+    assert result["animation_url"] == "/animations/anim_hi_how_are_you.json"
+    assert "animation_clips" not in result
+
+
+def test_novel_sentence_plays_gloss_clips_in_signing_order(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "ANIMATIONS_DIR", tmp_path)
+    _touch(tmp_path, "anim_gloss_my.json")
+    _touch(tmp_path, "anim_gloss_name.json")
+
+    result = {"gloss_sequence": ["MY", "NAME", "RAHUL"]}
+    main.attach_baked_animation(result, {"method": "t5"})
+
+    assert result.get("animation_url") is None
+    assert result["animation_clips"] == [
+        {"gloss": "MY", "url": "/animations/anim_gloss_my.json"},
+        {"gloss": "NAME", "url": "/animations/anim_gloss_name.json"},
+    ]
+
+
+def test_multiword_gloss_maps_to_one_baked_clip(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "ANIMATIONS_DIR", tmp_path)
+    _touch(tmp_path, "anim_gloss_thank_you.json")
+
+    result = {"gloss_sequence": ["THANK YOU"]}
+    main.attach_baked_animation(result, {"method": "word_by_word"})
+
+    assert result["animation_clips"] == [
+        {"gloss": "THANK YOU", "url": "/animations/anim_gloss_thank_you.json"}
+    ]
+
+
+def test_sentence_match_without_a_bake_falls_back_to_gloss_clips(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(main, "ANIMATIONS_DIR", tmp_path)
+    _touch(tmp_path, "anim_gloss_help.json")
+
+    result = {"gloss_sequence": ["ME", "HELP"]}
+    main.attach_baked_animation(
+        result,
+        {
+            "method": "rag",
+            "matched_sentence": "help me please",
+            "landmark_file": "help_me_please_landmarks.json",
+        },
+    )
+
+    assert result.get("animation_url") is None
+    assert result["animation_clips"] == [
+        {"gloss": "HELP", "url": "/animations/anim_gloss_help.json"}
+    ]
+
+
+def test_no_bake_leaves_the_result_without_animation(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "ANIMATIONS_DIR", tmp_path)
+
+    result = {"gloss_sequence": ["BLOCKCHAIN"]}
+    main.attach_baked_animation(result, {"method": "word_by_word"})
+
+    assert "animation_url" not in result
+    assert "animation_clips" not in result

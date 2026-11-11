@@ -26,6 +26,7 @@ range (0, 1]; exact corpus match reports 1.0 (distance 0).
 import json
 import os
 import asyncio
+import threading
 from pathlib import Path
 from typing import Optional
 from contextlib import asynccontextmanager
@@ -62,6 +63,16 @@ CISLR_VIDEOS_DIR = _paths.cislr_videos_dir
 # via paths.py so both the DATA_DIR layout and the backend-local copy the
 # Docker image carries are honoured.
 VRM_MODEL_PATH = _paths.vrm_model
+
+# Baked avatar animations authored in Unity (per-frame bone rotation JSON).
+# Served to the three.js web player at runtime. Bake with
+# Tools > ISL > Bake Sign Animations in the Unity Editor.
+ANIMATIONS_DIR = BACKEND_DIR / "animations"
+
+# Measured handshape agreement between each baked gloss animation and its
+# source signer, produced by eval/compare_avatar_vs_signer.py. Served so the UI
+# can show the number instead of asking anyone to take it on trust.
+FIDELITY_REPORT = BACKEND_DIR / "eval" / "avatar_vs_signer.json"
 
 # Minimum retrieval similarity before a retrieved sentence's glosses or
 # landmark file are trusted for the extractive "rag" method. Single source
@@ -116,7 +127,30 @@ async def lifespan(app: FastAPI):
             await prefetch()
         except Exception as e:
             print(f"[Startup] RAG prefetch skipped: {e}")
+
+    # The voice tab is enabled, and the demo launcher starts with
+    # ISL_WARMUP_MODELS=0 so startup stays fast. Load Whisper in the background
+    # anyway: doing it inside the first request made that request look hung for
+    # 10-20 s on a CPU box. Failure is non-fatal - the request path loads the
+    # model lazily.
+    stt_warmup_task = None
+    if os.environ.get("ISL_WARMUP_STT", "0") != "0":
+        async def warm_stt():
+            try:
+                from stt import get_model as _get_stt_model
+
+                loop = asyncio.get_running_loop()
+                await loop.run_in_executor(None, _get_stt_model)
+                print("[Startup] STT model ready.")
+            except Exception as e:
+                print(f"[Startup] STT warmup skipped: {e}")
+
+        stt_warmup_task = asyncio.create_task(warm_stt())
+
     yield
+
+    if stt_warmup_task is not None:
+        stt_warmup_task.cancel()
 
 # =====================================================
 # APP SETUP
@@ -177,6 +211,93 @@ else:
         "by landmark JSON and is unaffected. "
         f"Tried: {CISLR_VIDEOS_DIR} (source={_paths.cislr_videos_dir_source}); "
         f"DATA_DIR={DATA_DIR}"
+    )
+
+# Browsers cannot decode the CISLR source clips: they are MPEG-4 Part 2
+# (`mp4v`), which Chromium and Firefox do not ship. This route transcodes a
+# clip to H.264 on first request and caches it, so the reference signer is
+# visible in the web app without altering the source dataset.
+CLIPS_WEB_DIR = Path(__file__).resolve().parent / "clips_web"
+_clip_lock = threading.Lock()
+
+
+def _transcode_h264(src: Path, dst: Path) -> None:
+    import av
+
+    CLIPS_WEB_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = dst.with_name(dst.stem + ".tmp.mp4")
+    try:
+        with av.open(str(src)) as inp:
+            vs = inp.streams.video[0]
+            vs.thread_type = "AUTO"
+            rate = vs.average_rate or 25
+            with av.open(str(tmp), mode="w", options={"movflags": "+faststart"}) as out:
+                st = out.add_stream("libx264", rate=rate)
+                st.width = vs.codec_context.width
+                st.height = vs.codec_context.height
+                st.pix_fmt = "yuv420p"
+                st.options = {"crf": "23", "preset": "veryfast"}
+                for frame in inp.decode(vs):
+                    frame = frame.reformat(format="yuv420p")
+                    for pkt in st.encode(frame):
+                        out.mux(pkt)
+                for pkt in st.encode():
+                    out.mux(pkt)
+        tmp.replace(dst)
+    finally:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+
+
+@app.get("/clips_web/{filename}")
+def get_web_clip(filename: str):
+    safe = Path(filename).name
+    if safe != filename or not safe.lower().endswith(".mp4"):
+        raise HTTPException(status_code=404, detail="clip not found")
+    src = CISLR_VIDEOS_DIR / safe
+    if not src.exists():
+        raise HTTPException(status_code=404, detail="clip not found")
+    dst = CLIPS_WEB_DIR / safe
+    if not dst.exists() or dst.stat().st_mtime < src.stat().st_mtime:
+        with _clip_lock:
+            if not dst.exists() or dst.stat().st_mtime < src.stat().st_mtime:
+                _transcode_h264(src, dst)
+    return FileResponse(
+        dst,
+        media_type="video/mp4",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
+@app.get("/api/fidelity")
+def get_fidelity():
+    """Measured handshape agreement between baked animations and signers.
+
+    Returns the report written by eval/compare_avatar_vs_signer.py: overall
+    error, per-joint correlation, the matched/mismatched control, and a
+    per-gloss entry the UI can show next to each reference clip.
+    """
+    if not FIDELITY_REPORT.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="no fidelity report; run backend/eval/compare_avatar_vs_signer.py",
+        )
+    return json.loads(FIDELITY_REPORT.read_text(encoding="utf-8"))
+
+
+# Baked avatar animations (Unity-authored JSON bone rotations per frame).
+# Served read-only to the three.js web player. Absence is expected before the
+# first bake; the avatar viewport then shows glosses only.
+if ANIMATIONS_DIR.exists():
+    app.mount("/animations", StaticFiles(directory=str(ANIMATIONS_DIR)), name="animations")
+else:
+    print(
+        "[Startup][INFO] Animations directory not found - /animations disabled. "
+        f"Tried: {ANIMATIONS_DIR}; bake with Tools > ISL > Bake Sign Animations "
+        "in the Unity Editor."
     )
 
 if not VRM_MODEL_PATH.exists():
@@ -521,6 +642,52 @@ def sentence_hit_from_generated(generated: dict) -> dict | None:
     return None
 
 
+def baked_gloss_animation_clips(gloss_sequence: list) -> list[dict]:
+    """Baked avatar clips for a canonical gloss sequence, in signing order.
+
+    The Unity bake writes one anim_gloss_<gloss>.json per gloss landmark
+    clip (184 glosses), so a novel sentence can be signed gloss by gloss
+    instead of showing nothing. Tokens without a bake are skipped; the
+    returned list keeps the gloss text so the UI can say exactly which
+    glosses were signed.
+    """
+    clips: list[dict] = []
+    for token in gloss_sequence or []:
+        if not isinstance(token, str) or not token.strip():
+            continue
+        slug = "_".join(token.lower().split())
+        name = f"anim_gloss_{slug}.json"
+        if (ANIMATIONS_DIR / name).is_file():
+            clips.append({"gloss": token, "url": f"/animations/{name}"})
+    return clips
+
+
+def attach_baked_animation(result: dict, generated: dict) -> None:
+    """Attach the baked animation the web player should run.
+
+    Sentence level: one clip covering the whole reviewer-approved sentence
+    (animation_url). Composed level: the baked per-gloss clips in signing
+    order (animation_clips) - experimental, not fluent ISL.
+
+    Shared by the REST and WebSocket paths so they cannot drift apart;
+    the WebSocket path returning animation_url while REST did not is what
+    left most sentences with no animation at all.
+    """
+    sentence_hit = sentence_hit_from_generated(generated)
+    if sentence_hit:
+        sentence = (sentence_hit.get("sentence") or "").strip()
+        if sentence:
+            slug = sentence.lower().replace(" ", "_")
+            name = f"anim_{slug}.json"
+            if (ANIMATIONS_DIR / name).is_file():
+                result["animation_url"] = f"/animations/{name}"
+                return
+
+    clips = baked_gloss_animation_clips(result.get("gloss_sequence", []))
+    if clips:
+        result["animation_clips"] = clips
+
+
 async def stage_resolve_animation(
     gloss_sequence: list,
     sentence_hit: dict | None = None,
@@ -548,6 +715,14 @@ async def run_pipeline(
     result["input_text"] = transcript
     if stt_result is not None:
         result["stt"] = stt_result
+
+    if audio_bytes and not (transcript or "").strip():
+        # Nothing was heard (silent mic, wrong input device, too-short clip).
+        # Skip translation/retrieval/generation - a cold T5 run costs ~20 s and
+        # cannot do anything with an empty sentence - and let the endpoint
+        # answer with a clear "No speech detected" message.
+        result["animation"] = await stage_resolve_animation([])
+        return result
 
     # Stage 1b (M2): Hindi -> English. Retrieval and generation below always
     # see English; the original transcript is preserved above and in
@@ -582,6 +757,10 @@ async def run_pipeline(
         sentence_hit_from_generated(generated),
     )
     result["animation"] = animation
+
+    # Baked animation for the web player: the sentence clip when the input
+    # matched corpus text, else the baked per-gloss clips in signing order.
+    attach_baked_animation(result, generated)
 
     return result
 
@@ -725,6 +904,8 @@ async def translate(
         landmark_url=result.get("landmark_url", ""),
         method=result.get("method", "unknown"),
         animation=result.get("animation"),
+        animation_url=result.get("animation_url"),
+        animation_clips=result.get("animation_clips"),
     )
 
 
@@ -777,6 +958,14 @@ async def full_pipeline(
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+    if not (result.get("transcript") or "").strip():
+        # Silent/too-short clip: without this the endpoint returned 200 with an
+        # empty gloss list and the UI drew a blank result card.
+        raise HTTPException(
+            status_code=400,
+            detail="No speech detected - check the microphone and try again",
+        )
 
     log_translation_in_background(background_tasks, result, result.get("transcript", ""))
 
@@ -894,7 +1083,11 @@ async def pipeline_websocket(websocket: WebSocket):
                     language,
                 )
                 if not transcript.strip():
-                    raise ValueError("Empty input: nothing to translate")
+                    raise ValueError(
+                        "No speech detected - check the microphone and try again"
+                        if input_mode == "speech"
+                        else "Empty input: nothing to translate"
+                    )
 
                 result = {
                     "transcript": transcript,
@@ -994,12 +1187,17 @@ async def pipeline_websocket(websocket: WebSocket):
                     })
 
                 # Complete
+                # Baked animation for the web player (sentence clip, else the
+                # per-gloss clips in signing order).
+                attach_baked_animation(result, generated)
+
                 await websocket.send_json({
                     "stage": "complete",
                     "status": "done",
                     "result": {
                         "input_text": result.get("input_text"),
                         "transcript": result.get("transcript"),
+                        "stt": result.get("stt"),
                         "translation": result.get("translation"),
                         "matched_sentence": result.get("matched_sentence"),
                         "glosses": result.get("glosses"),
@@ -1012,6 +1210,8 @@ async def pipeline_websocket(websocket: WebSocket):
                         "landmark_url": result.get("landmark_url"),
                         "method": result.get("method"),
                         "animation": result.get("animation"),
+                        "animation_url": result.get("animation_url"),
+                        "animation_clips": result.get("animation_clips"),
                     },
                 })
 

@@ -32,10 +32,14 @@ signers.
    in ISL order → avatar. The composed path is labelled `Experimental gloss
    playback`; a curated sentence plays its sentence-level capture with a
    neutral face. The Hindi chip uses the composed path.
-4. **Voice is disabled in this live-demo build.** The tab is marked
-   `Text-only live demo` because the CPU Whisper model is not prewarmed; the
-   voice path remains in the code and can be re-enabled after it is warmed and
-   tested.
+4. **Voice works too.** Click `Voice Input`, speak, and press the square button
+   to stop (recording stops by itself after 30 s). The clip is transcribed
+   on-device (`large-v3-turbo`, CPU) and sent through the same pipeline. Whisper
+   loads in about 10 s at startup, then runs at roughly a tenth of real time, so
+   a 2 s sentence takes ~25 s — the spinner stays up until the glosses arrive.
+   The microphone is only exposed on a secure origin, so use
+   `http://localhost:5173` on the host machine (or HTTPS); a LAN URL such as
+   `http://192.168.1.15:5173` shows a "needs a secure page" hint instead.
 
 What the demo shows:
 
@@ -139,7 +143,7 @@ cd backend
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt      # Windows
 # source .venv/bin/activate && pip install -r requirements.txt   # macOS/Linux
-.venv\Scripts\python -m uvicorn main:app --port 8000
+.venv\Scripts\python -m uvicorn main:app --host 0.0.0.0 --port 8000
 
 # Frontend (second terminal)
 cd frontend
@@ -150,6 +154,48 @@ npm run dev        # http://localhost:5173
 If port 8000 is occupied, start uvicorn on 8010 and point Vite at it:
 `$env:ISL_BACKEND_URL = "http://127.0.0.1:8010"` before `npm run dev` (the
 one-click launcher does this automatically).
+
+### Another device on the same Wi-Fi
+
+Both servers bind to `0.0.0.0` (`--host` for Vite is in `vite.config.js`,
+`--host` for uvicorn is in `start-dev.bat`), so a phone or a second computer can
+open the UI. Run `ipconfig` on the host and use the **IPv4 Address** of the Wi-Fi
+adapter:
+
+```text
+http://192.168.1.15:5173      # UI — Vite proxies /api, so this is all you need
+http://192.168.1.15:8000/docs # API docs, direct
+```
+
+Only port 5173 has to be reachable for the app itself; the proxy on the host
+forwards `/api`, `/landmarks`, `/clips` and `/avatar` (WebSocket included) to the
+backend. `start-dev.bat` prints both URLs when it starts.
+
+Voice input is the one exception: browsers only expose the microphone on a
+secure origin, so over plain `http://<lan-ip>:5173` the mic button reports that
+it needs a secure page. Use text from the second device, or put the UI behind
+HTTPS (a tunnel such as `cloudflared`/`ngrok` is the quickest route) if the mic
+has to work there.
+
+If the second device times out, in this order:
+
+1. **Windows Firewall** blocks the inbound port by default. Approve the prompt
+   the first time Node/Python starts, or add the rule once from an
+   **Administrator** terminal:
+
+   ```powershell
+   New-NetFirewallRule -DisplayName "ISL Avatar dev" -Direction Inbound `
+     -Protocol TCP -LocalPort 5173,8000,8010 -Action Allow -Profile Private,Public
+   ```
+
+2. **Network profile** — if the Wi-Fi is marked *Public*, Windows applies
+   stricter rules; set it to *Private* (Settings → Network → Wi-Fi → Private).
+3. **Client isolation** — guest/corporate Wi-Fi often drops device-to-device
+   traffic even when the firewall is open. Use a phone hotspot or a normal home
+   network for the demo.
+
+Docker already publishes `5173` and `8000` on all interfaces, so only the
+firewall step applies there.
 
 ```bash
 # Tests — no GPU and no real models required
@@ -208,6 +254,33 @@ A missing database never fails a request — `/api/history` returns a degraded
 payload and translation logging is skipped (logged as
 `[DB] Translation log skipped (non-fatal)`).
 
+### Voice (STT)
+
+Speech runs on `faster-whisper` with `large-v3-turbo` (int8, CPU). The backend
+uses `backend/models/faster-whisper-large-v3-turbo/` when that directory holds a
+`model.bin`, and otherwise downloads the model into the Hugging Face cache on
+first use. A half-written cache entry is a common failure: the request then
+spends minutes completing a 1.6 GB download and the UI times out. If voice is
+slow or hangs, check `backend/models/.../model.bin` exists (1,617,884,929 bytes)
+or clear the cache under `%USERPROFILE%\.cache\huggingface\hub`.
+
+To fetch the weights explicitly (one time, ~1.6 GB, resumable):
+
+```bash
+cd backend
+.venv\Scripts\python -c "from faster_whisper.utils import download_model; download_model('mobiuslabsgmbh/faster-whisper-large-v3-turbo', local_dir='models/faster-whisper-large-v3-turbo')"
+```
+
+| Env var | Default | Purpose |
+|---|---|---|
+| `STT_MODEL_SIZE` | `large-v3-turbo` | Hub name (`small` is ~4× faster, worse Hindi) |
+| `STT_MODEL_PATH` | — | Explicit local model directory, wins over everything |
+| `ISL_WARMUP_STT` | `0` | Load Whisper in the background at startup (`start-dev.bat` sets `1`) |
+
+Whisper is warmed in the background even when `ISL_WARMUP_MODELS=0` (the demo
+launcher's fast-start path) as long as `ISL_WARMUP_STT=1`, because the voice tab
+is enabled.
+
 Frontend API base defaults to **same-origin** (proxied by Vite in dev and
 nginx in Docker). Set `VITE_API_URL` only when the backend is on another host —
 see `frontend/.env.example`. Landmark and avatar URLs follow it too, so a
@@ -235,6 +308,9 @@ cross-origin build can still load clips.
 | `/api/avatar/ws` | WS | Avatar protocol (file URL / landmark update metadata; data via HTTP `/landmarks/...`) |
 | `/landmarks/{file}` | GET | Sentence landmark JSON (corpus sentences) |
 | `/clips/{uid}.mp4` | GET | Per-gloss CISLR sign video (local dataset) |
+| `/clips_web/{uid}.mp4` | GET | Same clip transcoded to H.264 on first request (browser-playable) |
+| `/animations/{file}.json` | GET | Baked per-frame bone rotations for the avatar |
+| `/api/fidelity` | GET | Measured avatar-vs-signer handshape agreement per gloss |
 | `/avatar/model.vrm` | GET | Project VRM avatar model (driven by landmark sequences in the viewport) |
 
 Similarity exact match = `1.0`; threshold for the extractive shortcut = `0.75`.
@@ -245,7 +321,7 @@ Full spec: `Docs/Description/05_API_Specification-1.md`.
 - `backend/` - FastAPI app, RAG, gloss generator, animation resolver, tests (`backend/tests/`, run in CI)
 - `frontend/` — React + Vite UI
 - `ISL_MediaPipe/` — offline landmark extraction: `batch_process.py` (video → landmark JSON + `sentence_mapping.json`), `generate_mapping.py` (mapping repair), `scripts/`
-- `ISL-3D Avatar/` — Unity 6 + UniVRM project: the avatar model (`model_isl.vrm`) and its assets. The animation scripts were removed in the animation reset.
+- `ISL-3D Avatar/` — Unity 6 + UniVRM project: the avatar model (`model_isl.vrm`), the retargeter (`Assets/Scripts/SignRetarget.cs`) and the baker (`Assets/Editor/SignBake.cs`). Unity is used at build time only; see [Avatar animation](#avatar-animation).
 - `Dataset/` — ISL-CSLTR and CISLR corpora (10 GB, gitignored)
 - `Docs/Description/` - SRS, system design, API spec, test plan
 - `notebooks/` — data augmentation and Flan-T5 fine-tuning scripts (run on Colab)
@@ -329,11 +405,166 @@ through. It is idempotent and prints before/after counts:
 regenerated dataset cannot quietly reintroduce the artefacts or the dead
 stretches.
 
-The retargeters that used to consume these clips (the three.js/VRM web
-renderer and Unity's `HandPoseMapper`) were removed in the animation reset:
-the motion never converged, so no animation is present in this build. The
-landmark data, the hygiene audit and the animation resolver are kept - they
-are the inputs a new renderer will need - but nothing on screen moves.
+The retargeter that used to consume these clips (the three.js/VRM web
+renderer) was removed in the animation reset: the motion never converged, so
+no animation was present in that build. The landmark data, the hygiene audit
+and the animation resolver were kept, and the avatar pipeline was rebuilt on
+top of them — see below.
+
+## Avatar animation
+
+The avatar is the project's own VRM model. Unity is an authoring tool only:
+`Assets/Scripts/SignRetarget.cs` drives the Unity humanoid rig from the
+landmark clips, `Assets/Editor/SignBake.cs` bakes every frame's local bone
+rotation to JSON, and the browser replays those quaternions with three.js.
+Unity never runs at request time.
+
+```
+ISL_MediaPipe/output_landmarks/gloss_*.json   (signer landmarks)
+        -> Unity: SignRetarget + SignBake     (Tools > ISL > Bake Sign Animations)
+        -> backend/animations/anim_gloss_*.json
+        -> browser: AvatarView.jsx            (three.js, no Unity)
+```
+
+| Endpoint | Method | Purpose |
+| --- | --- | --- |
+| `/animations/{file}.json` | GET | Baked per-frame bone rotations |
+| `/clips_web/{uid}.mp4` | GET | Source signer clip, transcoded to H.264 on first request |
+| `/api/fidelity` | GET | The measurement below, so the UI can show it per gloss |
+
+The CISLR source clips are MPEG-4 Part 2 (`mp4v`), which browsers cannot
+decode, so `/clips_web` transcodes to H.264 with PyAV/libx264 and caches the
+result in `backend/clips_web/`. The dataset itself is never modified.
+
+### Playback: sentence clip or gloss clips
+
+`/api/translate` and `/api/pipeline/ws` return one of two shapes, built in one
+place (`attach_baked_animation` in `backend/main.py`) so the two paths cannot
+drift apart:
+
+- `animation_url` - the whole-sentence clip, when the input matched a corpus
+  sentence (`anim_<sentence>.json`).
+- `animation_clips` - the baked per-gloss clips in signing order, for novel
+  sentences (`anim_gloss_<gloss>.json`). Glosses with no bake are left out and
+  the UI says how many of the glosses are signed, so the avatar never fakes a
+  sign it was not given.
+
+The player runs the list back to back, blends 0.12 s at each join and loops.
+`backend/make_idle_pose.py` writes `animations/anim_rest.json` from the chordal
+mean of every clip's first frame (the signers' opening stance); that stance is
+shown when a result has no baked sign, because the VRM's own rest pose is a
+T-pose. Re-run it after any re-bake.
+
+### Does the avatar sign what the signer signed?
+
+Measured, not asserted. `backend/eval/compare_avatar_vs_signer.py` forward-
+kinematics the baked quaternions through the VRM skeleton and compares
+per-joint handshape angles against the same angles computed from the signer's
+landmarks, over all 184 gloss clips (171,000 joint samples):
+
+| Measure | Value |
+| --- | --- |
+| Overall MAE | **1.53°** |
+| Median error | **0.0°** |
+| Within 10° / 20° | **96.4% / 98.7%** |
+| Mean per-joint correlation | **0.980** |
+| Median per-joint correlation | **0.986** |
+
+`backend/eval/control_test.py` checks that the metric is not measuring generic
+hand motion: the same avatar animation correlated against a *different* sign's
+landmarks scores **r = 0.017**, against **r = 0.957** for its own sign.
+
+The weakest channels are the finger MCP curls, which are the joints whose
+direction is hardest to recover from 2D-recorded landmarks: `index.prox`
+5.5° and `little.prox` 4.5° mean error. Every other channel is within 2.6°,
+and the distal/mid joints that carry most handshape information are at
+r ≥ 0.96.
+
+### Where the hands go (placement)
+
+`backend/eval/compare_placement.py` compares the avatar's wrist *and elbow* to
+the signer's pose joints, shoulder-midpoint-relative, over all 100 sentence
+clips (11,534 samples):
+
+| Measure | Value |
+| --- | --- |
+| Mean wrist error | **0.079 m** |
+| Median / max wrist error | **0.079 m / 0.122 m** |
+| Mean wrist bias X / Y / Z | **−0.025 m / −0.031 m / +0.038 m** |
+| Mean elbow error | **0.068 m** |
+| Mean elbow bias X / Y / Z | **−0.029 m / +0.033 m / +0.038 m** |
+| Elbow angle (avatar − signer) | **+14.5° mean, 14.5° \|error\|** |
+
+The elbow row is recent. Scoring only the elbow *angle* hides a limb that
+bends correctly but sits in the wrong place, so the elbow's position is now
+measured too. It is what caught the last placement bug.
+
+### Where the arm hangs (body anchor)
+
+MediaPipe's shoulder landmarks sit on the outside of the signer's shoulders,
+343 mm apart on this corpus. This avatar's shoulder *joints* are only 208 mm
+apart while its shoulder *mesh* is 400 mm across, so the rig's joints are about
+65 mm inboard of where a human's are, on each side.
+
+Hand goals used to be built as `signer's offset from their shoulder → added to
+this rig's shoulder joint`. That pushed every hand outboard of where it belonged
+relative to the body, and the error was then hidden by shrinking lateral
+distances by 208/343 = 0.61. The shrink also squashed the arms' lateral spread:
+regressing the baked wrist against the signer's over 11,534 samples gave
+`avatar_x = 0.65 × signer_x`, both elbows landed ~85 mm inside the signer's, and
+the forearms tucked into the torso — which is what made the arms read as short.
+
+Goals are now anchored on the avatar's own **shoulder midpoint** and the offset
+is a uniform scale by arm length (`reachScale`, ~1.02), with no per-axis term.
+The regression is now `avatar_x = 1.10 × signer_x` (r = 0.982), the elbows land
+within 2 cm of the signer's laterally on the three clips A/B'd frame-for-frame,
+and the elbow-to-torso clearance is restored. Mean wrist error fell
+0.089 m → **0.079 m** on the identical frames.
+
+Reproduce:
+
+```bash
+cd backend
+.venv/Scripts/python.exe eval/compare_avatar_vs_signer.py
+.venv/Scripts/python.exe eval/compare_placement.py
+.venv/Scripts/python.exe eval/control_test.py
+```
+
+### Coordinate conversion (Unity → VRM/glTF)
+
+The baker writes the VRM skeleton's own local rotations into `backend/animations/*.json`.
+Unity is left-handed and this model's left-arm bones run along local −X while
+glTF runs along +X, so a naive copy of Unity's `localRotation` put every arm
+~180° about X from where the signer had it (hands above the shoulders, palms
+backwards). The fix is baked into the JSON once, in `SignBake.VrmFrame`:
+`(x, y, z, w) → (x, −y, −z, w)` — a 180° rotation about X applied to every
+bone. Applied to all 36 bones of the unposed model it reproduces the glTF rest
+rotations to within float noise (worst 0.09°), so it is the frame change itself,
+not a fitted correction. Converting in the player instead would split the source
+of truth, so the JSON is the single source of truth for three.js and the Python
+evaluators alike.
+
+The same handedness issue affected the hand's palm normal: `PalmFrame` used
+Unity's left-handed cross product, rolling each hand 180° about the fingers so
+palms faced backwards. Fixed in `SignRetarget.cs` by building a genuine
+right-handed frame and feeding the physical normal into the hand rotation. After
+the fix, the avatar's palm normal matches the signer's within **2.4° mean,
+0° median**.
+
+Reproduce:
+
+```bash
+cd backend
+.venv/Scripts/python.exe eval/compare_avatar_vs_signer.py
+.venv/Scripts/python.exe eval/compare_placement.py
+.venv/Scripts/python.exe eval/control_test.py
+```
+
+**Scope.** These numbers show the avatar reproduces the recorded signers'
+handshapes. They do not show the animations are linguistically correct ISL:
+that needs the ISL reviewer, and only reviewer-approved sentences may be
+described as accurate signing. Novel sentences use gloss-by-gloss
+concatenation and are experimental, not fluent ISL.
 
 ## Deploy notes
 

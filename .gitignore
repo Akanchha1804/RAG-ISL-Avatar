@@ -17,6 +17,7 @@ backend/.venv/
 backend/__pycache__/
 backend/models/isl_gloss_t5/
 backend/models/isl_gloss_t5.zip
+backend/models/faster-whisper-large-v3-turbo/
 backend/models/*.zip
 
 # Notebooks
@@ -84,3 +85,10 @@ Thumbs.db
 # reuse, but not shipped in the repo; the project's own decks in
 # Docs/Presentation/ stay tracked.
 /Docs/Presentation/Template/
+
+# Derived runtime artefacts, regenerated on demand
+backend/clips_web/
+.pytest_cache/
+
+# Local analysis virtualenv for the MediaPipe pose extractor (~345 MB)
+/ISL_MediaPipe/.venv312/
