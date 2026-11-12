@@ -75,14 +75,23 @@ def valid_hands(frame: dict) -> list[dict]:
 
 
 def dedupe(hands: list[dict]) -> list[dict]:
-    """R1: keep one detection per physical hand, in place order."""
+    """R1: keep one detection per physical hand, in place order.
+
+    A shared label is NOT evidence of a duplicate. MediaPipe labels both hands
+    of a two-handed sign the same way often enough that the earlier
+    ``same_label or close`` test deleted a real hand: 787 frames in 181 clips,
+    always keeping whichever detection had the marginally higher score, which
+    alternated frame to frame. The retarget then teleported the hand between two
+    positions and rolled it up to 180 degrees - measured as the worst jitter in
+    the corpus. Only the wrist distance identifies the same physical hand
+    reported twice. Two hands at different places are two hands, and the
+    two-hand branch of clean_dataset labels them by position afterwards.
+    """
     kept: list[dict] = []
     for hand in hands:
         dup = None
         for i, other in enumerate(kept):
-            same_label = hand.get("handedness") == other.get("handedness")
-            close = wrist_dist(wrist(hand), wrist(other)) < MERGE_DIST
-            if same_label or close:
+            if wrist_dist(wrist(hand), wrist(other)) < MERGE_DIST:
                 dup = i
                 break
         if dup is None:

@@ -460,40 +460,101 @@ T-pose. Re-run it after any re-bake.
 Measured, not asserted. `backend/eval/compare_avatar_vs_signer.py` forward-
 kinematics the baked quaternions through the VRM skeleton and compares
 per-joint handshape angles against the same angles computed from the signer's
-landmarks, over all 184 gloss clips (171,000 joint samples):
+landmarks, over all 184 gloss clips (175,245 joint samples):
 
 | Measure | Value |
 | --- | --- |
-| Overall MAE | **1.53°** |
+| Overall MAE | **2.23°** |
 | Median error | **0.0°** |
-| Within 10° / 20° | **96.4% / 98.7%** |
-| Mean per-joint correlation | **0.980** |
-| Median per-joint correlation | **0.986** |
+| Within 10° / 20° | **93.3% / 97.4%** |
+| Mean per-joint correlation | **0.966** |
+| Median per-joint correlation | **0.975** |
 
 `backend/eval/control_test.py` checks that the metric is not measuring generic
 hand motion: the same avatar animation correlated against a *different* sign's
-landmarks scores **r = 0.017**, against **r = 0.957** for its own sign.
+landmarks scores **r = 0.026**, against **r = 0.928** for its own sign.
 
 The weakest channels are the finger MCP curls, which are the joints whose
-direction is hardest to recover from 2D-recorded landmarks: `index.prox`
-5.5° and `little.prox` 4.5° mean error. Every other channel is within 2.6°,
-and the distal/mid joints that carry most handshape information are at
-r ≥ 0.96.
+direction is hardest to recover from 2D-recorded landmarks: `little.prox` 8.4°
+and `index.prox` 7.8° mean error. Every other channel is within 4.0°, and the
+distal/mid joints that carry most handshape information are at r ≥ 0.96.
+
+**Why the MCP curl error is larger than it was (1.53° → 2.23°).** These two
+channels are the only ones that depend on the hand's *roll*, and the roll is now
+filtered: 3.4% of signer hand-frames report a palm normal pointing the opposite
+way from the frame before, with a well-defined palm plane, which is a mirrored
+detection rather than a real hand turnover (a hand cannot turn over in 40 ms).
+Left uncorrected each one is a 180° hand roll for one frame — the sharpest
+"shaky" artefact in the animation (982 such rolls over the corpus). Keeping the
+previous sign removes them (165 remain) at the cost of diverging from those
+frames' measurements, which is where the extra 0.7° comes from. This is a
+deliberate trade in favour of what the clip looks like, and the numbers above
+are the unflattering side of it.
+
+### Does it shake?
+
+The signs were right but looked jittery. The cause was in the data, not the
+player: the per-frame landmarks handed to the retarget had hands that teleported
+between two tracks, hands that froze mid-sign while the detector dropped them,
+and frames where two detections both claimed one arm and the last one won. All
+of it is fixed before the bake, and the player does no smoothing, so these
+measurements describe exactly what the browser plays.
+
+Whole-corpus, per-bone `mean |Δ angular speed|` in degrees per 40 ms frame over
+the baked clips:
+
+| Measure | Before | After | Change |
+| --- | --- | --- | --- |
+| Median jerk | 5.804 | **4.805** | −17.2% |
+| Mean jerk | 6.035 | **4.878** | −19.2% |
+| 90th percentile | 9.860 | **7.511** | −23.8% |
+| Frames with \|Δspeed\| > 40° | 19,071 | **12,266** | −35.7% |
+
+Single-frame hand rolls, which are the pops that read as "shaky" — a wrist
+turning 90–180° and back in 40 ms:
+
+| Roll in one frame | Before | After |
+| --- | --- | --- |
+| > 90° | 982 | **165** |
+| > 140° | 457 | **29** |
+
+What was actually wrong, in the order it was found:
+
+* `clean_landmarks.py` merged two hand detections whenever they carried the same
+  label *or* sat close together. MediaPipe labels both hands of a two-handed
+  sign "Right" often enough that this deleted a real hand in **787 frames of 181
+  clips** (`gloss_promise` lost a hand in 34 of its 44 frames). The surviving
+  label then alternated frame to frame, so the hand jumped between two tracks
+  with 130–180° of roll. Merging is now by wrist distance only.
+* A hand was detected on 69% of frame-sides. Gaps up to 8 frames are now bridged
+  by linear interpolation of the landmarks and longer re-entries ease in over
+  200 ms, instead of holding the last pose and snapping back. Boundary frames
+  were 16.5% of all frames but carried 50% of the jerk (46.3° vs 9.3° per frame).
+* `Apply` applied every detection that matched an arm, so when two did, the last
+  in the array won and the winner alternated. Each arm now takes the single best
+  claimant (nearest pose wrist, else confidence).
+* Side resolution discarded real detections: a 0.08 gate rejected 3.6% of them
+  and fell back to the wrong detector label, which flipped the hand 162° in
+  `what_is_your_phone_number`. The gate is now 0.15, the corpus p99.9.
+
+Of the 165 remaining >90° rolls, 87 coincide with a wrist that also teleported
+more than 5% of the frame width; 86 of those land where neither hand was, i.e.
+the detection itself is spurious, not the retarget.
 
 ### Where the hands go (placement)
 
 `backend/eval/compare_placement.py` compares the avatar's wrist *and elbow* to
 the signer's pose joints, shoulder-midpoint-relative, over all 100 sentence
-clips (11,534 samples):
+clips:
 
 | Measure | Value |
 | --- | --- |
-| Mean wrist error | **0.079 m** |
-| Median / max wrist error | **0.079 m / 0.122 m** |
-| Mean wrist bias X / Y / Z | **−0.025 m / −0.031 m / +0.038 m** |
-| Mean elbow error | **0.068 m** |
-| Mean elbow bias X / Y / Z | **−0.029 m / +0.033 m / +0.038 m** |
-| Elbow angle (avatar − signer) | **+14.5° mean, 14.5° \|error\|** |
+| Mean wrist error | **0.081 m** |
+| Median / max wrist error | **0.080 m / 0.123 m** |
+| Mean wrist bias X / Y / Z | **−0.022 m / −0.030 m / +0.039 m** |
+| Mean elbow error | **0.069 m** |
+| Mean elbow bias X / Y / Z | **−0.028 m / +0.033 m / +0.039 m** |
+| Elbow angle (avatar − signer) | **+14.6° mean, 14.7° \|error\|** |
 
 The elbow row is recent. Scoring only the elbow *angle* hides a limb that
 bends correctly but sits in the wrong place, so the elbow's position is now
@@ -510,7 +571,7 @@ Hand goals used to be built as `signer's offset from their shoulder → added to
 this rig's shoulder joint`. That pushed every hand outboard of where it belonged
 relative to the body, and the error was then hidden by shrinking lateral
 distances by 208/343 = 0.61. The shrink also squashed the arms' lateral spread:
-regressing the baked wrist against the signer's over 11,534 samples gave
+regressing the baked wrist against the signer's over the same sentence clips gave
 `avatar_x = 0.65 × signer_x`, both elbows landed ~85 mm inside the signer's, and
 the forearms tucked into the torso — which is what made the arms read as short.
 
@@ -519,7 +580,7 @@ is a uniform scale by arm length (`reachScale`, ~1.02), with no per-axis term.
 The regression is now `avatar_x = 1.10 × signer_x` (r = 0.982), the elbows land
 within 2 cm of the signer's laterally on the three clips A/B'd frame-for-frame,
 and the elbow-to-torso clearance is restored. Mean wrist error fell
-0.089 m → **0.079 m** on the identical frames.
+0.089 m → **0.081 m** on the identical frames.
 
 Reproduce:
 

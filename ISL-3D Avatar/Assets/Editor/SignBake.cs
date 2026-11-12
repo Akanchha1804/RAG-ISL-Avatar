@@ -127,6 +127,11 @@ public static class SignBake
             return false;
         }
 
+        // Bridge detector dropouts before a single frame is retargeted: the
+        // calibration above must see only measured hands, but the pose loop must
+        // not see the hand freeze and snap. See SignRetarget.FillHandGaps.
+        SignRig.FillHandGaps(clip, out var leftHasHand, out var rightHasHand);
+
         var sentenceName = Path.GetFileNameWithoutExtension(clipPath);
         if (sentenceName.EndsWith("_landmarks", StringComparison.OrdinalIgnoreCase))
             sentenceName = sentenceName.Substring(0, sentenceName.Length - "_landmarks".Length);
@@ -137,6 +142,16 @@ public static class SignBake
             rig.Apply(clip.frames[i], clip);
             framesOut.Add(MakeFramePose(i, rig));
         }
+
+        // A hand that was gone long enough that bridging would be invention comes
+        // back to a pose it has not had for a while, so it would land on the new
+        // orientation in a single frame. Ease it in instead: 200 ms is short
+        // enough that the hand still reads as arriving, and long enough that it
+        // is a movement rather than a pop. Same for the arm, which was being
+        // placed from the body pose while the hand was away.
+        var ramp = Mathf.Max(1, Mathf.RoundToInt(0.2f * (clip.fps > 0f ? clip.fps : 25f)));
+        EaseHandReentry(framesOut, leftHasHand, "Left", ramp);
+        EaseHandReentry(framesOut, rightHasHand, "Right", ramp);
 
         var payload = new AnimationPayload
         {
@@ -201,6 +216,45 @@ public static class SignBake
             if (!chain[i]) continue;
             bones.Add(new BoneRotationEntry { name = prefix + (i + 1), rotation = VrmFrame(chain[i].localRotation) });
         }
+    }
+
+    // Ease one side back in wherever it reappears after an unbridgeable gap.
+    // The pose it comes back to is a real detection, so only the frames leading
+    // up to it are blended - the end state is untouched and no measured motion
+    // is replaced.
+    static void EaseHandReentry(List<FramePose> frames, bool[] has, string side, int ramp)
+    {
+        if (frames == null || has == null) return;
+        for (var i = 1; i < has.Length && i < frames.Count; i++)
+        {
+            if (!has[i] || has[i - 1]) continue;
+            var hold = frames[i - 1];
+            for (var k = 0; k < ramp && i + k < frames.Count; k++)
+            {
+                var t = (k + 1f) / (ramp + 1f);
+                var target = frames[i + k];
+                foreach (var bone in target.bones)
+                {
+                    if (bone == null || !bone.name.StartsWith(side, StringComparison.Ordinal)) continue;
+                    var from = FindBone(hold.bones, bone.name);
+                    if (from == null) continue;
+                    // The stored components are already in the VRM frame. Slerp
+                    // is an isometry there, and Quaternion.Slerp takes the short
+                    // arc, so no frame conversion is needed for a blend.
+                    var a = new Quaternion(from.rotation.x, from.rotation.y, from.rotation.z, from.rotation.w);
+                    var b = new Quaternion(bone.rotation.x, bone.rotation.y, bone.rotation.z, bone.rotation.w);
+                    bone.rotation = new QuaternionRotation(Quaternion.Slerp(a, b, t));
+                }
+            }
+        }
+    }
+
+    static BoneRotationEntry FindBone(BoneRotationEntry[] bones, string name)
+    {
+        if (bones == null) return null;
+        foreach (var bone in bones)
+            if (bone != null && bone.name == name) return bone;
+        return null;
     }
 
     // Unity local rotation -> the VRM/glTF node's local rotation.

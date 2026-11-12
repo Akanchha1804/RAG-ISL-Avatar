@@ -103,6 +103,21 @@ public class HandRig
     public float WristToKnuckle;    // metres, at rest
     public float Reach;             // shoulder->wrist at full stretch, metres
 
+    // The palm normal used on the previous frame of the current clip, in the
+    // signer's own frame. Only used to keep the normal's sign continuous; see
+    // ApplyHand. Null whenever the hand has not been measured for a frame, and
+    // at the start of every clip.
+    public Vector3? LastPalmNormal;
+
+    // A/B switch for the palm-sign continuity rule (see ApplyHand). Kept so the
+    // rule can be measured against the handshape evaluator rather than assumed.
+    public static bool PalmSignContinuity = true;
+
+    public void ForgetPalmSign()
+    {
+        LastPalmNormal = null;
+    }
+
     // Each arm bone's own pointing axis in its local space, measured at rest.
     // Aiming this axis is how a measured shoulder->elbow direction becomes a
     // bone rotation without assuming any bone naming convention.
@@ -278,6 +293,9 @@ public class SignRig
         Fps = clip.fps > 0f ? clip.fps : 25f;
         PoseArmFrames = 0;
         IkArmFrames = 0;
+        // Palm-normal continuity is per clip, never across clips.
+        if (Left != null) Left.ForgetPalmSign();
+        if (Right != null) Right.ForgetPalmSign();
 
         var sum = Vector2.zero;
         var count = 0;
@@ -437,6 +455,11 @@ public class SignRig
     // pose is missing or the two wrists are too close to tell apart.
     public static string ResolveSide(HandFrame hand, PoseFrameData pose)
     {
+        // A synthesised frame carries the side it was interpolated for; the pose
+        // in that frame cannot arbitrate, because the hand it should match was
+        // never detected.
+        if (!string.IsNullOrEmpty(hand?.sideHint)) return hand.sideHint;
+
         var label = hand != null ? hand.handedness : null;
         if (hand?.landmarks == null || hand.landmarks.Length < 1) return label;
         if (pose?.landmarks == null || pose.landmarks.Length < 25) return label;
@@ -448,12 +471,203 @@ public class SignRig
 
         var dl = Mathf.Sqrt(Sq(wrist.x - left.x) + Sq(wrist.y - left.y));
         var dr = Mathf.Sqrt(Sq(wrist.x - right.x) + Sq(wrist.y - right.y));
-        if (Mathf.Min(dl, dr) > 0.08f) return label;     // no pose wrist near this hand
+        // Wide absolute gate on purpose. This is normalised image distance and
+        // the 99.9th percentile of detection-to-nearest-wrist over the corpus is
+        // 0.153; at the old 0.08 limit 3.6% of real detections fell through to
+        // the detector's label, and that label is wrong about one hand in four.
+        // A hand signing away from the body is still a real hand, and the pose
+        // still knows which wrist it is nearer.
+        if (Mathf.Min(dl, dr) > 0.15f) return label;     // no pose wrist anywhere near
         if (Mathf.Abs(dl - dr) < 0.015f) return label;   // too close to call
         return dl < dr ? "Left" : "Right";
     }
 
     static float Sq(float v) { return v * v; }
+
+    // The detection to use for one arm on this frame: the one the body pose
+    // puts nearest that side's wrist, or the most confident one when the clip
+    // has no pose. Returns null when no detection belongs to this side.
+    static HandFrame BestHand(HandFrame[] hands, bool left, PoseFrameData pose)
+    {
+        var want = left ? "Left" : "Right";
+        HandFrame best = null;
+        var bestKey = float.MaxValue;
+        foreach (var h in hands)
+        {
+            if (h?.landmarks == null || h.landmarks.Length < 21) continue;
+            if (!string.Equals(ResolveSide(h, pose), want, System.StringComparison.OrdinalIgnoreCase)) continue;
+            var key = ClaimCost(h, left, pose);
+            if (key >= bestKey) continue;
+            bestKey = key;
+            best = h;
+        }
+        return best;
+    }
+
+    // A comparable scalar per frame: metres from this side's pose wrist when
+    // there is one, otherwise (1 - confidence). The two are never mixed inside
+    // a single call, because all candidates on a frame take the same branch.
+    static float ClaimCost(HandFrame hand, bool left, PoseFrameData pose)
+    {
+        var confidence = hand.handedness_score > 0f ? hand.handedness_score : 1f;
+        var w = pose?.landmarks != null && pose.landmarks.Length > 16 ? pose.landmarks[left ? 15 : 16] : null;
+        if (w == null) return 1f - confidence;
+        var h = hand.landmarks[0];
+        return Mathf.Sqrt(Sq(h.x - w.x) + Sq(h.y - w.y));
+    }
+
+    // The hand detector is not continuous: over the corpus it returns a hand on
+    // 69% of frame-sides, with 578 interior dropouts averaging 5 frames (200 ms),
+    // 490 of them 8 frames or shorter. On a dropped frame the arm is still placed
+    // from the body pose, but the retarget has no hand orientation to apply, so
+    // the hand keeps the shape it had - and the frame after the gap snaps it to
+    // the new one. Measured on the baked clips, frames next to a detection edge
+    // are 16% of frames and carry 50% of all frame-to-frame jerk (46 deg/frame
+    // mean against 9 interior), which is what reads as the avatar shaking.
+    //
+    // Bridging the short dropouts before retargeting removes the freeze and the
+    // snap: the hand carries on between the two real detections. Only gaps up to
+    // MaxGapFill are bridged - beyond that the hand has genuinely left the frame
+    // or gone to rest, and interpolating half a second of invented motion would
+    // be a different lie. Leading and trailing gaps are bridged only when short,
+    // for the same reason.
+    public const int MaxGapFill = 8;
+
+    public static void FillHandGaps(SignClipData clip)
+    {
+        FillHandGaps(clip, out _, out _);
+    }
+
+    public static void FillHandGaps(SignClipData clip, out bool[] leftPresent, out bool[] rightPresent)
+    {
+        leftPresent = null;
+        rightPresent = null;
+        if (clip?.frames == null || clip.frames.Length == 0) return;
+        var frames = clip.frames;
+
+        foreach (var side in new[] { "Left", "Right" })
+        {
+            var slot = new HandFrame[frames.Length];
+            for (var i = 0; i < frames.Length; i++)
+            {
+                if (frames[i].hands == null) continue;
+                // The best claimant, not the first: a frame can hold two
+                // detections that both resolve to this side, and taking the
+                // first dropped the real hand and handed the arm the other
+                // one for a frame - a full-body 70 deg pop measured once per
+                // occurrence.
+                HandFrame pick = null;
+                var bestKey = float.MaxValue;
+                foreach (var h in frames[i].hands)
+                {
+                    if (h?.landmarks == null || h.landmarks.Length < 21) continue;
+                    if (!string.Equals(ResolveSide(h, frames[i].pose), side,
+                                       System.StringComparison.OrdinalIgnoreCase)) continue;
+                    var key = ClaimCost(h, side == "Left", frames[i].pose);
+                    if (key >= bestKey) continue;
+                    bestKey = key;
+                    pick = h;
+                }
+                slot[i] = pick;
+            }
+
+            var first = -1;
+            var last = -1;
+            for (var i = 0; i < slot.Length; i++)
+            {
+                if (slot[i] == null) continue;
+                if (first < 0) first = i;
+                last = i;
+            }
+            if (first < 0) continue;
+
+            // Interior gaps: interpolate between the last and the next detection.
+            for (var i = first + 1; i < last;)
+            {
+                if (slot[i] != null) { i++; continue; }
+                var j = i;
+                while (j <= last && slot[j] == null) j++;
+                var gap = j - i;
+                if (gap <= MaxGapFill)
+                {
+                    // Frames i-1 and j are the detections either side, so the
+                    // parameter runs over the whole span j-(i-1), not just the
+                    // missing frames: a one-frame gap must land on the midpoint.
+                    var span = j - (i - 1);
+                    for (var k = i; k < j; k++)
+                        slot[k] = BlendHand(slot[i - 1], slot[j], (float)(k - (i - 1)) / span, side);
+                }
+                i = j;
+            }
+
+            if (first <= MaxGapFill)
+                for (var k = 0; k < first; k++) slot[k] = BlendHand(slot[first], slot[first], 1f, side);
+            if (slot.Length - 1 - last <= MaxGapFill)
+                for (var k = last + 1; k < slot.Length; k++) slot[k] = BlendHand(slot[last], slot[last], 1f, side);
+
+            // Write back: one hand per side per frame, ours winning.
+            for (var i = 0; i < frames.Length; i++)
+            {
+                if (slot[i] == null) continue;
+                var kept = new List<HandFrame>();
+                if (frames[i].hands != null)
+                    foreach (var h in frames[i].hands)
+                    {
+                        if (h == null) continue;
+                        if (string.Equals(ResolveSide(h, frames[i].pose), side,
+                                          System.StringComparison.OrdinalIgnoreCase)) continue;
+                        kept.Add(h);
+                    }
+                kept.Add(slot[i]);
+                frames[i].hands = kept.ToArray();
+            }
+
+            // Which frames carry this hand after bridging. Used by the baker to
+            // ease a hand back in after a gap it was too long to bridge.
+            var present = new bool[frames.Length];
+            for (var i = 0; i < frames.Length; i++) present[i] = slot[i] != null;
+            if (side == "Left") leftPresent = present; else rightPresent = present;
+        }
+    }
+
+    static HandFrame BlendHand(HandFrame a, HandFrame b, float t, string side)
+    {
+        return new HandFrame
+        {
+            hand_index = a.hand_index,
+            handedness = string.IsNullOrEmpty(a.handedness) ? side : a.handedness,
+            handedness_score = a.handedness_score,
+            sideHint = side,
+            landmarks = BlendPoints(a.landmarks, b.landmarks, t),
+            // Blend the metric set only when both ends have it. Mixing a metric
+            // frame with an image one would swap the source mid-gap, which moves
+            // the hand further than the gap did.
+            world = a.world != null && b.world != null ? BlendPoints(a.world, b.world, t) : null,
+        };
+    }
+
+    static LandmarkPoint[] BlendPoints(LandmarkPoint[] a, LandmarkPoint[] b, float t)
+    {
+        if (a == null || b == null) return a ?? b;
+        var n = Mathf.Min(a.Length, b.Length);
+        var outp = new LandmarkPoint[n];
+        for (var i = 0; i < n; i++)
+        {
+            var pa = a[i];
+            var pb = b[i];
+            if (pa == null || pb == null) { outp[i] = pa ?? pb; continue; }
+            outp[i] = new LandmarkPoint
+            {
+                x = Mathf.Lerp(pa.x, pb.x, t),
+                y = Mathf.Lerp(pa.y, pb.y, t),
+                z = Mathf.Lerp(pa.z, pb.z, t),
+                visibility = Mathf.Lerp(pa.visibility, pb.visibility, t),
+                presence = Mathf.Lerp(pa.presence, pb.presence, t),
+            };
+        }
+        return outp;
+    }
+
 
     public void Apply(PoseFrame frame, SignClipData clip)
     {
@@ -464,16 +678,36 @@ public class SignRig
 
         if (frame.hands != null)
         {
-            foreach (var hand in frame.hands)
+            // Exactly one detection per arm. Two detections can claim the same
+            // rig - the same physical hand reported twice, or a stray detection
+            // whose label disagrees with the body pose - and applying both in
+            // array order let the last one win, which alternated frame to frame.
+            // Pick by proximity to that side's pose wrist, or by detector
+            // confidence when the clip has no pose.
+            var bestLeft = BestHand(frame.hands, true, frame.pose);
+            var bestRight = BestHand(frame.hands, false, frame.pose);
+            if (bestLeft != null)
             {
-                if (hand?.landmarks == null || hand.landmarks.Length < 21) continue;
-                var side = ResolveSide(hand, frame.pose);
-                var rig = string.Equals(side, "Left", System.StringComparison.OrdinalIgnoreCase) ? Left
-                        : string.Equals(side, "Right", System.StringComparison.OrdinalIgnoreCase) ? Right
-                        : null;
-                if (rig == null) continue;
-                ApplyHand(rig, hand, clip, frame.pose);
-                if (rig.Left) posedLeft = true; else posedRight = true;
+                ApplyHand(Left, bestLeft, clip, frame.pose);
+                posedLeft = true;
+            }
+            else if (Left != null)
+            {
+                // The palm-sign memory only means anything about a hand that is
+                // being measured. Carrying it across a dropout compares a fresh
+                // normal against one from up to a second ago, when the hand may
+                // well have turned over while it was out of sight - and then the
+                // wrong sign is locked in for the rest of the clip.
+                Left.ForgetPalmSign();
+            }
+            if (bestRight != null)
+            {
+                ApplyHand(Right, bestRight, clip, frame.pose);
+                posedRight = true;
+            }
+            else if (Right != null)
+            {
+                Right.ForgetPalmSign();
             }
         }
 
@@ -544,6 +778,29 @@ public class SignRig
         Vector3 fSigner, nSigner, sSigner;
         PalmFrame(h3[0], h3[5], h3[9], h3[13], h3[17], out fSigner, out nSigner, out sSigner);
         if (float.IsNaN(fSigner.x)) return;
+
+        // index x little is the palm plane, which is a property of the hand and
+        // should keep one sign for a whole clip. When those two knuckles line up
+        // with the camera the product gets short and its direction is set by
+        // landmark noise, which inverts it for a frame - and an inverted normal
+        // is a 180 degree roll about the fingers, the worst-looking frame in the
+        // clip. 3.4% of hand-frames invert like this, with a well-defined palm
+        // plane, which is a mirrored detection rather than a real turnover: a
+        // signing hand cannot turn over inside 40 ms. Left alone they are 982
+        // single-frame rolls over the corpus; keeping the previous sign leaves
+        // 165. Side and normal flip together to leave the (forward, normal, side)
+        // triple right-handed. The finger *directions* are invariant to both
+        // changing, but the hand's roll is not, so the knuckle layout follows the
+        // corrected sign and the finger MCP curl channels deviate from these
+        // frames' measurements - about 0.7 deg of mean error over the corpus.
+        // That is a deliberate trade for what the clip looks like; see README.
+        var carry = HandRig.PalmSignContinuity && rig.LastPalmNormal.HasValue;
+        if (carry && Vector3.Dot(nSigner, rig.LastPalmNormal.Value) < 0f)
+        {
+            nSigner = -nSigner;
+            sSigner = -sSigner;
+        }
+        rig.LastPalmNormal = nSigner;
 
         var fWorld = Space.Direction(fSigner);
         var nWorld = Space.Direction(nSigner);

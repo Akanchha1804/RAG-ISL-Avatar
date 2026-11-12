@@ -30,6 +30,11 @@ public class HandFrame
     public LandmarkPoint[] world;
     public string handedness;
     public float handedness_score;
+    // Set only on frames the baker synthesised to bridge a detector dropout
+    // (SignRetarget.FillHandGaps). Those frames are an interpolation, so the
+    // body pose in the same frame can no longer be trusted to say which arm the
+    // hand belongs to; the side it was interpolated for is exact and wins.
+    [System.NonSerialized] public string sideHint;
 }
 
 // Body pose for one frame. "landmarks" are normalised image coordinates, the
