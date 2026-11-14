@@ -486,7 +486,7 @@ way from the frame before, with a well-defined palm plane, which is a mirrored
 detection rather than a real hand turnover (a hand cannot turn over in 40 ms).
 Left uncorrected each one is a 180° hand roll for one frame — the sharpest
 "shaky" artefact in the animation (982 such rolls over the corpus). Keeping the
-previous sign removes them (165 remain) at the cost of diverging from those
+previous sign removes them (163 remain) at the cost of diverging from those
 frames' measurements, which is where the extra 0.7° comes from. This is a
 deliberate trade in favour of what the clip looks like, and the numbers above
 are the unflattering side of it.
@@ -508,15 +508,15 @@ the baked clips:
 | Median jerk | 5.804 | **4.805** | −17.2% |
 | Mean jerk | 6.035 | **4.878** | −19.2% |
 | 90th percentile | 9.860 | **7.511** | −23.8% |
-| Frames with \|Δspeed\| > 40° | 19,071 | **12,266** | −35.7% |
+| Frames with \|Δspeed\| > 40° | 19,071 | **12,269** | −35.7% |
 
 Single-frame hand rolls, which are the pops that read as "shaky" — a wrist
 turning 90–180° and back in 40 ms:
 
 | Roll in one frame | Before | After |
 | --- | --- | --- |
-| > 90° | 982 | **165** |
-| > 140° | 457 | **29** |
+| > 90° | 982 | **163** |
+| > 140° | 457 | **28** |
 
 What was actually wrong, in the order it was found:
 
@@ -537,9 +537,45 @@ What was actually wrong, in the order it was found:
   and fell back to the wrong detector label, which flipped the hand 162° in
   `what_is_your_phone_number`. The gate is now 0.15, the corpus p99.9.
 
-Of the 165 remaining >90° rolls, 87 coincide with a wrist that also teleported
-more than 5% of the frame width; 86 of those land where neither hand was, i.e.
-the detection itself is spurious, not the retarget.
+Of the 163 remaining >90° rolls, 125 have a measured wrist in both frames and
+88 of those coincide with a wrist that also teleported more than 5% of the frame
+width — the detection is spurious, not the retarget. The other 37 turn with the
+wrist position almost unchanged (under 5% of the frame width), which is a hand
+orientation the data really reports; separating a mirrored frame from a real
+turnover there is the open problem described above.
+
+### Is the bake reproducible?
+
+It was not, and nothing said so. `SignRig` captures the hand's rest frame -
+`RestHandRotation`, `RestForward`, `RestNormal` - when it is built for a clip,
+and every retargeted wrist rotation is measured from that frame. `RestoreRest`
+remembered only the hand chain, so the arm bones were left in the last frame of
+the clip just baked, and the next clip captured its "rest" from a hand still
+raised in another sign.
+
+A fixed bake order hid it. Adding the two new gloss body-pose clips (MY, NAME)
+shifted the order and rewrote 271 of the 286 animations. The arm values moved by
+about a degree; the wrist moved far more, because it is the hand rotation that
+absorbs the difference. Against the order-independent bake, **140 clips** - every
+clip baked from a body pose except those early enough to start from a clean
+skeleton - have a different hand world orientation, by a median of **78.6°** per
+clip (p90 86.5°, worst single frame 179°). IK-only gloss clips were untouched.
+
+`RememberArms` now puts `UpperArm` and `LowerArm` into the same rest snapshot as
+the hand, so every clip starts from the model's rest pose. A diagnostic logged
+the upper-arm rotation after each of the 286 clips and got one distinct value;
+after that:
+
+| Test | Result |
+| --- | --- |
+| Full bake run twice | 286 / 286 files byte-identical |
+| Full bake with and without the two new pose clips | 284 / 284 other clips byte-identical |
+| One clip baked alone vs in the corpus (`BakeSelected`) | byte-identical |
+
+None of the existing metrics can see any of this: handshape MAE (2.23°) and
+placement (0.081 m / 0.069 m) are unchanged, because a rigid wrist roll leaves
+both the in-hand joint angles and the wrist position where they were. "The
+numbers did not move" was not evidence that the bake was right.
 
 ### Where the hands go (placement)
 

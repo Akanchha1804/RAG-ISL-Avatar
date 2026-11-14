@@ -204,7 +204,27 @@ public class SignRig
         rig.LowerAxis = LocalAxis(rig.LowerArm, rig.Hand);
 
         foreach (var b in rig.Bones()) Remember(b);
+        RememberArms(rig);
         return rig;
+    }
+
+    // The bones Apply drives that are not in the hand chain. They have to come
+    // back to rest with everything else.
+    //
+    // The hand's rest frame - RestHandRotation, RestForward, RestNormal - is
+    // captured in Build from the pose the avatar happens to be in, and every
+    // retargeted wrist rotation is measured from it. Remembering only the hand
+    // chain left the previous clip's final arm pose in place, so the next clip
+    // measured its wrist roll from a hand still halfway through another sign.
+    // A full-corpus bake in one fixed order hid this: it was repeatable, because
+    // the order was. Adding one clip to the order moved 270 of 286 clips by up
+    // to a degree of wrist roll, and baking a clip on its own (BakeSelected)
+    // disagreed with baking it in the corpus.
+    void RememberArms(HandRig rig)
+    {
+        if (rig == null) return;
+        Remember(rig.UpperArm);
+        Remember(rig.LowerArm);
     }
 
     void Remember(Transform t)
@@ -790,10 +810,17 @@ public class SignRig
         // single-frame rolls over the corpus; keeping the previous sign leaves
         // 165. Side and normal flip together to leave the (forward, normal, side)
         // triple right-handed. The finger *directions* are invariant to both
-        // changing, but the hand's roll is not, so the knuckle layout follows the
-        // corrected sign and the finger MCP curl channels deviate from these
-        // frames' measurements - about 0.7 deg of mean error over the corpus.
-        // That is a deliberate trade for what the clip looks like; see README.
+        // changing, but the hand's roll is not, so the knuckle layout and the
+        // per-joint clamp follow the corrected sign and the finger channels
+        // deviate from these frames' measurements - about 0.7 deg of mean error
+        // over the corpus. That is a deliberate trade for what the clip looks
+        // like; see README.
+        //
+        // Two alternatives were baked and measured, and both scored worse on
+        // every handshape channel: leaving the sign alone is 1.59 deg but brings
+        // the 982 one-frame rolls back, and a 5-frame median on the sign (which
+        // lets a sustained reversal through) is 2.61 deg without a visual gain.
+        // So a reversal is treated as a mirror, not as a turnover.
         var carry = HandRig.PalmSignContinuity && rig.LastPalmNormal.HasValue;
         if (carry && Vector3.Dot(nSigner, rig.LastPalmNormal.Value) < 0f)
         {
@@ -1190,7 +1217,11 @@ public class SignRig
         }
         restRotation.Clear();
         foreach (var rig in new[] { Left, Right })
-            if (rig != null) foreach (var b in rig.Bones()) Remember(b);
+            if (rig != null)
+            {
+                foreach (var b in rig.Bones()) Remember(b);
+                RememberArms(rig);
+            }
     }
 
     static HumanBodyBones Parse(string name)
