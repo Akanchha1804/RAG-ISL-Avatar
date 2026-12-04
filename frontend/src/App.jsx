@@ -156,18 +156,18 @@ function App() {
   // Text input prefers the WebSocket (it streams stage progress) and falls
   // back to REST when the socket is unavailable.
   const handleTextTranslate = useCallback(
-    async (text, useRag) => {
+    async (text, useRag, topK = 5) => {
       startRequest();
       if (isConnected()) {
         try {
-          sendTextForTranslation(text, useRag);
+          sendTextForTranslation(text, useRag, topK);
           return;
         } catch (err) {
           console.warn('[App] WS send failed, falling back to REST:', err);
         }
       }
       try {
-        const data = await translateText(text, useRag);
+        const data = await translateText(text, useRag, topK);
         clearPending();
         setLoading(false);
         setPipelineStage(null);

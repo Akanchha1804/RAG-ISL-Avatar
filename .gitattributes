@@ -1,0 +1,3 @@
+# Shell scripts run inside Linux containers. core.autocrlf=true on Windows would
+# otherwise check the entrypoint out with CRLF, making "#!/bin/sh" unrunnable.
+*.sh text eol=lf

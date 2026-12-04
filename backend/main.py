@@ -37,7 +37,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, File, UploadFile, HTTPException, Query, WebSocket, WebSocketDisconnect, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from database import engine, Base, AsyncSessionLocal
 from crud import log_translation_background
@@ -179,12 +179,19 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+_allowed_origins = [
+    origin.strip()
+    for origin in os.environ.get("ALLOWED_ORIGINS", "*").split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    # No cookies or HTTP auth are used, so credentials are never sent. The
-    # wildcard origin would be rejected by browsers if combined with
-    # allow_credentials=True, so it is explicitly disabled here.
-    allow_origins=["*"],
+    # Same-origin deployments (nginx/Vite proxy) do not need CORS at all.
+    # Set ALLOWED_ORIGINS=https://your-frontend.example in production instead
+    # of leaving the development wildcard in place. No cookies or HTTP auth are
+    # used, so credentials stay disabled.
+    allow_origins=_allowed_origins,
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -1242,6 +1249,56 @@ async def health():
         "clip_store": clip_store,
         "paths": _paths.describe(),
     }
+
+
+@app.get("/api/ready")
+async def ready():
+    """Strict readiness for orchestrators.
+
+    /api/health is diagnostic and stays 200 so the UI can explain a degraded
+    backend. /api/ready is what a load balancer or compose healthcheck should
+    use: it returns 503 when a dependency needed for the claimed pipeline is
+    missing.
+    """
+    from gloss_generator import is_model_available
+
+    checks = {}
+    detail = {}
+
+    try:
+        from sqlalchemy import text
+
+        async with AsyncSessionLocal() as session:
+            await asyncio.wait_for(session.execute(text("SELECT 1")), timeout=1.5)
+        checks["database"] = True
+    except Exception as e:
+        checks["database"] = False
+        detail["database_error"] = str(e) or type(e).__name__
+
+    mapping = load_mapping()
+    checks["sentence_mapping"] = len(mapping) > 0
+    detail["sentence_mappings"] = len(mapping)
+
+    landmark_files = (
+        len(list(LANDMARKS_DIR.glob("*.json"))) if LANDMARKS_DIR.exists() else 0
+    )
+    checks["landmarks"] = landmark_files > 0
+    detail["landmark_files"] = landmark_files
+
+    checks["animations"] = ANIMATIONS_DIR.exists()
+    checks["vrm_model"] = VRM_MODEL_PATH.exists()
+
+    require_models = os.environ.get("ISL_REQUIRE_MODELS", "1") != "0"
+    model_ok = is_model_available()
+    checks["t5_model"] = model_ok if require_models else True
+    detail["t5_model_required"] = require_models
+    detail["t5_model_available"] = model_ok
+
+    ok = all(checks.values())
+    return JSONResponse(
+        status_code=200 if ok else 503,
+        content={"status": "ready" if ok else "not_ready", "checks": checks, "detail": detail},
+    )
 
 
 @app.post("/api/transcribe")

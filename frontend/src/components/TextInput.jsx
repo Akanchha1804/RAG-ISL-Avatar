@@ -18,18 +18,19 @@ const EXAMPLES = [
 export default function TextInput({ onTranslate, loading }) {
   const [text, setText] = useState('');
   const [useRag, setUseRag] = useState(true);
+  const [topK, setTopK] = useState(5);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!text.trim() || loading) return;
     // App owns loading/error/result state for both the WS and REST paths.
-    await onTranslate(text.trim(), useRag);
+    await onTranslate(text.trim(), useRag, topK);
   };
 
   const tryExample = (sentence) => {
     if (loading) return;
     setText(sentence);
-    onTranslate(sentence, useRag);
+    onTranslate(sentence, useRag, topK);
   };
 
   return (
@@ -55,16 +56,34 @@ export default function TextInput({ onTranslate, loading }) {
           </button>
         ))}
       </div>
-      <div className="flex items-center justify-between">
-        <label className="flex items-center gap-2 text-sm text-slate-300">
-          <input
-            type="checkbox"
-            checked={useRag}
-            onChange={(e) => setUseRag(e.target.checked)}
-            className="rounded"
-          />
-          Use RAG retrieval
-        </label>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-4">
+          <label className="flex items-center gap-2 text-sm text-slate-300">
+            <input
+              type="checkbox"
+              checked={useRag}
+              onChange={(e) => setUseRag(e.target.checked)}
+              className="rounded"
+            />
+            Use RAG retrieval
+          </label>
+          <label className="flex items-center gap-2 text-sm text-slate-300">
+            Top-k
+            <select
+              aria-label="Retrieved examples"
+              value={topK}
+              onChange={(e) => setTopK(Number(e.target.value))}
+              disabled={loading}
+              className="rounded border border-slate-600 bg-slate-800 px-2 py-1 text-xs text-slate-200 disabled:opacity-50"
+            >
+              {[2, 3, 4, 5].map((k) => (
+                <option key={k} value={k}>
+                  {k}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         <button
           type="submit"
           disabled={!text.trim() || loading}

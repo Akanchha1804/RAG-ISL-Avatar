@@ -29,8 +29,9 @@ notebooks/__pycache__/
 frontend/node_modules/
 frontend/dist/
 
-# Unity WebGL player build (generated; see Docs/UNITY_WEBGL.md)
-frontend/public/unity/
+# Unity WebGL player build: committed so a deploy has the player without a
+# licensed Unity install. Rebuild replaces it; see Docs/UNITY_WEBGL.md.
+frontend/public/unity/*_BurstDebugInformation_DoNotShip/
 
 # Unity auto-generated
 desktop.ini

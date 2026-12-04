@@ -123,3 +123,22 @@ def test_avatar_model_missing_returns_404(client, monkeypatch, tmp_path):
 
     monkeypatch.setattr(main, "VRM_MODEL_PATH", tmp_path / "nope.vrm")
     assert client.get("/avatar/model.vrm").status_code == 404
+
+
+def test_ready_reports_dependency_checks(client):
+    resp = client.get("/api/ready")
+    assert resp.status_code in (200, 503)
+    body = resp.json()
+    assert body["status"] in ("ready", "not_ready")
+    assert set(body["checks"]) == {
+        "database",
+        "sentence_mapping",
+        "landmarks",
+        "animations",
+        "vrm_model",
+        "t5_model",
+    }
+    # The test DATABASE_URL points at a closed port, so readiness must fail
+    # rather than reporting a healthy service with no persistence.
+    assert body["checks"]["database"] is False
+    assert resp.status_code == 503

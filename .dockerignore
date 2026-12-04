@@ -14,11 +14,28 @@ node_modules/
 ISL_MediaPipe/
 Dataset/
 notebooks/
+Docs/
 *.ipynb
 
-# Weights / indexes mounted at runtime (keep image slim)
+# Unity editor project: the backend image copies only
+# ISL-3D Avatar/Assets/model_isl.vrm, not the 3.9 GB Library cache.
+ISL-3D Avatar/Library/
+ISL-3D Avatar/Temp/
+ISL-3D Avatar/Logs/
+ISL-3D Avatar/obj/
+ISL-3D Avatar/Build/
+ISL-3D Avatar/Builds/
+ISL-3D Avatar/UserSettings/
+ISL-3D Avatar/Data/
+ISL-3D Avatar/MemoryCaptures/
+
+# Frontend is built from its own context (frontend/Dockerfile).
+frontend/
+
+# Weights / indexes / derived media mounted at runtime (keep image slim)
 **/models/
 **/index/
+backend/clips_web/
 backend/tests/
 
 # Git / IDE

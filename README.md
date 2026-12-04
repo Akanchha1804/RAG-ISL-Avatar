@@ -214,14 +214,29 @@ metric skips).
 ### Docker
 
 ```bash
+cp .env.example .env          # set a real POSTGRES_PASSWORD
 docker compose up -d --build
 # frontend http://localhost:5173, API http://localhost:8000
 ```
 
 The compose stack includes PostgreSQL on host port `5433`, healthchecks, and
-read-only mounts for landmarks and mapping data. CI builds both images and
-smoke-starts them on every push, so a broken Dockerfile cannot reach `main`
-unnoticed.
+read-only mounts for landmarks, mapping data, gloss ranking, and the model
+directory. The backend entrypoint applies Alembic migrations before serving,
+runs as a non-root user, and the healthcheck uses the strict `/api/ready`
+endpoint. Ports are overridable through `.env` (`POSTGRES_PORT`, `BACKEND_PORT`,
+`FRONTEND_PORT`).
+
+The Unity WebGL player is committed under `frontend/public/unity/`, so the
+frontend image contains the primary renderer without a Unity licence. The
+fine-tuned T5 checkpoint is **not** in git; place it at
+`backend/models/isl_gloss_t5/` or the service starts degraded (set
+`ISL_REQUIRE_MODELS=0` to allow that deliberately). The two small text models
+(MiniLM and OPUS-MT) are baked into the image, so the first translation does not
+wait on a Hugging Face download. Full production steps, backup, Render, and
+troubleshooting: `Docs/DEPLOYMENT.md`.
+
+CI builds both images and smoke-starts them on every push, so a broken
+Dockerfile cannot reach `main` unnoticed.
 
 ### Database
 
@@ -250,9 +265,11 @@ cd backend
 python -m alembic upgrade head
 ```
 
-A missing database never fails a request — `/api/history` returns a degraded
-payload and translation logging is skipped (logged as
-`[DB] Translation log skipped (non-fatal)`).
+A missing database degrades development gracefully: `/api/history` returns a
+degraded payload and translation logging is skipped (logged as
+`[DB] Translation log skipped (non-fatal)`). In the production Compose stack
+this is not the intended mode: the entrypoint applies migrations first and
+`/api/ready` returns 503 until Postgres is reachable.
 
 ### Voice (STT)
 
@@ -675,11 +692,17 @@ concatenation and are experimental, not fluent ISL.
 
 ## Deploy notes
 
-`render.yaml` describes a CPU-only Render blueprint for the backend
-(Python 3.12, CPU torch, `/api/health` check, models warmed at boot). The
-frontend is a static build (`npm run build` in `frontend/`); serve it with a
-same-origin proxy as nginx does in `frontend/Dockerfile`, or set
-`VITE_API_URL` at build time and allow that origin (CORS is currently `*`).
+Docker Compose is the supported production target: nginx serves the React build
+(including the committed Unity player), proxies the API/WebSocket and media
+routes, the backend applies Alembic migrations before starting, and PostgreSQL
+is the system of record. See `Docs/DEPLOYMENT.md`.
+
+`render.yaml` is a secondary CPU-only Render blueprint. It provisions Postgres
+and runs migrations, but Render has no local model directory: set
+`T5_MODEL_URL` (and `T5_MODEL_SHA256`) to a hosted checkpoint bundle, then set
+`ISL_REQUIRE_MODELS=1`. Without that it is an explicitly degraded word-by-word
+deployment. The frontend can be served as a static build with `VITE_API_URL`,
+or by the Compose nginx image, which is preferred for the same-origin proxy.
 
 ## License / scope
 

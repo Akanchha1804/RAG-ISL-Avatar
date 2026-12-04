@@ -71,16 +71,16 @@ Legend — **Type**: bug / missing / partial / architectural difference / unveri
 | D3 | Reproducible train/val/test splits | missing | P0 | **Fixed:** `build_splits.py` + `splits.json`, seed 42, corpus SHA-256 |
 | D4 | FAISS index built from train split only | bug | P0 | **Fixed:** 71 train vectors, manifest digest recorded |
 | D5 | RAG ON vs OFF controlled comparison | bug | P0 | **Fixed:** same checkpoint, `allow_exact_match=false`, k ∈ {2,3,5}; result is negative (ON ≤ OFF) |
-| D6 | Avatar motion works | verified | P0 | **Fixed:** stale MY/NAME bakes re-generated; 211 backend tests pass |
+| D6 | Avatar motion works | verified | P0 | **Fixed:** stale MY/NAME bakes re-generated; 241 backend tests pass |
 | D7 | Unity WebGL is the renderer | architectural difference | P0/P1 | Resolved 2026-12-04: WebGL player + build pipeline added; Three.js is the labelled fallback |
 | D8 | Distil-Whisper speech input | architectural difference | P1 | Unchanged: faster-whisper large-v3-turbo; noisy/Hindi mic cases untested |
 | D9 | Hindi -> English normalisation | partial | P1 | Unchanged: Devanagari-gated OPUS-MT; romanised/mixed Hindi not handled |
 | D10 | Contextual gloss generation + validation | partial | P1 | Context prompt live; token guard + content-coverage guard added; quality gain not measured |
 | D11 | Gloss -> animation mapping | partial | P1 | Unchanged: exact token -> clip + narrow map + fingerspelling fallback |
-| D12 | PostgreSQL integrated | partial | P2 | Unchanged: optional logging only |
+| D12 | PostgreSQL integrated | verified | P2 | **Fixed:** system of record for clips, sessions, history, eval runs, and ratings; JSON fallback only when unreachable. Asset cross-check still absent |
 | D13 | Evaluation breadth (20-300 sentences, latency, cross-browser) | missing | P2 | **Improved:** 30 held-out (test+val) with per-stage latency; cross-browser still missing |
 | D14 | React + Tailwind frontend | verified | — | Accurate (Tailwind v4 via Vite plugin) |
-| D15 | Configurable top-k (2-5) | partial | P2 | Unchanged: backend 1-20; no UI control |
+| D15 | Configurable top-k (2-5) | verified | P2 | **Fixed:** 2-5 selector in `TextInput.jsx`; REST and WebSocket both send `top_k` |
 | D16 | README describes the RAG path correctly | unverified claim | P0 | **Fixed:** architecture + measured status documented |
 | D17 | Structured retrieved-context prompt | missing | P1 | **Fixed:** `context_v1` in use by the retrained checkpoint |
 | D18 | Reproducible deployment | verified | — | Docker, Compose, Render, CI build + smoke all present |
@@ -644,3 +644,29 @@ Tests: `backend/tests/test_content_coverage.py`.
 - n=30 is enough to rule out a large gain, not a small one; no significance claim is made.
 - A GPU run with more epochs / a larger base model is untested and not assumed to help.
 - The 6 shared exact misses belong to the P1 grammar/normalisation layer, not RAG.
+
+## 10. Production hardening (2026-12-04)
+
+- **Unity player shipped:** `frontend/public/unity/` is committed; the frontend
+  image contains the primary renderer, and the Burst debug folder is ignored.
+- **Schema migrations:** the backend entrypoint runs `alembic upgrade head`
+  before uvicorn. `create_all()` remains a dev fallback only.
+- **Strict readiness:** `/api/ready` returns 503 when the database, mapping,
+  landmarks, animations, VRM, or required T5 checkpoint is missing. Compose and
+  Render healthchecks use it; `/api/health` stays diagnostic.
+- **Proxy completeness:** nginx now proxies `/animations` and `/clips_web` in
+  addition to `/api`, `/clips`, `/landmarks`, and `/avatar`; the production
+  build no longer falls through to the SPA shell for media.
+- **Container hardening:** backend runs as UID 1000, the index cache is a named
+  volume, uploads allow 25 MB, and the frontend image uses `npm ci`.
+- **No first-request downloads:** the image bakes MiniLM (retrieval) and
+  OPUS-MT (Hindi) with `HF_HUB_DISABLE_XET=1`; a live cold start had blocked a
+  translate call for minutes while downloading. T5 and Whisper stay mounted.
+- **Media mounts:** compose mounts `gloss_landmarks.json` (CISLR clip ranking)
+  and the optional `Dataset/` (2D reference clips). Without them the seed warns
+  and the Three.js video path is 404, while the Unity landmark path still works.
+- **Top-k control:** 2-5 selector wired through REST and WebSocket (D15).
+- **Deployment docs:** `Docs/DEPLOYMENT.md` covers Compose, models, migrations,
+  backups, Render, and the remaining public-internet hardening (auth, TLS,
+  rate limiting, closed database port).
+

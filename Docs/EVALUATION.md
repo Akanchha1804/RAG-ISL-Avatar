@@ -267,6 +267,6 @@ cd backend
 .venv\Scripts\python.exe eval\run_retrieval_eval.py
 ```
 
-Backend suite at the time of writing: **238 passed, 0 failed**. Frontend: **39 passed** (8 files).
+Backend suite at the time of writing: **241 passed, 0 failed**. Frontend: **40 passed** (8 files).
 
 

@@ -60,6 +60,53 @@ jobs:
       - name: Run tests
         run: pytest -q
 
+  migrations:
+    name: Alembic migrations (PostgreSQL)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: isl_avatar
+          POSTGRES_USER: isl_user
+          POSTGRES_PASSWORD: isl_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U isl_user -d isl_avatar"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+asyncpg://isl_user:isl_password@localhost:5432/isl_avatar
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Only the migration stack: the full requirements set pulls torch, which
+      # is unnecessary for a schema check.
+      - name: Install migration dependencies
+        run: >-
+          pip install --no-cache-dir
+          alembic==1.20.0
+          "sqlalchemy[asyncio]==2.1.5"
+          asyncpg==0.32.0
+          greenlet==3.5.6
+
+      - name: Apply migrations from an empty database
+        run: alembic upgrade head
+
+      - name: Confirm the head revision and idempotence
+        run: |
+          alembic current | grep -q 005
+          alembic upgrade head
+
   frontend:
     name: Frontend lint + build
     runs-on: ubuntu-latest
@@ -78,7 +125,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       # npm ci, not install: package-lock.json is committed, so the lock is
-      # the resolution (backend/Dockerfile still uses `npm install`).
+      # the resolution in both CI and the production image.
       - run: npm ci
 
       - name: Lint
@@ -129,13 +176,15 @@ jobs:
       # A build only proves pip/npm resolved. Start the image the way it will
       # run: no models warmed, no database, empty landmark dir. Health must
       # still answer and the VRM copied in by the Dockerfile must be served.
+      # Port 8000 is deliberate: the frontend container proxies to
+      # backend:8000, so the next step can exercise the real routes.
       - name: Smoke-test backend
         run: |
           set -euo pipefail
-          docker run -d --name isl-backend -p 8010:8000 \
+          docker run -d --name isl-backend -p 8000:8000 \
             -e ISL_WARMUP_MODELS=0 isl-backend:ci
           for i in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:8010/api/health -o /tmp/health.json; then
+            if curl -fsS http://127.0.0.1:8000/api/health -o /tmp/health.json; then
               break
             fi
             if [ "$i" -eq 60 ]; then
@@ -146,11 +195,16 @@ jobs:
             sleep 2
           done
           jq -e '.status == "healthy" and .paths.vrm_model.exists' /tmp/health.json
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8010/avatar/model.vrm)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/avatar/model.vrm)" = 200
+          # Strict readiness must fail when Postgres is absent, even though the
+          # diagnostic endpoint above stays 200. This is what orchestrators use.
+          test "$(curl -s -o /tmp/ready.json -w '%{http_code}' http://127.0.0.1:8000/api/ready)" = 503
+          jq -e '.status == "not_ready" and .checks.database == false' /tmp/ready.json
 
       # nginx resolves `backend` while loading its config, so a host entry is
-      # enough to get it up; only the static app is exercised here.
-      - name: Smoke-test frontend
+      # enough to get it up. This exercises the same paths the browser uses:
+      # the SPA, the committed Unity player, and the proxied media/API routes.
+      - name: Smoke-test frontend and proxies
         run: |
           set -euo pipefail
           docker run -d --name isl-frontend -p 8080:80 \
@@ -167,6 +221,10 @@ jobs:
             sleep 2
           done
           grep -q "ISL Avatar Translator" /tmp/index.html
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/unity/index.html)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/animations/anim_rest.json)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/avatar/model.vrm)" = 200
+          curl -fsS http://127.0.0.1:8080/api/health | jq -e '.status == "healthy"'
 
       - name: Container logs
         if: failure()

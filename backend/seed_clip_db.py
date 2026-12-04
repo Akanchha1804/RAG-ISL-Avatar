@@ -79,21 +79,26 @@ async def main() -> int:
                 corpus_tokens[token] = landmark_file
 
     cislr_rows = []
-    for gloss, uid, category, duration in gloss_lookup.iter_best_cislr_rows(paths.cislr_csv):
-        glm = gloss_landmarks.get(gloss, {})
-        landmark_clip = None
-        if (isinstance(glm, dict) and glm.get("status") == "ready"
-                and glm.get("file")):
-            landmark_clip = glm["file"]
-        cislr_rows.append({
-            "gloss": gloss,
-            "uid": uid,
-            "category": category,
-            "duration": duration,
-            "landmark_clip": landmark_clip,
-            "landmark_file": corpus_tokens.get(gloss.upper(), ""),
-            "source": "cislr",
-        })
+    if paths.cislr_csv.exists():
+        for gloss, uid, category, duration in gloss_lookup.iter_best_cislr_rows(paths.cislr_csv):
+            glm = gloss_landmarks.get(gloss, {})
+            landmark_clip = None
+            if (isinstance(glm, dict) and glm.get("status") == "ready"
+                    and glm.get("file")):
+                landmark_clip = glm["file"]
+            cislr_rows.append({
+                "gloss": gloss,
+                "uid": uid,
+                "category": category,
+                "duration": duration,
+                "landmark_clip": landmark_clip,
+                "landmark_file": corpus_tokens.get(gloss.upper(), ""),
+                "source": "cislr",
+            })
+    else:
+        # A deployment without the 10 GB Dataset still gets the corpus-only
+        # inventory; the JSON mapping remains the per-lookup fallback.
+        print(f"[seed] CISLR CSV not found ({paths.cislr_csv}); corpus-only inventory")
 
     cislr_keys = {r["gloss"] for r in cislr_rows}
     corpus_rows = [

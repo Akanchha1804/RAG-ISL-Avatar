@@ -18,7 +18,7 @@ trade-offs, and the checks.
 | Page template | `Assets/WebGLTemplates/ISL/index.html` |
 | React host | `frontend/src/components/UnityAvatar.jsx` |
 | Payload contract | `frontend/src/components/unityPlayback.js` (+ tests) |
-| Build output | `frontend/public/unity/` (git-ignored, rebuilt 2026-12-04) |
+| Build output | `frontend/public/unity/` (committed; rebuilt 2026-12-04) |
 
 The WebGL module was installed with the official Unity installer for this exact editor
 build (`UnitySetup-WebGL-Support-for-Editor-6000.5.8f1.exe`, SHA-checked by the Hub).
@@ -142,9 +142,10 @@ Output: `frontend/public/unity/index.html`, `Build/*.loader.js`, `Build/*.wasm`,
 and the backend proxy supplies `/avatar` and `/animations`. The React app probes that
 URL on load and enables the **Unity WebGL** renderer toggle only when it exists.
 
-The artifact is git-ignored. A deployment that has no Unity licence on the build
-machine must attach the built folder to the release, or build it in CI with a Unity
-licence; it is not reproducible from a bare clone.
+The artifact is committed so a deployment has the primary renderer without a
+Unity licence. Rebuilding replaces the same folder; commit the new build when
+the player or avatar code changes. The Burst debug folder
+(`*_BurstDebugInformation_DoNotShip/`) is ignored and must not be shipped.
 
 ## Acceptance checks
 
@@ -166,9 +167,9 @@ Measured 2026-12-04 against the rebuilt artifact (Chrome, via the Vite dev serve
 ## Why two renderers, temporarily
 
 Two runtime pipelines double the animation, testing, and asset work. The fallback is
-time-boxed: it exists only until the Unity artifact passes the checks above. The app
-labels the Unity option "(not built)" when the folder is absent, so a fresh clone cannot
-silently fall back to a second renderer without saying so.
+time-boxed: it exists only until the Unity artifact passes the checks above. If a
+build is removed, the app labels the Unity option "(not built)" and keeps the
+Three.js fallback, so a missing artifact is visible rather than silent.
 
 ## 1. Pipeline overview
 
@@ -222,4 +223,4 @@ cd backend
 .venv\Scripts\python.exe eval\run_retrieval_eval.py
 ```
 
-Backend suite at the time of writing: **238 passed, 0 failed** (2026-12-04; includes the evaluation-persistence, session and rating tests). Frontend: **39 passed**.
+Backend suite at the time of writing: **241 passed, 0 failed** (2026-12-04; includes the evaluation-persistence, session and rating tests). Frontend: **40 passed**.

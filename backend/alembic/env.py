@@ -5,7 +5,7 @@ from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
 from alembic import context
 
-from database import Base
+from database import Base, normalize_database_url
 from models import TranslationHistory
 
 config = context.config
@@ -20,6 +20,7 @@ def get_url() -> str:
     database the app uses. '%' is escaped because configparser interpolates."""
     url = os.environ.get("DATABASE_URL")
     if url:
+        url = normalize_database_url(url)
         config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
     return config.get_main_option("sqlalchemy.url")
 

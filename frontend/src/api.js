@@ -20,11 +20,16 @@ async function fetchJSON(url, options = {}) {
   return res.json();
 }
 
-export async function translateText(text, useRag = true) {
+export async function translateText(text, useRag = true, topK = 5) {
   return fetchJSON('/api/translate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, use_rag: useRag, session_id: getSessionId() }),
+    body: JSON.stringify({
+      text,
+      use_rag: useRag,
+      top_k: topK,
+      session_id: getSessionId(),
+    }),
   });
 }
 

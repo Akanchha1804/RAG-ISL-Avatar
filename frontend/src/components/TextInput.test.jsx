@@ -10,7 +10,7 @@ describe('TextInput demo chips', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'help me' }));
 
-    expect(onTranslate).toHaveBeenCalledWith('help me', true);
+    expect(onTranslate).toHaveBeenCalledWith('help me', true, 5);
   });
 
   it('offers a Hindi example that exercises the translation stage', () => {
@@ -36,6 +36,18 @@ describe('TextInput demo chips', () => {
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: 'Translate to ISL' }));
 
-    expect(onTranslate).toHaveBeenCalledWith('good morning', false);
+    expect(onTranslate).toHaveBeenCalledWith('good morning', false, 5);
+  });
+
+  it('sends the selected top-k with the request', () => {
+    const onTranslate = vi.fn();
+    render(<TextInput onTranslate={onTranslate} loading={false} />);
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Retrieved examples' }), {
+      target: { value: '3' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'help me' }));
+
+    expect(onTranslate).toHaveBeenCalledWith('help me', true, 3);
   });
 });

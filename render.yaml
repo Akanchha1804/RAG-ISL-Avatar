@@ -10,19 +10,51 @@ services:
       pip install --no-cache-dir torch
       --index-url https://download.pytorch.org/whl/cpu &&
       pip install --no-cache-dir -r requirements.txt
-      --extra-index-url https://download.pytorch.org/whl/cpu
-    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
-    healthCheckPath: /api/health
+      --extra-index-url https://download.pytorch.org/whl/cpu &&
+      python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')" &&
+      python -c "from transformers import AutoTokenizer, AutoModelForSeq2SeqLM; n='Helsinki-NLP/opus-mt-hi-en'; AutoTokenizer.from_pretrained(n); AutoModelForSeq2SeqLM.from_pretrained(n)" &&
+      if [ -n "${T5_MODEL_URL:-}" ]; then
+        python scripts/fetch_model_bundle.py
+        --url "$T5_MODEL_URL"
+        --dest models/isl_gloss_t5
+        ${T5_MODEL_SHA256:+--sha256 "$T5_MODEL_SHA256"};
+      fi
+    # Alembic owns the schema. create_all() in lifespan is only a dev fallback
+    # and cannot evolve an existing database.
+    startCommand: alembic upgrade head && python seed_clip_db.py && uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/ready
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.0"
-      # rootDir only sets the working directory: the rest of the checkout is
-      # still on disk, so paths.py finds ISL_MediaPipe/output_landmarks and
-      # the VRM at the repo root. backend/landmarks is the tracked fallback.
       - key: PYTHONUNBUFFERED
+        value: "1"
+      # The Xet transport stalled during model download; plain HTTP is reliable.
+      - key: HF_HUB_DISABLE_XET
         value: "1"
       # Warm the retrieval/gloss models at boot so the first request is fast.
       # Give the service at least 1 GB of RAM for torch + MiniLM.
       - key: ISL_WARMUP_MODELS
         value: "1"
+      # Full pipeline requires the fine-tuned T5. Set T5_MODEL_URL to a hosted
+      # zip/tar of backend/models/isl_gloss_t5; until then this stays 0 and the
+      # service is an explicitly degraded word-by-word deployment.
+      - key: ISL_REQUIRE_MODELS
+        value: "0"
+      - key: ALLOWED_ORIGINS
+        value: "*"
+      - key: T5_MODEL_URL
+        sync: false
+      - key: T5_MODEL_SHA256
+        sync: false
+      # Render hands out postgres:// URLs; database.py normalises the driver.
+      - key: DATABASE_URL
+        fromDatabase:
+          name: isl-avatar-db
+          property: connectionString
     rootDir: backend
+
+databases:
+  - name: isl-avatar-db
+    databaseName: isl_avatar
+    user: isl_user
+    plan: free

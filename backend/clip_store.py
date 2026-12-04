@@ -111,9 +111,10 @@ async def get_sign(display_token: str) -> dict | None:
                     select(SignClip).where(SignClip.gloss == key).limit(1)
                 )
                 row = result.scalars().first()
-            if row is None:
-                return None
-            return _pg_sign_to_record(display_token, row)
+            if row is not None:
+                return _pg_sign_to_record(display_token, row)
+            # An empty inventory (fresh database before seeding) must not hide
+            # the tracked JSON/mapping data. Fall through to the resolver.
         except Exception:
             pass
     from animation_resolver import resolve_gloss_token
@@ -138,14 +139,14 @@ async def get_sentence(text_norm: str) -> dict | None:
                     select(SentenceClip).where(SentenceClip.text_norm == norm).limit(1)
                 )
                 row = result.scalars().first()
-            if row is None:
-                return None
-            return {
-                "sentence": row.text_display,
-                "glosses": row.glosses or "",
-                "landmark_file": row.landmark_file or "",
-                "status": row.status,
-            }
+            if row is not None:
+                return {
+                    "sentence": row.text_display,
+                    "glosses": row.glosses or "",
+                    "landmark_file": row.landmark_file or "",
+                    "status": row.status,
+                }
+            # Fresh database without a seeded inventory: use the mapping.
         except Exception:
             pass
     from paths import get_paths
