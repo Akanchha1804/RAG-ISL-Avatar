@@ -29,20 +29,23 @@ def test_run_pipeline_retrieve_then_generate_then_animate(rag_module, monkeypatc
     )
 
     monkeypatch.setattr(gloss_generator, "is_model_available", lambda: True)
+    monkeypatch.setattr(gloss_generator, "supports_context_prompt", lambda: True)
     monkeypatch.setattr(gloss_generator, "generate_gloss", fake_generate)
 
     result = asyncio.run(
-        run_pipeline(text="hello how are you friend", use_rag=True, top_k=4)
+        run_pipeline(text="how are you my friend", use_rag=True, top_k=4)
     )
 
     # stage order evidence: retrieval recorded before generation used results
-    assert rag_module.calls == [{"query": "hello how are you friend", "top_k": 4}]
-    # generation must not receive retrieved examples (stitched-gloss fix)
-    assert seen["retrieved"] is None
+    assert rag_module.calls == [{"query": "how are you my friend", "top_k": 4}]
+    # context-capable checkpoint: generation receives the retrieved pairs
+    assert seen["retrieved"] is not None
+    assert seen["retrieved"][0]["sentence"] == "hello how are you"
 
     assert result["use_rag"] is True
     assert result["top_k"] == 4
-    assert result["method"] in ("t5", "rag", "word_by_word")
+    assert result["method"] in ("t5_context", "t5", "rag", "word_by_word")
+    assert result["rag_mode"] == "context"
     # M4: fake T5 "HOW ARE YOU" canonicalized (ARE dropped, HOW final).
     assert result["gloss_sequence"] == ["YOU", "HOW"]
     assert result["animation"]["clip_playlist"]

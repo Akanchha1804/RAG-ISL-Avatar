@@ -1,4 +1,5 @@
 import { apiUrl } from './config';
+import { getSessionId } from './session';
 
 async function fetchJSON(url, options = {}) {
   const res = await fetch(apiUrl(url), options);
@@ -23,7 +24,7 @@ export async function translateText(text, useRag = true) {
   return fetchJSON('/api/translate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, use_rag: useRag }),
+    body: JSON.stringify({ text, use_rag: useRag, session_id: getSessionId() }),
   });
 }
 
@@ -41,9 +42,27 @@ export async function fullPipeline(blob) {
   // The blob already carries its real MIME type; renaming it to .wav made the
   // backend hand a webm payload to the STT engine under a wav name.
   formData.append('file', blob, blob.name || 'audio.webm');
-  return fetchJSON('/api/pipeline', {
+  const sessionId = encodeURIComponent(getSessionId());
+  return fetchJSON(`/api/pipeline?session_id=${sessionId}`, {
     method: 'POST',
     body: formData,
+  });
+}
+
+// One reviewer fluency rating (Slide 13: evaluation pairs BLEU with ratings).
+// Nothing is sent until the reviewer clicks a score.
+export async function submitRating({ text, glosses, method, useRag, rating }) {
+  const sequence = Array.isArray(glosses) ? glosses.join(' ') : String(glosses || '');
+  return fetchJSON('/api/ratings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      text,
+      glosses: sequence,
+      method: method || null,
+      use_rag: typeof useRag === 'boolean' ? useRag : null,
+      rating,
+    }),
   });
 }
 

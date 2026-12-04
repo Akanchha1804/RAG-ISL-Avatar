@@ -2,9 +2,9 @@
  "locked_refs": false,
  "threshold": 0.75,
  "n_probes": 12,
- "recall_at_1": 1.0,
- "recall_at_3": 1.0,
- "admission_accuracy": 1.0,
+ "recall_at_1": 0.7143,
+ "recall_at_3": 0.7143,
+ "admission_accuracy": 0.8333,
  "per_probe": [
   {
    "query": "hi how are you",
@@ -14,8 +14,8 @@
    "top1_similarity": 1.0,
    "top3": [
     "hi how are you",
-    "you are good",
-    "who are you"
+    "who are you",
+    "what are you doing"
    ],
    "recall_at_1": true,
    "recall_at_3": true,
@@ -29,8 +29,8 @@
    "top1_similarity": 0.8215,
    "top3": [
     "hi how are you",
-    "how are things",
-    "i am fine. thank you sir"
+    "who are you",
+    "what are you doing"
    ],
    "recall_at_1": true,
    "recall_at_3": true,
@@ -59,8 +59,8 @@
    "top1_similarity": 0.8007,
    "top3": [
     "help me",
-    "can i help you",
-    "how can i help you"
+    "how can i help you",
+    "i can not help you there"
    ],
    "recall_at_1": true,
    "recall_at_3": true,
@@ -70,31 +70,31 @@
    "query": "can you please repeat that",
    "expected": "can you repeat that please",
    "expect_extractive": true,
-   "top1": "can you repeat that please",
-   "top1_similarity": 0.9254,
+   "top1": "i do not mean it",
+   "top1_similarity": 0.4215,
    "top3": [
-    "can you repeat that please",
     "i do not mean it",
-    "i promise"
+    "could you please talk slower",
+    "shall we go outside"
    ],
-   "recall_at_1": true,
-   "recall_at_3": true,
-   "admission_correct": true
+   "recall_at_1": false,
+   "recall_at_3": false,
+   "admission_correct": false
   },
   {
    "query": "i need some water",
    "expected": "i need water",
    "expect_extractive": true,
-   "top1": "i need water",
-   "top1_similarity": 0.9253,
+   "top1": "bring water for me",
+   "top1_similarity": 0.683,
    "top3": [
-    "i need water",
     "bring water for me",
-    "pour some more water into the glass"
+    "pour some more water into the glass",
+    "do you need something"
    ],
-   "recall_at_1": true,
-   "recall_at_3": true,
-   "admission_correct": true
+   "recall_at_1": false,
+   "recall_at_3": false,
+   "admission_correct": false
   },
   {
    "query": "how are you",
@@ -105,7 +105,7 @@
    "top3": [
     "hi how are you",
     "who are you",
-    "you are good"
+    "what are you doing"
    ],
    "recall_at_1": true,
    "recall_at_3": true,
@@ -119,8 +119,8 @@
    "top1_similarity": 0.4885,
    "top3": [
     "hi how are you",
-    "you are good",
-    "i am tired"
+    "what are you doing",
+    "nice to meet you"
    ],
    "recall_at_1": false,
    "recall_at_3": false,
@@ -134,8 +134,8 @@
    "top1_similarity": 0.4012,
    "top3": [
     "who are you",
-    "speak softly",
-    "try to understand"
+    "try to understand",
+    "wear the shirt"
    ],
    "recall_at_1": false,
    "recall_at_3": false,
@@ -145,12 +145,12 @@
    "query": "quantum physics is difficult",
    "expected": null,
    "expect_extractive": false,
-   "top1": "how are things",
-   "top1_similarity": 0.3982,
+   "top1": "do not be stubborn",
+   "top1_similarity": 0.3847,
    "top3": [
-    "how are things",
     "do not be stubborn",
-    "i am afraid of that"
+    "try to understand",
+    "help me"
    ],
    "recall_at_1": false,
    "recall_at_3": false,
@@ -160,12 +160,12 @@
    "query": "the weather is nice today",
    "expected": null,
    "expect_extractive": false,
-   "top1": "are you free today",
-   "top1_similarity": 0.4646,
+   "top1": "hi how are you",
+   "top1_similarity": 0.449,
    "top3": [
-    "are you free today",
     "hi how are you",
-    "i am feeling cold"
+    "i am feeling cold",
+    "nice to meet you"
    ],
    "recall_at_1": false,
    "recall_at_3": false,

@@ -21,14 +21,41 @@ public static class SignBake
     const string HandFolder = "ISL_MediaPipe/output_landmarks";
 
     [MenuItem("Tools/ISL/Bake Sign Animations")]
-    public static void BakeAll()
+    public static void BakeAll() => BakeClips(null);
+
+    // Headless incremental rebuild, without deleting other baked animations:
+    // ISL_BAKE_CLIPS=gloss_my,gloss_name Unity -batchmode -quit ...
+    // -executeMethod SignBake.BakeSelected
+    public static void BakeSelected()
+    {
+        var names = Environment.GetEnvironmentVariable("ISL_BAKE_CLIPS");
+        if (string.IsNullOrWhiteSpace(names))
+            throw new ArgumentException("ISL_BAKE_CLIPS must name the clips to rebuild");
+        var selected = new HashSet<string>(names.Split(',').Select(n => n.Trim()), StringComparer.OrdinalIgnoreCase);
+        BakeClips(selected);
+    }
+
+    static bool IsClip(string file)
+    {
+        var name = Path.GetFileNameWithoutExtension(file);
+        return name.EndsWith("_landmarks", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("gloss_", StringComparison.OrdinalIgnoreCase);
+    }
+
+    static void BakeClips(HashSet<string> selected)
     {
         var root = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
         var outDir = Path.Combine(root, OutRoot);
         Directory.CreateDirectory(outDir);
 
-        // Clear previous bake.
-        foreach (var f in Directory.GetFiles(outDir, "*.json")) File.Delete(f);
+        // Preserve separately reviewed alphabet clips: BakeAll only rebuilds
+        // word/sentence animations and cannot recreate fingerspelling assets.
+        if (selected == null)
+        foreach (var f in Directory.GetFiles(outDir, "*.json"))
+        {
+            if (Path.GetFileName(f).StartsWith("fingerspell_", StringComparison.OrdinalIgnoreCase)) continue;
+            File.Delete(f);
+        }
 
         var instance = UnityEngine.Object.FindFirstObjectByType<Vrm10Instance>();
         if (!instance)
@@ -66,8 +93,9 @@ public static class SignBake
         var poseDir = Path.Combine(root, PoseFolder);
         if (Directory.Exists(poseDir))
         {
-            foreach (var file in Directory.GetFiles(poseDir, "*_landmarks.json").OrderBy(f => f))
+            foreach (var file in Directory.GetFiles(poseDir, "*.json").Where(IsClip).OrderBy(f => f))
             {
+                if (selected != null && !selected.Contains(Path.GetFileNameWithoutExtension(file))) continue;
                 var ok = BakeClip(instance, file, outDir, skinned, ref baked, ref failed);
                 if (!ok) failed++;
             }
@@ -85,6 +113,7 @@ public static class SignBake
             foreach (var file in Directory.GetFiles(handDir, "*.json").OrderBy(f => f))
             {
                 var name = Path.GetFileNameWithoutExtension(file);
+                if (selected != null && !selected.Contains(name)) continue;
                 if (poseNames.Contains(name)) continue; // already baked from pose folder
                 // Only sentence clips (*_landmarks.json) and gloss clips (gloss_*.json).
                 if (!name.EndsWith("_landmarks", StringComparison.OrdinalIgnoreCase)

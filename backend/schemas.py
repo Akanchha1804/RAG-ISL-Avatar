@@ -7,6 +7,24 @@ class TextInput(BaseModel):
     text: str
     use_rag: bool = True
     top_k: int = Field(default=5, ge=1, le=20)
+    # Demo convenience: deterministic corpus lookup. Evaluation passes False
+    # so a handed-in answer cannot be scored as a translation.
+    allow_exact_match: bool = True
+    # Browser-tab id from sessionStorage; the pipeline records it on the
+    # session and history rows (Slide 15: Postgres stores sessions).
+    session_id: Optional[str] = Field(default=None, max_length=64)
+
+
+class RatingInput(BaseModel):
+    """One human fluency rating for a produced gloss sequence (Slide 13)."""
+
+    text: str = Field(min_length=1, max_length=1000)
+    glosses: str = Field(min_length=1, max_length=2000)
+    method: Optional[str] = Field(default=None, max_length=30)
+    use_rag: Optional[bool] = None
+    rating: int = Field(ge=1, le=5)
+    comment: Optional[str] = Field(default=None, max_length=500)
+    rater: Optional[str] = Field(default=None, max_length=60)
 
 
 class RetrievedExample(BaseModel):
@@ -32,6 +50,10 @@ class TranslationResponse(BaseModel):
     similarity: Optional[float] = None
     landmark_url: str = ""
     method: str
+    # "context" once the model consumes retrieved pairs; "curated_lookup" for
+    # the legacy extractive shortcut; "none" for RAG-off / fallback paths.
+    rag_mode: str = "none"
+    context_examples: int = 0
     animation: Optional[dict] = None
     animation_url: Optional[str] = None
     # Composed (novel-sentence) playback: baked per-gloss clips in signing

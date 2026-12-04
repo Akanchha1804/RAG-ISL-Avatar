@@ -17,6 +17,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { disposeModel, loadAvatarModel } from './avatarModelLoader';
 
 // Blended window at a clip join. Long enough to hide the pose step between
 // two gloss clips, short enough not to blur the first handshape.
@@ -170,7 +171,8 @@ export default function AvatarView({ animationUrl, animationClips, hasResult = f
 
     // Load the VRM avatar model (GLTF-based).
     const loader = new GLTFLoader();
-    loader.load(
+    const cancelModelLoad = loadAvatarModel(
+      loader,
       '/avatar/model.vrm',
       (gltf) => {
         const model = gltf.scene;
@@ -194,7 +196,6 @@ export default function AvatarView({ animationUrl, animationClips, hasResult = f
         model.updateMatrixWorld();
         setModelLoaded(true);
       },
-      undefined,
       (err) => {
         console.error('[AvatarView] VRM load error:', err);
         setError('Failed to load avatar model');
@@ -297,11 +298,15 @@ export default function AvatarView({ animationUrl, animationClips, hasResult = f
     window.addEventListener('resize', onResize);
 
     return () => {
+      cancelModelLoad();
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       window.removeEventListener('resize', onResize);
-      if (rendererRef.current) {
-        rendererRef.current.dispose();
-        container.removeChild(rendererRef.current.domElement);
+      scene.traverse((object) => {
+        if (object.isMesh) disposeModel(object);
+      });
+      renderer.dispose();
+      if (renderer.domElement.parentNode === container) {
+        container.removeChild(renderer.domElement);
       }
       sceneRef.current = null;
       cameraRef.current = null;
@@ -368,7 +373,9 @@ export default function AvatarView({ animationUrl, animationClips, hasResult = f
     const cache = clipCacheRef.current;
     const loadClip = (url) => {
       if (cache.has(url)) return Promise.resolve(cache.get(url));
-      return fetch(url)
+      // Bakes can be replaced at the same URL during development. Keep our
+      // bounded session cache, but never populate it from a stale HTTP cache.
+      return fetch(url, { cache: 'no-store' })
         .then((r) => {
           if (!r.ok) throw new Error(`Animation not found: ${url}`);
           return r.json();
@@ -446,7 +453,7 @@ export default function AvatarView({ animationUrl, animationClips, hasResult = f
       </div>
       {hasAnimation && animationClips && animationClips.length > 0 && (
         <p className="text-center text-xs text-slate-400">
-          Experimental gloss-by-gloss: {animationClips.map((c) => c.gloss).join(' · ')}
+          Experimental gloss-by-gloss: {animationClips.map((c) => c.kind === 'fingerspelling' ? `${c.letter} (${c.gloss})` : c.gloss).join(' · ')}
         </p>
       )}
     </div>

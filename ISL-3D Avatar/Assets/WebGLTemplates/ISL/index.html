@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>ISL Avatar | {{{ PRODUCT_NAME }}}</title>
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: {{{ BACKGROUND_COLOR }}};
+      }
+      #unity-canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        background: {{{ BACKGROUND_COLOR }}};
+        outline: none;
+      }
+      #isl-status {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 24px;
+        font: 12px/1.5 system-ui, -apple-system, Segoe UI, sans-serif;
+        color: #7dd3fc;
+        text-align: center;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+      }
+      #isl-status[data-hidden="true"] {
+        opacity: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="isl-status">Loading avatar…</div>
+
+    <script src="Build/{{{ LOADER_FILENAME }}}"></script>
+    <script>
+      (function () {
+        var canvas = document.getElementById('unity-canvas');
+        var status = document.getElementById('isl-status');
+        var instance = null;
+        var ready = false;
+        var pendingPlayback = null;
+
+        function setStatus(text) {
+          if (!status) return;
+          if (text) {
+            status.textContent = text;
+            status.removeAttribute('data-hidden');
+          } else {
+            status.setAttribute('data-hidden', 'true');
+          }
+        }
+
+        function post(message) {
+          Object.assign(message, { source: 'isl-unity' });
+          try {
+            window.parent.postMessage(message, '*');
+          } catch (error) {
+            /* host gone; nothing to report to */
+          }
+        }
+
+        function play(json) {
+          if (typeof json !== 'string' || !json) return;
+          if (!instance) {
+            pendingPlayback = json;
+            return;
+          }
+          instance.SendMessage('SignWebPlayer', 'PlayJson', json);
+        }
+
+        // Direct call API, for console testing: __islPlay(JSON.stringify({...}))
+        window.__islPlay = play;
+        window.__islStop = function () {
+          if (instance) instance.SendMessage('SignWebPlayer', 'StopPlayback', '');
+        };
+
+        // Unity -> page. SignBridge.jslib calls this with a JSON status string.
+        window.__islUnityEvent = function (json) {
+          var parsed;
+          try {
+            parsed = JSON.parse(json);
+          } catch (error) {
+            return;
+          }
+          if (!parsed || typeof parsed.type !== 'string') return;
+
+          if (parsed.type === 'ready') {
+            ready = true;
+            setStatus('');
+          } else if (parsed.type === 'error') {
+            setStatus('Avatar error: ' + (parsed.message || 'unknown'));
+          }
+          post(parsed);
+        };
+
+        // Page -> player. The React host uses this; same-origin callers may use
+        // __islPlay directly.
+        window.addEventListener('message', function (event) {
+          var data = event.data;
+          if (!data || data.source !== 'isl-host') return;
+          if (data.type === 'play') {
+            play(data.payload);
+          } else if (data.type === 'stop') {
+            window.__islStop();
+          }
+        });
+
+        createUnityInstance(canvas, {
+          arguments: [],
+          dataUrl: 'Build/{{{ DATA_FILENAME }}}',
+          frameworkUrl: 'Build/{{{ FRAMEWORK_FILENAME }}}',
+#if USE_WASM
+          codeUrl: 'Build/{{{ CODE_FILENAME }}}',
+#endif
+          streamingAssetsUrl: 'StreamingAssets',
+          companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+          productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+          productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+        }, function (progress) {
+          setStatus('Loading avatar… ' + Math.round(progress * 100) + '%');
+        }).then(function (unityInstance) {
+          instance = unityInstance;
+          post({ type: 'loaded' });
+          if (pendingPlayback) {
+            var queued = pendingPlayback;
+            pendingPlayback = null;
+            play(queued);
+          }
+        }).catch(function (message) {
+          setStatus('The avatar player failed to load.');
+          post({ type: 'error', message: String(message) });
+        });
+      })();
+    </script>
+  </body>
+</html>

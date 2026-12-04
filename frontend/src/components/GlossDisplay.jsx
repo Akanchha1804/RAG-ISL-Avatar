@@ -1,3 +1,5 @@
+import RatingPanel from './RatingPanel';
+
 export default function GlossDisplay({ result }) {
   if (!result) return null;
 
@@ -11,6 +13,24 @@ export default function GlossDisplay({ result }) {
       : String(result.glosses || '')
           .split(/\s+/)
           .filter(Boolean);
+
+  // Vocabulary/video coverage differs from avatar coverage. Compare against
+  // the actual baked playlist, preserving repeated signs and multi-word glosses.
+  const remainingClips = new Map();
+  for (const clip of result.animation_clips || []) {
+    if (!clip?.url || !clip.gloss) continue;
+    if (clip.kind === 'fingerspelling' && clip.letter_index !== 0) continue;
+    const key = String(clip.gloss).trim().toUpperCase();
+    remainingClips.set(key, (remainingClips.get(key) || 0) + 1);
+  }
+  const omittedGlosses = result.animation_url ? [] : glosses.filter((gloss) => {
+    const key = String(gloss).trim().toUpperCase();
+    const available = remainingClips.get(key) || 0;
+    if (!available) return true;
+    remainingClips.set(key, available - 1);
+    return false;
+  });
+  const signedCount = glosses.length - omittedGlosses.length;
 
   const similarity =
     typeof result.similarity === 'number' ? result.similarity : null;
@@ -113,16 +133,38 @@ export default function GlossDisplay({ result }) {
       <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400">
         {result.animation_url ? (
           <span className="text-emerald-300">Playing baked avatar animation.</span>
-        ) : Array.isArray(result.animation_clips) && result.animation_clips.length > 0 ? (
+        ) : signedCount > 0 ? (
           <span className="text-amber-300">
-            Signing {result.animation_clips.length} of {glosses.length} glosses
+            Signing {signedCount} of {glosses.length} glosses
             {' '}(experimental gloss-by-gloss - not fluent ISL).
           </span>
         ) : (
           <span>No baked sign for these glosses: text only.</span>
         )}
+        {omittedGlosses.length > 0 && (
+          <div role="alert" className="w-full rounded border border-amber-300/40 bg-amber-300/10 p-3 text-sm text-amber-200">
+            <p>Avatar playback incomplete. Missing signs: {[...new Set(omittedGlosses)].join(', ')}.</p>
+            <p>These signs will not be shown by the avatar, so the sentence’s meaning may be incomplete. Check the full text above.</p>
+          </div>
+        )}
+        {result.animation?.fingerspelling?.words?.length > 0 && (
+          <p className="w-full text-blue-200">
+            Fingerspelled words: {result.animation.fingerspelling.words
+              .map(({ word, letters }) => `${word} (${letters.join('–')})`).join(', ')}.
+            {' '}These words are spelled letter by letter, rather than translated into a word sign.
+          </p>
+        )}
+        {result.animation?.fingerspelling?.unavailable?.map((entry, index) => (
+          <p key={`${entry.word}-${index}`} className="w-full text-amber-200">
+            {entry.reason === 'word_animation_missing'
+              ? `${entry.word}: a recorded sign exists, but its avatar animation is missing.`
+              : entry.reason === 'missing_reviewed_letters'
+                ? `${entry.word}: fingerspelling unavailable. Reviewed ISL letter animations are missing: ${entry.missing_letters.join(', ')}.`
+                : `${entry.word}: fingerspelling supports English letters only, up to 32 letters per word.`}
+          </p>
+        ))}
         {Array.isArray(result.animation?.unresolved_tokens) &&
-          result.animation.unresolved_tokens.length > 0 && (
+          result.animation.unresolved_tokens.length > 0 && !result.animation?.fingerspelling && (
             <span className="text-amber-300">
               Not in vocabulary: {result.animation.unresolved_tokens.join(', ')}
             </span>
@@ -137,6 +179,8 @@ export default function GlossDisplay({ result }) {
             </span>
           )}
       </div>
+
+      <RatingPanel result={result} />
 
       {(result.method || result.landmark_file || result.animation?.retrieval_detail) && (
         <details className="text-xs text-slate-500">

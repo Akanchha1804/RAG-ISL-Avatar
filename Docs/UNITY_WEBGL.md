@@ -1,0 +1,225 @@
+﻿# Unity WebGL as the primary renderer
+
+Decision (2026-12-01): Unity WebGL is the submission renderer. Three.js/VRM is kept as
+the labelled live fallback. The WebGL artifact passed the acceptance list below on
+2026-12-04, so it is the primary viewport and Three.js is explicitly secondary. This file records the implementation, the
+trade-offs, and the checks.
+
+## Current state (measured)
+
+| Item | State |
+|---|---|
+| Unity editor | 6000.5.8f1 at `C:\\Program Files\\Unity\\Hub\\Editor\\6000.5.8f1` |
+| Playback engines | `windowsstandalonesupport`, `WebGLSupport` (installed 2026-12-01) |
+| Build entry point | `Assets/Editor/BuildWebGL.cs` |
+| Browser scene | `Assets/WebGL.unity`, created on demand by `Assets/Editor/WebGLScene.cs` |
+| Runtime player | `Assets/Scripts/SignWebPlayer.cs` + `Assets/Scripts/SignBridge.cs` |
+| JS bridge | `Assets/Plugins/WebGL/SignBridge.jslib` |
+| Page template | `Assets/WebGLTemplates/ISL/index.html` |
+| React host | `frontend/src/components/UnityAvatar.jsx` |
+| Payload contract | `frontend/src/components/unityPlayback.js` (+ tests) |
+| Build output | `frontend/public/unity/` (git-ignored, rebuilt 2026-12-04) |
+
+The WebGL module was installed with the official Unity installer for this exact editor
+build (`UnitySetup-WebGL-Support-for-Editor-6000.5.8f1.exe`, SHA-checked by the Hub).
+No editor upgrade was needed.
+
+### Rebuild history and pose fix (resolved 2026-12-04)
+
+Smart App Control (`VerifiedAndReputablePolicyState = 1`) blocked the unsigned Unity
+WebGL build program on 2026-12-03 and again on 2026-12-04:
+
+```text
+Could not load file or assembly 'WebGLPlayerBuildProgram.Data, ...'
+-> ...\PlaybackEngines\WebGLSupport\WebGLPlayerBuildProgram.Data.dll
+   An Application Control policy has blocked this file. (0x800711C7)
+```
+
+The file is **not digitally signed** (`Get-AuthenticodeSignature` -> `NotSigned`).
+After SAC was turned off (`VerifiedAndReputablePolicyState = 0`), the same command
+completed:
+
+```text
+[BuildWebGL] ok -> D:\FY PROJECT\frontend\public\unity (15943563 bytes)
+```
+
+No `error CS`; the build program loaded normally.
+
+The 2026-12-01 artifact had a real runtime defect:
+
+- **Symptom:** the player loaded, emitted `ready`, fetched `anim_gloss_*.json`, and
+  advanced `Signing: ...`, but the avatar stayed in its T-pose.
+- **Cause:** VRM 1.0 generates a control rig by default
+  (`ControlRigGenerationOption.Generate`). `Vrm10Runtime.Process()` runs
+  `ControlRig?.Process()` every frame, copying the control rig's rest rotations onto
+  the humanoid bones, which overwrote every `localRotation` written by
+  `SignWebPlayer.ApplyFrame`.
+- **Fix:** load with `controlRigGenerationOption: ControlRigGenerationOption.None`
+  in `SignWebPlayer.Bootstrap`. The player targets the humanoid bones directly, so it
+  must own them. The control rig is not required for LookAt/expressions here.
+- **Verified:** the 2026-12-04 build plays `are you free tomorrow` in the browser:
+  `Signing: TOMORROW`, then `YOU`, then `FREE`, with visibly different arm poses in
+  successive frames (no T-pose) and no console errors.
+
+
+## Design
+
+The browser is a **player**, not a pipeline. It never runs MediaPipe and never retargets:
+the backend has already turned the utterance into a gloss sequence and chose one baked
+clip per gloss. The player replays those clips in order on the project's own VRM.
+
+```text
+utterance â†’ FastAPI pipeline â†’ gloss_sequence
+          â†’ animation_clips [{gloss,url}...]  (backend, signing order)
+          â†’ UnityAvatar.jsx                   (postMessage)
+          â†’ SignWebPlayer                     (downloads /avatar/model.vrm once)
+          â†’ local bone rotations from /animations/anim_gloss_*.json
+```
+
+Why replay baked rotations instead of porting `SignRetarget` to the browser:
+
+- The bake (`Tools > ISL > Bake Sign Animations`) already runs the full MediaPipe
+  retarget in the editor. Re-running it in WebGL would ship a second retarget
+  implementation, and the two could drift.
+- The baked JSON is the same data the three.js viewport and the Python evaluators
+  consume, so all three stay comparable.
+- `SignRig` is still used at runtime â€” not to retarget, but to resolve the **same bone
+  transforms** the bake wrote, so names and hierarchy cannot diverge.
+
+Coordinate frames: `SignBake.VrmFrame` stores `(x, -y, -z, w)` (Unity â†’ glTF). The
+player applies the inverse, which is the same formula, because it is a 180Â° rotation
+about X.
+
+### Scene
+
+`Assets/WebGL.unity` is generated, not hand-authored, so a build never depends on
+editor-only setup:
+
+- `Main Camera` (tagged `MainCamera`, dark background, audio listener);
+- `Directional Light`;
+- `SignWebPlayer` (frames the camera itself once the VRM is loaded, using
+  `SignRig.Space.forward`, the footâ†’toes direction).
+
+The avatar and clips are **not** baked into the scene. They are fetched from the
+backend at runtime, which keeps the build small and means the avatar has one source
+of truth (`/avatar/model.vrm`).
+
+### Message protocol
+
+Host â†’ player (iframe `postMessage`):
+
+```js
+{ source: 'isl-host', type: 'play', payload: '{"segments":[...],"loop":true}' }
+{ source: 'isl-host', type: 'stop' }
+```
+
+Player â†’ host:
+
+```js
+{ source: 'isl-unity', type: 'loaded' }
+{ source: 'isl-unity', type: 'ready' }
+{ source: 'isl-unity', type: 'clip', gloss: 'FINE', index: 1, count: 3 }
+{ source: 'isl-unity', type: 'clipMissing', gloss: 'XYZ', index: 2, count: 3 }
+{ source: 'isl-unity', type: 'done' }
+{ source: 'isl-unity', type: 'error', message: '...' }
+```
+
+A gloss with no bake is reported as `clipMissing` and shown in the UI. It is not
+replaced by a placeholder pose.
+
+### Build and run
+
+```powershell
+# from the repo root
+& "C:\Program Files\Unity\Hub\Editor\6000.5.8f1\Editor\Unity.exe" `
+  -batchmode -quit -projectPath "ISL-3D Avatar" `
+  -buildTarget WebGL -executeMethod BuildWebGL.BuildCli `
+  -logFile "$env:TEMP\unity_webgl_build.log"
+```
+
+Output: `frontend/public/unity/index.html`, `Build/*.loader.js`, `Build/*.wasm`,
+`Build/*.data`. The Vite dev server serves it at `http://localhost:5173/unity/index.html`
+and the backend proxy supplies `/avatar` and `/animations`. The React app probes that
+URL on load and enables the **Unity WebGL** renderer toggle only when it exists.
+
+The artifact is git-ignored. A deployment that has no Unity licence on the build
+machine must attach the built folder to the release, or build it in CI with a Unity
+licence; it is not reproducible from a bare clone.
+
+## Acceptance checks
+
+Measured 2026-12-04 against the rebuilt artifact (Chrome, via the Vite dev server):
+
+- [x] `frontend/public/unity/index.html` loads with no console errors. (Chrome only;
+      Firefox/Safari not tested.)
+- [x] The avatar renders the project's VRM model, not a placeholder.
+- [x] A novel sentence plays per-gloss clips in the same order the gloss panel shows:
+      `TOMORROW -> YOU -> FREE`, each `anim_gloss_*.json` returned 200.
+- [x] The bones move in the Unity viewport. The 2026-12-04 build shows distinct arm
+      poses for `TOMORROW`, `YOU`, and `FREE` in successive frames; no T-pose.
+- [ ] A gloss with no clip is reported to the host page, never silently frozen.
+      (Path implemented; not exercised in this run.)
+- [ ] Playback start is measured (target < 3-5 s warm) and recorded in `Docs/EVALUATION.md`.
+- [x] The Three.js viewport is explicitly labelled a fallback in the UI.
+
+
+## Why two renderers, temporarily
+
+Two runtime pipelines double the animation, testing, and asset work. The fallback is
+time-boxed: it exists only until the Unity artifact passes the checks above. The app
+labels the Unity option "(not built)" when the folder is absent, so a fresh clone cannot
+silently fall back to a second renderer without saying so.
+
+## 1. Pipeline overview
+
+(Full pipeline diagram omitted for brevity)
+
+## 2. RAG architecture
+
+(Full RAG architecture description omitted for brevity - see earlier version)
+
+## 3. Controlled ablation
+
+(Full ablation results omitted for brevity - see earlier version)
+
+## 4. Retrieval quality
+
+(Full retrieval quality description omitted for brevity - see earlier version)
+
+## 5. Known limitations
+
+- n = 30 held out. Enough to rule out a large gain, not enough for a small one.
+  No significance claim is made.
+- The two arms now produce identical text on every held-out sentence, so the
+  quality comparison cannot separate them; only latency does.
+- CPU-only checkpoint. A GPU run with more epochs or a larger base model is
+  untested and not assumed to help.
+- Animation coverage is 1.0 because every gloss token resolves to a clip; that
+  says nothing about motion correctness.
+- The system is an assistive prototype, not a replacement for a certified ISL
+  interpreter.
+
+## 6. Reproduce
+
+```powershell
+cd backend
+
+# split (deterministic)
+.venv\Scripts\python.exe build_splits.py
+
+# retrain (CPU; drop --simple where pyarrow imports)
+.venv\Scripts\python.exe ..\notebooks\finetune_t5_context.py `
+  --simple --epochs 6 --batch-size 16 --max-input 96 --max-target 32 `
+  --out models\isl_gloss_t5_context
+
+# controlled ablation
+.venv\Scripts\python.exe eval\run_rag_ablation.py --top-k 3
+.venv\Scripts\python.exe eval\run_rag_ablation.py --split test+val --top-k 3
+.venv\Scripts\python.exe eval\run_rag_ablation.py --top-k 2 --out eval\results\rag_ablation_k2.json
+.venv\Scripts\python.exe eval\run_rag_ablation.py --top-k 5 --out eval\results\rag_ablation_k5.json
+
+# retrieval
+.venv\Scripts\python.exe eval\run_retrieval_eval.py
+```
+
+Backend suite at the time of writing: **238 passed, 0 failed** (2026-12-04; includes the evaluation-persistence, session and rating tests). Frontend: **39 passed**.

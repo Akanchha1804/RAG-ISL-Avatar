@@ -19,6 +19,7 @@ export default defineConfig({
     // README both promise http://localhost:5173, and a second instance on
     // 5174 would leave the opened tab pointing at the old frontend.
     strictPort: true,
+    minifyCss: false,
     proxy: {
       '/api': {
         target: BACKEND,

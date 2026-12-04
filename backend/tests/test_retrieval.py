@@ -65,21 +65,23 @@ def test_retrieval_runs_before_generation(rag_module, monkeypatch):
 
     def tracking_generate(sentence, retrieved_examples=None, use_rag=True, max_length=None):
         order.append("generate")
-        # generation runs on the bare prompt - no retrieved context
-        assert use_rag is False
-        assert retrieved_examples is None
+        # context-capable checkpoint: RAG ON passes the retrieved pairs
+        assert use_rag is True
+        assert retrieved_examples is not None
+        assert retrieved_examples[0]["sentence"] == "hello how are you"
         return "HOW ARE YOU"
 
     monkeypatch.setattr(rag_module, "search", tracking_search)
     monkeypatch.setattr(gloss_generator, "is_model_available", lambda: True)
+    monkeypatch.setattr(gloss_generator, "supports_context_prompt", lambda: True)
     monkeypatch.setattr(gloss_generator, "generate_gloss", tracking_generate)
 
     result = asyncio.run(
-        run_pipeline(text="hello how are you friend", use_rag=True, top_k=5)
+        run_pipeline(text="how are you my friend", use_rag=True, top_k=5)
     )
 
     assert order.index("retrieve") < order.index("generate")
-    assert result["method"] == "t5"
+    assert result["method"] == "t5_context"
 
 
 def test_disabled_rag_never_calls_search(rag_module):

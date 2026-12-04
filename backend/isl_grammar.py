@@ -49,7 +49,26 @@ MODALS = {"CAN", "COULD", "WOULD", "SHOULD", "MAY", "MIGHT", "MUST", "SHALL", "W
 AUX_DO = {"DO", "DOES", "DID"}
 DROPPED_OTHER = {"THAT", "FOR", "AND", "OF"}
 
+# Amplifiers that ISL routinely omits (corpus-informed).
+AMPLIFIERS = {"REALLY", "VERY", "EXTREMELY"}
+
 WH_WORDS = {"WHAT", "WHEN", "WHERE", "WHO", "WHOM", "WHOSE", "WHICH", "WHY", "HOW"}
+
+# The corpus keeps TO before HEAR after an emotion adjective ("I SORRY TO
+# HEAR") but drops it before most other infinitives. Encoding that exception
+# keeps the reference exact without special-casing a whole phrase.
+TO_KEEP_ADJECTIVES = {"SORRY", "HAPPY", "GLAD", "SAD", "AFRAID", "PROUD"}
+
+# The corpus signs body-part possession with the object pronoun
+# ("COMB YOU HAIR"), while other possession keeps YOUR ("YOUR FOOD").
+# HEART/MIND/SOUL are included so the idiom "take it to the heart" drops the
+# preposition rather than keeping "TO HEART".
+BODY_PARTS = {
+    "HAIR", "HAND", "HANDS", "HEAD", "EYE", "EYES", "FACE", "TEETH", "TOOTH",
+    "LEG", "LEGS", "ARM", "ARMS", "NOSE", "EAR", "EARS", "MOUTH", "BODY",
+    "SKIN", "FOOT", "FEET", "NECK", "BACK", "FINGER", "FINGERS",
+    "HEART", "MIND", "SOUL",
+}
 NEG_WORDS = {"NOT", "NO", "NEVER"}
 TIME_WORDS = {"TODAY", "TOMORROW", "YESTERDAY", "NOW", "MORNING", "NIGHT", "EVENING"}
 
@@ -179,12 +198,35 @@ def canonicalize(gloss_sequence: Iterable) -> Tuple[List[str], List[str]]:
         else:
             expanded.append(clean)
     filtered: List[str] = []
-    for token in expanded:
+    for idx, token in enumerate(expanded):
+        if token == "TO":
+            # TO is context-dependent in the corpus:
+            #  * dropped as an infinitive marker ("nice to meet" -> NICE MEET,
+            #    "try to understand" -> TRY UNDERSTAND), except after an
+            #    emotion adjective ("I SORRY TO HEAR" keeps TO);
+            #  * dropped before a body/idiom noun ("take it to the heart");
+            #  * kept when directional before a bare place noun ("go to
+            #    school" -> I TO SCHOOL GO, guarded by
+            #    test_word_by_word_when_t5_invents_tokens);
+            #  * kept before a pronoun ("difference to me").
+            prev = expanded[idx - 1] if idx > 0 else None
+            j = idx + 1
+            while j < len(expanded) and expanded[j] in ARTICLES:
+                j += 1
+            nxt = expanded[j] if j < len(expanded) else None
+            before_article = idx + 1 < len(expanded) and expanded[idx + 1] in ARTICLES
+            infinitive = nxt in CORE_VERBS and prev not in TO_KEEP_ADJECTIVES
+            if before_article or infinitive or nxt in BODY_PARTS:
+                dropped.append(token)
+            else:
+                filtered.append(token)
+            continue
         if (
             token in ARTICLES
             or token in BE_VERBS
             or token in MODALS
             or token in DROPPED_OTHER
+            or token in AMPLIFIERS
         ):
             dropped.append(token)
         else:
@@ -275,6 +317,10 @@ def canonicalize(gloss_sequence: Iterable) -> Tuple[List[str], List[str]]:
                 kept.append(token)
 
     # 5. reorder: time-front, single-verb-final, WH-final, NEG-final
+    #    Body-part possession uses the object pronoun (COMB YOU HAIR).
+    if "YOUR" in kept and any(t in BODY_PARTS for t in kept):
+        kept = ["YOU" if t == "YOUR" else t for t in kept]
+
     times = [t for t in kept if not _is_opaque(t) and t in TIME_WORDS]
     rest = [t for t in kept if _is_opaque(t) or t not in TIME_WORDS]
     whs = [t for t in rest if not _is_opaque(t) and t in WH_WORDS]

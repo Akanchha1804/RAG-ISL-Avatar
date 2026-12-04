@@ -3,7 +3,9 @@ import TextInput from './components/TextInput';
 import MicRecorder from './components/MicRecorder';
 import GlossDisplay from './components/GlossDisplay';
 import AvatarView from './components/AvatarView';
+import UnityAvatar from './components/UnityAvatar';
 import ReferenceSigner from './components/ReferenceSigner';
+import { UNITY_PLAYER_URL } from './components/unityPlayback';
 import { fullPipeline, translateText } from './api';
 import {
   connectPipeline,
@@ -35,6 +37,17 @@ function App() {
   const [mode, setMode] = useState('text');
   const [pipelineStage, setPipelineStage] = useState(null);
   const [wsConnected, setWsConnected] = useState(false);
+  // Unity WebGL is the presentation target; three.js stays as the fallback
+  // until the WebGL build passes the acceptance list in Docs/UNITY_WEBGL.md.
+  const [renderer, setRenderer] = useState('three');
+  const [unityAvailable, setUnityAvailable] = useState(false);
+  // Once the reviewer picks a renderer, the availability probe must not
+  // override that choice.
+  const rendererChosenRef = useRef(false);
+  const chooseRenderer = (next) => {
+    rendererChosenRef.current = true;
+    setRenderer(next);
+  };
   const timeoutRef = useRef(null);
   const handleWsMessageRef = useRef(null);
 
@@ -107,6 +120,27 @@ function App() {
 
   // Release the timeout if the component unmounts mid-request.
   useEffect(() => clearPending, [clearPending]);
+
+  // The Unity player is a static build under /unity/. Probe once so the toggle
+  // only offers a renderer that actually exists; a missing build is not an
+  // error, it just leaves three.js as the only option.
+  useEffect(() => {
+    let cancelled = false;
+    fetch(UNITY_PLAYER_URL, { method: 'HEAD' })
+      .then((response) => {
+        if (cancelled) return;
+        setUnityAvailable(response.ok);
+        // Unity WebGL is the primary viewport; three.js is the fallback for
+        // clones that have no built player.
+        if (response.ok && !rendererChosenRef.current) setRenderer('unity');
+      })
+      .catch(() => {
+        if (!cancelled) setUnityAvailable(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const startRequest = useCallback(() => {
     clearPending();
@@ -285,11 +319,53 @@ function App() {
 
           <div className="bg-white/10 backdrop-blur rounded-xl p-6">
             <h2 className="text-lg font-semibold mb-4 text-center">Avatar Viewport</h2>
-            <AvatarView
-              animationUrl={result?.animation_url || null}
-              animationClips={result?.animation_clips || null}
-              hasResult={!!result}
-            />
+
+            <div className="mb-3 flex items-center justify-center gap-2 text-xs">
+              <span className="text-slate-400">Renderer</span>
+              <button
+                type="button"
+                onClick={() => chooseRenderer('three')}
+                aria-pressed={renderer === 'three'}
+                className={`rounded-md px-3 py-1 font-medium transition-colors ${
+                  renderer === 'three'
+                    ? 'bg-blue-500 text-white'
+                    : 'bg-white/10 text-slate-300 hover:bg-white/20'
+                }`}
+              >
+                Three.js
+              </button>
+              <button
+                type="button"
+                onClick={() => chooseRenderer('unity')}
+                disabled={!unityAvailable}
+                aria-pressed={renderer === 'unity'}
+                title={
+                  unityAvailable
+                    ? 'Unity WebGL player'
+                    : 'Build the player first: Tools > ISL > Build WebGL Player'
+                }
+                className={`rounded-md px-3 py-1 font-medium transition-colors ${
+                  renderer === 'unity'
+                    ? 'bg-blue-500 text-white'
+                    : 'bg-white/10 text-slate-300 hover:bg-white/20'
+                } ${unityAvailable ? '' : 'cursor-not-allowed opacity-40'}`}
+              >
+                Unity WebGL{unityAvailable ? '' : ' (not built)'}
+              </button>
+            </div>
+
+            {renderer === 'unity' ? (
+              <UnityAvatar
+                result={result}
+                hasResult={!!result}
+              />
+            ) : (
+              <AvatarView
+                animationUrl={result?.animation_url || null}
+                animationClips={result?.animation_clips || null}
+                hasResult={!!result}
+              />
+            )}
             <ReferenceSigner clipPlaylist={result?.animation?.clip_playlist} />
           </div>
         </div>

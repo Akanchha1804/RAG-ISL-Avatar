@@ -1,0 +1,41 @@
+// Contract between the React app and the Unity WebGL player.
+//
+// The backend has already resolved the gloss sequence into ordered clip URLs
+// (`animation_clips`) or one reviewer-approved sentence clip (`animation_url`).
+// The Unity player only replays that list, so this module turns a pipeline
+// result into the exact payload the player accepts — and nothing more. It does
+// not re-resolve glosses or invent a fallback order; the existing backend
+// resolver stays the single source of truth.
+
+export const UNITY_PLAYER_URL = '/unity/index.html';
+
+// Ordered playback segments, preserving the backend's signing order.
+export function playbackSegments(result) {
+  if (!result) return [];
+
+  const clips = Array.isArray(result.animation_clips) ? result.animation_clips : [];
+  if (clips.length) {
+    return clips
+      .filter((clip) => clip && clip.url)
+      .map((clip) => ({
+        // A fingerspelled letter is its own sign, so show the letter rather
+        // than repeating the whole word for every frame of the word. Word
+        // clips carry `gloss`.
+        gloss:
+          clip.kind === 'fingerspelling'
+            ? clip.letter || clip.gloss || null
+            : clip.gloss || clip.letter || null,
+        url: clip.url,
+      }));
+  }
+
+  if (result.animation_url) return [{ gloss: null, url: result.animation_url }];
+  return [];
+}
+
+// JSON string for SignWebPlayer.PlayJson, or null when there is nothing baked.
+export function playbackPayload(result, { loop = true } = {}) {
+  const segments = playbackSegments(result);
+  if (!segments.length) return null;
+  return JSON.stringify({ segments, loop });
+}

@@ -1,4 +1,5 @@
 import { wsUrl } from './config';
+import { getSessionId } from './session';
 
 const MAX_BACKOFF_MS = 15000;
 const INITIAL_BACKOFF_MS = 1000;
@@ -125,6 +126,7 @@ export function sendTextForTranslation(text, useRag = true, topK = 5) {
     text: text,
     use_rag: useRag,
     top_k: topK,
+    session_id: getSessionId(),
   });
 }
 
@@ -134,6 +136,7 @@ export function sendAudioForTranslation(audioBase64, useRag = true, topK = 5, la
     audio_base64: audioBase64,
     use_rag: useRag,
     top_k: topK,
+    session_id: getSessionId(),
     ...(language ? { language } : {}),
   });
 }

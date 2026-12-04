@@ -1,8 +1,36 @@
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Text, Float, DateTime, Integer
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Column,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from database import Base
+
+
+class Session(Base):
+    """One interactive pipeline session (Slide 15: Postgres stores sessions).
+
+    A browser tab keeps a session id in sessionStorage and sends it with every
+    translation. The row counts turns and remembers the most recent input, so
+    the database records sessions as first-class data instead of leaving the
+    only session state in the WebSocket process memory.
+    """
+
+    __tablename__ = "sessions"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    last_seen_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    turns = Column(Integer, nullable=False, default=0)
+    last_input = Column(Text, nullable=True)
 
 
 class TranslationHistory(Base):
@@ -18,6 +46,11 @@ class TranslationHistory(Base):
     stt_transcript = Column(Text)
     stt_language = Column(String(20))
     stt_duration = Column(Float)
+    session_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("sessions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
@@ -61,6 +94,60 @@ class SignClip(Base):
     landmark_clip = Column(String(200), nullable=True)
     landmark_file = Column(String(500), nullable=True)
     source = Column(String(30), default="cislr")
+
+
+class EvaluationRun(Base):
+    """One persisted offline evaluation result (Slide 13, stage 7).
+
+    The ablation harness always writes a JSON artifact; when Postgres is
+    reachable it also appends a row here so the DFD edge
+    "evaluation -> scores, logs -> D2" reflects the running system rather
+    than a file on a laptop. ``payload`` keeps the full result (per-sentence
+    records included) while the scalar columns make comparisons queryable.
+    """
+
+    __tablename__ = "evaluation_runs"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    run_name = Column(String(120), nullable=False)
+    split = Column(String(20), nullable=True)
+    top_k = Column(Integer, nullable=True)
+    n = Column(Integer, nullable=True)
+    model_available = Column(Boolean, nullable=True)
+    context_capable = Column(Boolean, nullable=True)
+    exact_match_on = Column(Integer, nullable=True)
+    exact_match_off = Column(Integer, nullable=True)
+    bleu_on = Column(Float, nullable=True)
+    bleu_off = Column(Float, nullable=True)
+    rouge_on = Column(Float, nullable=True)
+    rouge_off = Column(Float, nullable=True)
+    delta_bleu = Column(Float, nullable=True)
+    artifact_path = Column(String(500), nullable=True)
+    payload = Column(JSON, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
+class HumanRating(Base):
+    """One reviewer fluency rating (Slide 13, stage 7: "BLEU + ratings").
+
+    BLEU and exact-match are computed automatically. The DFD pairs them with
+    qualitative ratings, so this table stores the rating next to the exact
+    glosses it judged and the method that produced them. The table starts
+    empty: an empty table means no human review has happened yet, which is the
+    honest state until a reviewer actually submits one.
+    """
+
+    __tablename__ = "human_ratings"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    input_text = Column(Text, nullable=False)
+    glosses = Column(Text, nullable=False)
+    method = Column(String(30), nullable=True)
+    use_rag = Column(Boolean, nullable=True)
+    rating = Column(Integer, nullable=False)
+    comment = Column(Text, nullable=True)
+    rater = Column(String(60), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
 class PhraseClip(Base):

@@ -1,0 +1,1390 @@
+{
+ "locked_refs": false,
+ "top_k": 3,
+ "model_available": true,
+ "context_capable": true,
+ "exact_match_disabled": true,
+ "split": "test+val",
+ "on": {
+  "n": 30,
+  "exact_match": 29,
+  "exact_match_rate": 0.9667,
+  "bleu": {
+   "bleu": 93.23,
+   "precisions": [
+    100.0,
+    96.72,
+    93.75,
+    83.33
+   ],
+   "brevity_penalty": 1.0,
+   "hyp_len": 91,
+   "ref_len": 91
+  },
+  "rougeL": {
+   "rougeL_f1_mean": 0.9933,
+   "n": 30
+  },
+  "animation_coverage_mean": 1.0,
+  "latency_ms": {
+   "retrieval": {
+    "mean": 16.21,
+    "median": 15.68
+   },
+   "generation": {
+    "mean": 433.85,
+    "median": 394.37
+   },
+   "resolve": {
+    "mean": 0.61,
+    "median": 0.27
+   },
+   "total": {
+    "mean": 450.68,
+    "median": 409.26
+   }
+  }
+ },
+ "off": {
+  "n": 30,
+  "exact_match": 29,
+  "exact_match_rate": 0.9667,
+  "bleu": {
+   "bleu": 93.23,
+   "precisions": [
+    100.0,
+    96.72,
+    93.75,
+    83.33
+   ],
+   "brevity_penalty": 1.0,
+   "hyp_len": 91,
+   "ref_len": 91
+  },
+  "rougeL": {
+   "rougeL_f1_mean": 0.9933,
+   "n": 30
+  },
+  "animation_coverage_mean": 1.0,
+  "latency_ms": {
+   "retrieval": {
+    "mean": 0.0,
+    "median": 0.0
+   },
+   "generation": {
+    "mean": 414.2,
+    "median": 383.22
+   },
+   "resolve": {
+    "mean": 0.3,
+    "median": 0.29
+   },
+   "total": {
+    "mean": 414.5,
+    "median": 383.61
+   }
+  }
+ },
+ "paired_bleu": {
+  "mean_delta": 0.0,
+  "median_delta": 0.0,
+  "n": 30
+ },
+ "per_sentence": {
+  "on": [
+   {
+    "sentence": "i am not really sure",
+    "reference": "I SURE NOT",
+    "hypothesis": "I SURE NOT",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "i can not help you there",
+      "similarity": 0.4226
+     },
+     {
+      "sentence": "are you hiding something",
+      "similarity": 0.4094
+     },
+     {
+      "sentence": "i do not mean it",
+      "similarity": 0.4069
+     }
+    ],
+    "retrieval_ms": 14.21,
+    "generation_ms": 424.32,
+    "resolve_ms": 9.81,
+    "total_ms": 448.34,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "it was nice chatting with you",
+    "reference": "IT NICE WITH YOU CHAT",
+    "hypothesis": "IT NICE WITH YOU CHAT",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "nice to meet you",
+      "similarity": 0.5133
+     },
+     {
+      "sentence": "i enjoyed a lot",
+      "similarity": 0.477
+     },
+     {
+      "sentence": "i was stopped by some one",
+      "similarity": 0.4322
+     }
+    ],
+    "retrieval_ms": 21.52,
+    "generation_ms": 587.65,
+    "resolve_ms": 0.36,
+    "total_ms": 609.52,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "he would be coming today",
+    "reference": "TODAY HE COME",
+    "hypothesis": "TODAY HE COME",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "he is on the way",
+      "similarity": 0.4504
+     },
+     {
+      "sentence": "he came by train",
+      "similarity": 0.4465
+     },
+     {
+      "sentence": "let him take time",
+      "similarity": 0.4206
+     }
+    ],
+    "retrieval_ms": 16.06,
+    "generation_ms": 550.83,
+    "resolve_ms": 0.27,
+    "total_ms": 567.17,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "congratulations",
+    "reference": "CONGRATULATIONS",
+    "hypothesis": "CONGRATULATIONS",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "i am very happy",
+      "similarity": 0.4706
+     },
+     {
+      "sentence": "i am really grateful",
+      "similarity": 0.4423
+     },
+     {
+      "sentence": "what have you planned for your career",
+      "similarity": 0.4388
+     }
+    ],
+    "retrieval_ms": 13.64,
+    "generation_ms": 362.64,
+    "resolve_ms": 0.22,
+    "total_ms": 376.51,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "comb your hair",
+    "reference": "YOU HAIR COMB",
+    "hypothesis": "YOU HAIR COMB",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "what do you do",
+      "similarity": 0.4261
+     },
+     {
+      "sentence": "i am feeling bored",
+      "similarity": 0.4204
+     },
+     {
+      "sentence": "go and sleep",
+      "similarity": 0.4164
+     }
+    ],
+    "retrieval_ms": 15.76,
+    "generation_ms": 364.83,
+    "resolve_ms": 0.23,
+    "total_ms": 380.82,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "why are you angry",
+    "reference": "YOU ANGRY WHY",
+    "hypothesis": "YOU ANGRY WHY",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "why are you crying",
+      "similarity": 0.6003
+     },
+     {
+      "sentence": "do not make me angry",
+      "similarity": 0.5712
+     },
+     {
+      "sentence": "why are you disappointed",
+      "similarity": 0.5394
+     }
+    ],
+    "retrieval_ms": 15.34,
+    "generation_ms": 542.78,
+    "resolve_ms": 0.29,
+    "total_ms": 558.42,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "what do you want to become",
+    "reference": "YOU WANT BECOME WHAT",
+    "hypothesis": "YOU WANT BECOME WHAT",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "what have you planned for your career",
+      "similarity": 0.5619
+     },
+     {
+      "sentence": "which college school are you from",
+      "similarity": 0.4751
+     },
+     {
+      "sentence": "what do you do",
+      "similarity": 0.4145
+     }
+    ],
+    "retrieval_ms": 15.75,
+    "generation_ms": 464.05,
+    "resolve_ms": 0.29,
+    "total_ms": 480.09,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "he is going into the room",
+    "reference": "HE INTO ROOM GO",
+    "hypothesis": "HE INTO ROOM GO",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "he is on the way",
+      "similarity": 0.5027
+     },
+     {
+      "sentence": "he came by train",
+      "similarity": 0.4591
+     },
+     {
+      "sentence": "prepare the bed",
+      "similarity": 0.4196
+     }
+    ],
+    "retrieval_ms": 14.53,
+    "generation_ms": 565.24,
+    "resolve_ms": 0.51,
+    "total_ms": 580.29,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "i am tired",
+    "reference": "I TIRED",
+    "hypothesis": "I TIRED",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "i am crying",
+      "similarity": 0.5397
+     },
+     {
+      "sentence": "i am feeling bored",
+      "similarity": 0.5348
+     },
+     {
+      "sentence": "go and sleep",
+      "similarity": 0.5186
+     }
+    ],
+    "retrieval_ms": 26.84,
+    "generation_ms": 367.48,
+    "resolve_ms": 0.3,
+    "total_ms": 394.62,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "what you want",
+    "reference": "YOU WANT WHAT",
+    "hypothesis": "YOU WANT WHAT",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "what are you doing",
+      "similarity": 0.4526
+     },
+     {
+      "sentence": "what do you do",
+      "similarity": 0.4395
+     },
+     {
+      "sentence": "you can do it",
+      "similarity": 0.4318
+     }
+    ],
+    "retrieval_ms": 14.74,
+    "generation_ms": 295.02,
+    "resolve_ms": 0.27,
+    "total_ms": 310.04,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "are you free today",
+    "reference": "TODAY YOU FREE",
+    "hypothesis": "TODAY YOU FREE",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "i am feeling bored",
+      "similarity": 0.4514
+     },
+     {
+      "sentence": "hi how are you",
+      "similarity": 0.4464
+     },
+     {
+      "sentence": "are you hiding something",
+      "similarity": 0.4428
+     }
+    ],
+    "retrieval_ms": 16.2,
+    "generation_ms": 366.04,
+    "resolve_ms": 0.31,
+    "total_ms": 382.55,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "you are good",
+    "reference": "YOU GOOD",
+    "hypothesis": "YOU GOOD",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "you are bad",
+      "similarity": 0.573
+     },
+     {
+      "sentence": "who are you",
+      "similarity": 0.4864
+     },
+     {
+      "sentence": "hi how are you",
+      "similarity": 0.4861
+     }
+    ],
+    "retrieval_ms": 13.59,
+    "generation_ms": 308.4,
+    "resolve_ms": 0.25,
+    "total_ms": 322.24,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "you are welcome",
+    "reference": "YOU WELCOME",
+    "hypothesis": "YOU WELCOME",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "thank you so much",
+      "similarity": 0.5504
+     },
+     {
+      "sentence": "i am really grateful",
+      "similarity": 0.4939
+     },
+     {
+      "sentence": "i really appreciate it",
+      "similarity": 0.4706
+     }
+    ],
+    "retrieval_ms": 13.59,
+    "generation_ms": 351.23,
+    "resolve_ms": 0.2,
+    "total_ms": 365.02,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "i need water",
+    "reference": "I WATER NEED",
+    "hypothesis": "I WATER NEED",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "bring water for me",
+      "similarity": 0.6933
+     },
+     {
+      "sentence": "pour some more water into the glass",
+      "similarity": 0.4837
+     },
+     {
+      "sentence": "do you need something",
+      "similarity": 0.461
+     }
+    ],
+    "retrieval_ms": 16.07,
+    "generation_ms": 279.82,
+    "resolve_ms": 0.23,
+    "total_ms": 296.13,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "how are things",
+    "reference": "THINGS HOW",
+    "hypothesis": "THINGS HOW",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "hi how are you",
+      "similarity": 0.4651
+     },
+     {
+      "sentence": "what are you doing",
+      "similarity": 0.4218
+     },
+     {
+      "sentence": "i am very happy",
+      "similarity": 0.4074
+     }
+    ],
+    "retrieval_ms": 15.22,
+    "generation_ms": 478.91,
+    "resolve_ms": 0.24,
+    "total_ms": 494.37,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "tell me truth",
+    "reference": "ME TRUTH TELL",
+    "hypothesis": "ME TRUTH TELL",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "what did you tell him",
+      "similarity": 0.4693
+     },
+     {
+      "sentence": "what do you think",
+      "similarity": 0.4609
+     },
+     {
+      "sentence": "how dare you",
+      "similarity": 0.444
+     }
+    ],
+    "retrieval_ms": 15.03,
+    "generation_ms": 431.13,
+    "resolve_ms": 0.23,
+    "total_ms": 446.4,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "we are all with you",
+    "reference": "WE ALL WITH YOU",
+    "hypothesis": "WE ALL WITH YOU",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "i am crying",
+      "similarity": 0.4442
+     },
+     {
+      "sentence": "who are you",
+      "similarity": 0.4378
+     },
+     {
+      "sentence": "why are you crying",
+      "similarity": 0.4316
+     }
+    ],
+    "retrieval_ms": 14.1,
+    "generation_ms": 379.7,
+    "resolve_ms": 0.3,
+    "total_ms": 394.1,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "now onwards he will never hurt you",
+    "reference": "NOW ONWARDS HE YOU HURT NEVER",
+    "hypothesis": "NOW ONWARDS HE YOU HURT NEVER",
+    "method": "word_by_word",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [
+     {
+      "sentence": "do not abuse him",
+      "similarity": 0.5367
+     },
+     {
+      "sentence": "i got hurt",
+      "similarity": 0.4539
+     },
+     {
+      "sentence": "what did you tell him",
+      "similarity": 0.4373
+     }
+    ],
+    "retrieval_ms": 16.16,
+    "generation_ms": 1006.15,
+    "resolve_ms": 0.43,
+    "total_ms": 1022.74,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "how can i trust you",
+    "reference": "I YOU TRUST HOW",
+    "hypothesis": "I YOU TRUST HOW",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "how can i help you",
+      "similarity": 0.4532
+     },
+     {
+      "sentence": "do not be stubborn",
+      "similarity": 0.4444
+     },
+     {
+      "sentence": "who are you",
+      "similarity": 0.4302
+     }
+    ],
+    "retrieval_ms": 16.38,
+    "generation_ms": 410.5,
+    "resolve_ms": 0.63,
+    "total_ms": 427.5,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "where are you from",
+    "reference": "YOU FROM WHERE",
+    "hypothesis": "YOU FROM WHERE",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "who are you",
+      "similarity": 0.5192
+     },
+     {
+      "sentence": "which college school are you from",
+      "similarity": 0.4894
+     },
+     {
+      "sentence": "how old are you",
+      "similarity": 0.4839
+     }
+    ],
+    "retrieval_ms": 12.79,
+    "generation_ms": 385.54,
+    "resolve_ms": 0.25,
+    "total_ms": 398.57,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "can you repeat that please",
+    "reference": "YOU PLEASE REPEAT",
+    "hypothesis": "YOU PLEASE REPEAT",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "i do not mean it",
+      "similarity": 0.4262
+     },
+     {
+      "sentence": "could you please talk slower",
+      "similarity": 0.4109
+     },
+     {
+      "sentence": "shall we go outside",
+      "similarity": 0.4068
+     }
+    ],
+    "retrieval_ms": 21.92,
+    "generation_ms": 508.6,
+    "resolve_ms": 0.24,
+    "total_ms": 530.76,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "i promise",
+    "reference": "I PROMISE",
+    "hypothesis": "I PROMISE",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "i do not mean it",
+      "similarity": 0.4587
+     },
+     {
+      "sentence": "my name is xxxxxxxx",
+      "similarity": 0.4266
+     },
+     {
+      "sentence": "i am crying",
+      "similarity": 0.4205
+     }
+    ],
+    "retrieval_ms": 22.27,
+    "generation_ms": 287.43,
+    "resolve_ms": 0.24,
+    "total_ms": 309.95,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "do not hurt me",
+    "reference": "ME HURT NOT",
+    "hypothesis": "ME HURT NOT",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "do not make me angry",
+      "similarity": 0.5427
+     },
+     {
+      "sentence": "i got hurt",
+      "similarity": 0.5113
+     },
+     {
+      "sentence": "do me a favour",
+      "similarity": 0.4959
+     }
+    ],
+    "retrieval_ms": 14.45,
+    "generation_ms": 360.1,
+    "resolve_ms": 0.45,
+    "total_ms": 374.99,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "speak softly",
+    "reference": "SPEAK SOFTLY",
+    "hypothesis": "SPEAK SOFTLY",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "could you please talk slower",
+      "similarity": 0.4721
+     },
+     {
+      "sentence": "do not be stubborn",
+      "similarity": 0.4328
+     },
+     {
+      "sentence": "i am crying",
+      "similarity": 0.4216
+     }
+    ],
+    "retrieval_ms": 16.18,
+    "generation_ms": 356.64,
+    "resolve_ms": 0.15,
+    "total_ms": 372.96,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "do not take it to the heart",
+    "reference": "IT HEART TAKE NOT",
+    "hypothesis": "IT HEART TAKE NOT",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "i am in dilemma what to do",
+      "similarity": 0.4598
+     },
+     {
+      "sentence": "you need a medicine, take this one",
+      "similarity": 0.4384
+     },
+     {
+      "sentence": "do not abuse him",
+      "similarity": 0.438
+     }
+    ],
+    "retrieval_ms": 14.71,
+    "generation_ms": 597.71,
+    "resolve_ms": 0.36,
+    "total_ms": 612.78,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "had your food",
+    "reference": "YOUR FOOD",
+    "hypothesis": "YOUR FOOD",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "serve the food",
+      "similarity": 0.5216
+     },
+     {
+      "sentence": "i am hungry",
+      "similarity": 0.5152
+     },
+     {
+      "sentence": "i got hurt",
+      "similarity": 0.4614
+     }
+    ],
+    "retrieval_ms": 15.61,
+    "generation_ms": 369.55,
+    "resolve_ms": 0.39,
+    "total_ms": 385.54,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "i am afraid of that",
+    "reference": "I AFRAID",
+    "hypothesis": "I AFRAID",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "i am crying",
+      "similarity": 0.4611
+     },
+     {
+      "sentence": "why are you disappointed",
+      "similarity": 0.4556
+     },
+     {
+      "sentence": "you are bad",
+      "similarity": 0.4377
+     }
+    ],
+    "retrieval_ms": 16.79,
+    "generation_ms": 408.14,
+    "resolve_ms": 0.16,
+    "total_ms": 425.09,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "i am fine. thank you sir",
+    "reference": "I FINE THANK YOU SIR",
+    "hypothesis": "I SIR FINE THANK YOU",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "No need to worry dont worry",
+      "similarity": 0.4577
+     },
+     {
+      "sentence": "hi how are you",
+      "similarity": 0.4531
+     },
+     {
+      "sentence": "i am crying",
+      "similarity": 0.4431
+     }
+    ],
+    "retrieval_ms": 16.03,
+    "generation_ms": 478.23,
+    "resolve_ms": 0.24,
+    "total_ms": 494.5,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "can i help you",
+    "reference": "I YOU HELP",
+    "hypothesis": "I YOU HELP",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "how can i help you",
+      "similarity": 0.6639
+     },
+     {
+      "sentence": "help me",
+      "similarity": 0.5849
+     },
+     {
+      "sentence": "i can not help you there",
+      "similarity": 0.5604
+     }
+    ],
+    "retrieval_ms": 16.42,
+    "generation_ms": 403.2,
+    "resolve_ms": 0.32,
+    "total_ms": 419.95,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "do not worry",
+    "reference": "WORRY NOT",
+    "hypothesis": "WORRY NOT",
+    "method": "t5_context",
+    "rag_mode": "context",
+    "context_examples": 2,
+    "retrieved": [
+     {
+      "sentence": "No need to worry dont worry",
+      "similarity": 0.7194
+     },
+     {
+      "sentence": "you do anything, i do not care",
+      "similarity": 0.4702
+     },
+     {
+      "sentence": "i am crying",
+      "similarity": 0.4503
+     }
+    ],
+    "retrieval_ms": 14.52,
+    "generation_ms": 323.58,
+    "resolve_ms": 0.23,
+    "total_ms": 338.33,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   }
+  ],
+  "off": [
+   {
+    "sentence": "i am not really sure",
+    "reference": "I SURE NOT",
+    "hypothesis": "I SURE NOT",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 399.62,
+    "resolve_ms": 0.23,
+    "total_ms": 399.86,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "it was nice chatting with you",
+    "reference": "IT NICE WITH YOU CHAT",
+    "hypothesis": "IT NICE WITH YOU CHAT",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 622.49,
+    "resolve_ms": 0.45,
+    "total_ms": 622.94,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "he would be coming today",
+    "reference": "TODAY HE COME",
+    "hypothesis": "TODAY HE COME",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 570.89,
+    "resolve_ms": 0.32,
+    "total_ms": 571.21,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "congratulations",
+    "reference": "CONGRATULATIONS",
+    "hypothesis": "CONGRATULATIONS",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 336.82,
+    "resolve_ms": 0.14,
+    "total_ms": 336.97,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "comb your hair",
+    "reference": "YOU HAIR COMB",
+    "hypothesis": "YOU HAIR COMB",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 339.42,
+    "resolve_ms": 0.23,
+    "total_ms": 339.65,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "why are you angry",
+    "reference": "YOU ANGRY WHY",
+    "hypothesis": "YOU ANGRY WHY",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 510.72,
+    "resolve_ms": 0.4,
+    "total_ms": 511.13,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "what do you want to become",
+    "reference": "YOU WANT BECOME WHAT",
+    "hypothesis": "YOU WANT BECOME WHAT",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 428.44,
+    "resolve_ms": 0.28,
+    "total_ms": 428.72,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "he is going into the room",
+    "reference": "HE INTO ROOM GO",
+    "hypothesis": "HE INTO ROOM GO",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 568.62,
+    "resolve_ms": 0.71,
+    "total_ms": 569.33,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "i am tired",
+    "reference": "I TIRED",
+    "hypothesis": "I TIRED",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 332.41,
+    "resolve_ms": 0.23,
+    "total_ms": 332.65,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "what you want",
+    "reference": "YOU WANT WHAT",
+    "hypothesis": "YOU WANT WHAT",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 271.47,
+    "resolve_ms": 0.33,
+    "total_ms": 271.8,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "are you free today",
+    "reference": "TODAY YOU FREE",
+    "hypothesis": "TODAY YOU FREE",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 345.3,
+    "resolve_ms": 0.24,
+    "total_ms": 345.54,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "you are good",
+    "reference": "YOU GOOD",
+    "hypothesis": "YOU GOOD",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 269.61,
+    "resolve_ms": 0.22,
+    "total_ms": 269.83,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "you are welcome",
+    "reference": "YOU WELCOME",
+    "hypothesis": "YOU WELCOME",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 383.83,
+    "resolve_ms": 0.2,
+    "total_ms": 384.03,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "i need water",
+    "reference": "I WATER NEED",
+    "hypothesis": "I WATER NEED",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 255.43,
+    "resolve_ms": 0.3,
+    "total_ms": 255.74,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "how are things",
+    "reference": "THINGS HOW",
+    "hypothesis": "THINGS HOW",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 435.34,
+    "resolve_ms": 0.21,
+    "total_ms": 435.55,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "tell me truth",
+    "reference": "ME TRUTH TELL",
+    "hypothesis": "ME TRUTH TELL",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 483.12,
+    "resolve_ms": 0.29,
+    "total_ms": 483.41,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "we are all with you",
+    "reference": "WE ALL WITH YOU",
+    "hypothesis": "WE ALL WITH YOU",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 346.51,
+    "resolve_ms": 0.34,
+    "total_ms": 346.85,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "now onwards he will never hurt you",
+    "reference": "NOW ONWARDS HE YOU HURT NEVER",
+    "hypothesis": "NOW ONWARDS HE YOU HURT NEVER",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 859.15,
+    "resolve_ms": 0.37,
+    "total_ms": 859.52,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "how can i trust you",
+    "reference": "I YOU TRUST HOW",
+    "hypothesis": "I YOU TRUST HOW",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 382.61,
+    "resolve_ms": 0.57,
+    "total_ms": 383.18,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "where are you from",
+    "reference": "YOU FROM WHERE",
+    "hypothesis": "YOU FROM WHERE",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 496.56,
+    "resolve_ms": 0.35,
+    "total_ms": 496.91,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "can you repeat that please",
+    "reference": "YOU PLEASE REPEAT",
+    "hypothesis": "YOU PLEASE REPEAT",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 444.09,
+    "resolve_ms": 0.44,
+    "total_ms": 444.53,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "i promise",
+    "reference": "I PROMISE",
+    "hypothesis": "I PROMISE",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 250.79,
+    "resolve_ms": 0.2,
+    "total_ms": 251.0,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "do not hurt me",
+    "reference": "ME HURT NOT",
+    "hypothesis": "ME HURT NOT",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 370.22,
+    "resolve_ms": 0.29,
+    "total_ms": 370.51,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "speak softly",
+    "reference": "SPEAK SOFTLY",
+    "hypothesis": "SPEAK SOFTLY",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 338.97,
+    "resolve_ms": 0.2,
+    "total_ms": 339.17,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "do not take it to the heart",
+    "reference": "IT HEART TAKE NOT",
+    "hypothesis": "IT HEART TAKE NOT",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 526.82,
+    "resolve_ms": 0.33,
+    "total_ms": 527.15,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "had your food",
+    "reference": "YOUR FOOD",
+    "hypothesis": "YOUR FOOD",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 379.82,
+    "resolve_ms": 0.24,
+    "total_ms": 380.06,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "i am afraid of that",
+    "reference": "I AFRAID",
+    "hypothesis": "I AFRAID",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 352.7,
+    "resolve_ms": 0.15,
+    "total_ms": 352.85,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "i am fine. thank you sir",
+    "reference": "I FINE THANK YOU SIR",
+    "hypothesis": "I SIR FINE THANK YOU",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 431.16,
+    "resolve_ms": 0.29,
+    "total_ms": 431.45,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "can i help you",
+    "reference": "I YOU HELP",
+    "hypothesis": "I YOU HELP",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 398.24,
+    "resolve_ms": 0.24,
+    "total_ms": 398.47,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   },
+   {
+    "sentence": "do not worry",
+    "reference": "WORRY NOT",
+    "hypothesis": "WORRY NOT",
+    "method": "t5",
+    "rag_mode": "none",
+    "context_examples": 0,
+    "retrieved": [],
+    "retrieval_ms": 0.0,
+    "generation_ms": 294.85,
+    "resolve_ms": 0.22,
+    "total_ms": 295.07,
+    "animation_coverage": 1.0,
+    "unresolved_tokens": []
+   }
+  ]
+ },
+ "note": "Both conditions use the same context-capable checkpoint."
+}

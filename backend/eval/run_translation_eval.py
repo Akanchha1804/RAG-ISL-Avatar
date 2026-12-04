@@ -42,6 +42,7 @@ def main() -> int:
         per_sentence.append({
             "sentence": r["sentence"],
             "method": out["method"],
+            "rag_mode": out.get("rag_mode"),
             "hypothesis": hyp,
             "reference": r["reference"],
             "corrected": r["corrected"],
@@ -50,6 +51,13 @@ def main() -> int:
 
     exact = sum(1 for p in per_sentence if p["exact"])
     payload = {
+        "path": "exact_lookup",
+        "allow_exact_match": True,
+        "note": (
+            "Dictionary/grammar consistency on the 101 corpus keys, NOT model "
+            "quality: every reference is an exact corpus key, so this scores the "
+            "lookup path. Use eval/run_rag_ablation.py for held-out model results."
+        ),
         "n": len(refs),
         "exact_match": exact,
         "exact_match_rate": round(exact / len(refs), 4),

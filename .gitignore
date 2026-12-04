@@ -16,6 +16,7 @@ backend/index/
 backend/.venv/
 backend/__pycache__/
 backend/models/isl_gloss_t5/
+backend/models/isl_gloss_t5_legacy/
 backend/models/isl_gloss_t5.zip
 backend/models/faster-whisper-large-v3-turbo/
 backend/models/*.zip
@@ -28,9 +29,13 @@ notebooks/__pycache__/
 frontend/node_modules/
 frontend/dist/
 
+# Unity WebGL player build (generated; see Docs/UNITY_WEBGL.md)
+frontend/public/unity/
+
 # Unity auto-generated
 desktop.ini
 ~$*~$*
+/ISL-3D Avatar/Data/
 
 # Unity auto-generated
 /[Ll]ibrary/

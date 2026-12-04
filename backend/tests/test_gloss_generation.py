@@ -1,6 +1,18 @@
-"""Gloss generation branches: direct_lookup, rag, t5, word_by_word."""
+"""Gloss generation branches: direct_lookup, rag, t5, word_by_word.
+
+This module pins the LEGACY bare-prompt checkpoint behaviour, so the autouse
+fixture forces `supports_context_prompt()` false. The context-capable contract
+is covered in test_rag_contract.py.
+"""
 
 import pytest
+
+
+@pytest.fixture(autouse=True)
+def _legacy_checkpoint(monkeypatch):
+    import gloss_generator
+
+    monkeypatch.setattr(gloss_generator, "supports_context_prompt", lambda: False)
 
 
 def test_exact_lookup_is_case_insensitive_on_keys(monkeypatch):

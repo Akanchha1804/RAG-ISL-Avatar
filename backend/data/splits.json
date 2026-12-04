@@ -1,0 +1,623 @@
+{
+ "version": 1,
+ "strategy": "grouped_near_dupe_v1",
+ "seed": 42,
+ "near_dupe_jaccard": 0.85,
+ "created_utc": "2026-12-01T04:24:35+00:00",
+ "corpus_file": "D:\\FY PROJECT\\backend\\ISL Corpus sign glosses.csv",
+ "corpus_sha256": "f5dd718187deed8e7ff54c3eb35851d50cdf7e2f6bdc9b4243b5eb545551b2b2",
+ "counts": {
+  "train": 71,
+  "val": 15,
+  "test": 15
+ },
+ "groups": 101,
+ "sentences": {
+  "i am very happy": {
+   "split": "train",
+   "source_id": "src_000",
+   "original": "i am very happy",
+   "glosses": "I VERY HAPPY"
+  },
+  "i am crying": {
+   "split": "train",
+   "source_id": "src_001",
+   "original": "i am crying",
+   "glosses": "I CRY"
+  },
+  "no need to worry dont worry": {
+   "split": "train",
+   "source_id": "src_002",
+   "original": "No need to worry dont worry",
+   "glosses": "NO NEED WORRY DONT WORRY"
+  },
+  "do not abuse him": {
+   "split": "train",
+   "source_id": "src_003",
+   "original": "do not abuse him",
+   "glosses": "DONOT ABUSE HIM"
+  },
+  "prepare the bed": {
+   "split": "train",
+   "source_id": "src_004",
+   "original": "prepare the bed",
+   "glosses": "PREPARE BED"
+  },
+  "i am (age)": {
+   "split": "train",
+   "source_id": "src_005",
+   "original": "i am (age)",
+   "glosses": "I (AGE)"
+  },
+  "are you hiding something": {
+   "split": "train",
+   "source_id": "src_006",
+   "original": "are you hiding something",
+   "glosses": "YOU HIDE SOMETHING"
+  },
+  "wear the shirt": {
+   "split": "train",
+   "source_id": "src_007",
+   "original": "wear the shirt",
+   "glosses": "WEAR SHIRT"
+  },
+  "do you need something": {
+   "split": "train",
+   "source_id": "src_008",
+   "original": "do you need something",
+   "glosses": "DO YOU NEED SOMETHING"
+  },
+  "what are you doing": {
+   "split": "train",
+   "source_id": "src_009",
+   "original": "what are you doing",
+   "glosses": "WHAT YOU DO"
+  },
+  "that is so kind of you": {
+   "split": "train",
+   "source_id": "src_010",
+   "original": "that is so kind of you",
+   "glosses": "THAT KIND YOU"
+  },
+  "do not be stubborn": {
+   "split": "train",
+   "source_id": "src_011",
+   "original": "do not be stubborn",
+   "glosses": "DONOT BE STUBBORN"
+  },
+  "you need a medicine, take this one": {
+   "split": "train",
+   "source_id": "src_012",
+   "original": "you need a medicine, take this one",
+   "glosses": "YOU NEED A MEDICINE, TAKE THIS ONE"
+  },
+  "i am suffering from fever": {
+   "split": "train",
+   "source_id": "src_013",
+   "original": "i am suffering from fever",
+   "glosses": "I SUFFERING FROM FEVER"
+  },
+  "i really appreciate it": {
+   "split": "train",
+   "source_id": "src_014",
+   "original": "i really appreciate it",
+   "glosses": "I REALLY APPRECIATE IT"
+  },
+  "i am so sorry to hear that": {
+   "split": "train",
+   "source_id": "src_015",
+   "original": "i am so sorry to hear that",
+   "glosses": "I AM SO SORRY TO HEAR THAT"
+  },
+  "i dont agree": {
+   "split": "train",
+   "source_id": "src_016",
+   "original": "i dont agree",
+   "glosses": "I DONT AGREE"
+  },
+  "you are bad": {
+   "split": "train",
+   "source_id": "src_017",
+   "original": "you are bad",
+   "glosses": "YOU BAD"
+  },
+  "this place is beautiful": {
+   "split": "train",
+   "source_id": "src_018",
+   "original": "This place is beautiful",
+   "glosses": "THIS PLACE BEAUTIFUL"
+  },
+  "i somehow got to know about it": {
+   "split": "train",
+   "source_id": "src_019",
+   "original": "i somehow got to know about it",
+   "glosses": "I SOMEHOW GOT KNOW ABOUT IT"
+  },
+  "it does not make any difference to me": {
+   "split": "train",
+   "source_id": "src_020",
+   "original": "it does not make any difference to me",
+   "glosses": "IT DO NOT MAKE ANY DIFFERENCE TO ME"
+  },
+  "do me a favour": {
+   "split": "train",
+   "source_id": "src_021",
+   "original": "do me a favour",
+   "glosses": "DO ME FAVOUR"
+  },
+  "he she is my friend": {
+   "split": "train",
+   "source_id": "src_022",
+   "original": "he she is my friend",
+   "glosses": "HE SHE MY FRIEND"
+  },
+  "i am feeling bored": {
+   "split": "train",
+   "source_id": "src_023",
+   "original": "i am feeling bored",
+   "glosses": "I FEELING BORED"
+  },
+  "what did you tell him": {
+   "split": "train",
+   "source_id": "src_024",
+   "original": "what did you tell him",
+   "glosses": "WHAT YOU TELL HIM"
+  },
+  "pour some more water into the glass": {
+   "split": "train",
+   "source_id": "src_025",
+   "original": "pour some more water into the glass",
+   "glosses": "POUR SOME MORE WATER INTO THE GLASS"
+  },
+  "i like you i love you": {
+   "split": "train",
+   "source_id": "src_026",
+   "original": "i like you i love you",
+   "glosses": "I LIKE YOU I LOVE YOU"
+  },
+  "what happened": {
+   "split": "train",
+   "source_id": "src_027",
+   "original": "what happened",
+   "glosses": "WHAT HAPPENED"
+  },
+  "how can i help you": {
+   "split": "train",
+   "source_id": "src_028",
+   "original": "how can i help you",
+   "glosses": "HOW I HELP YOU"
+  },
+  "take care of yourself": {
+   "split": "train",
+   "source_id": "src_029",
+   "original": "take care of yourself",
+   "glosses": "TAKE CARE OF YOURSELF"
+  },
+  "i enjoyed a lot": {
+   "split": "train",
+   "source_id": "src_030",
+   "original": "i enjoyed a lot",
+   "glosses": "I ENJOYED A LOT"
+  },
+  "why are you crying": {
+   "split": "train",
+   "source_id": "src_031",
+   "original": "why are you crying",
+   "glosses": "WHY YOU CRY"
+  },
+  "i do not mean it": {
+   "split": "train",
+   "source_id": "src_032",
+   "original": "i do not mean it",
+   "glosses": "I DO NOT MEAN IT"
+  },
+  "let him take time": {
+   "split": "train",
+   "source_id": "src_033",
+   "original": "let him take time",
+   "glosses": "LET HIM TAKE TIME"
+  },
+  "i am in dilemma what to do": {
+   "split": "train",
+   "source_id": "src_034",
+   "original": "i am in dilemma what to do",
+   "glosses": "I IN DILEMMA WHAT TO DO"
+  },
+  "i do not like it": {
+   "split": "train",
+   "source_id": "src_035",
+   "original": "i do not like it",
+   "glosses": "I DO NOT LIKE IT"
+  },
+  "i can not help you there": {
+   "split": "train",
+   "source_id": "src_036",
+   "original": "i can not help you there",
+   "glosses": "I NOT HELP YOU THERE"
+  },
+  "you do anything, i do not care": {
+   "split": "train",
+   "source_id": "src_037",
+   "original": "you do anything, i do not care",
+   "glosses": "YOU DO ANYTHING, I DO NOT CARE"
+  },
+  "when will the train leave": {
+   "split": "train",
+   "source_id": "src_038",
+   "original": "when will the train leave",
+   "glosses": "WHEN TRAIN LEAVE"
+  },
+  "who are you": {
+   "split": "train",
+   "source_id": "src_039",
+   "original": "who are you",
+   "glosses": "WHO YOU"
+  },
+  "do not make me angry": {
+   "split": "train",
+   "source_id": "src_040",
+   "original": "do not make me angry",
+   "glosses": "DO NOT MAKE ME ANGRY"
+  },
+  "i am hungry": {
+   "split": "train",
+   "source_id": "src_041",
+   "original": "i am hungry",
+   "glosses": "I HUNGRY"
+  },
+  "help me": {
+   "split": "train",
+   "source_id": "src_042",
+   "original": "help me",
+   "glosses": "HELP ME"
+  },
+  "i am really grateful": {
+   "split": "train",
+   "source_id": "src_043",
+   "original": "i am really grateful",
+   "glosses": "I REALLY GRATEFUL"
+  },
+  "i am sitting in the class": {
+   "split": "train",
+   "source_id": "src_044",
+   "original": "i am sitting in the class",
+   "glosses": "I SITTING IN THE CLASS"
+  },
+  "he came by train": {
+   "split": "train",
+   "source_id": "src_045",
+   "original": "he came by train",
+   "glosses": "HE CAME TRAIN"
+  },
+  "serve the food": {
+   "split": "train",
+   "source_id": "src_046",
+   "original": "serve the food",
+   "glosses": "SERVE FOOD"
+  },
+  "nice to meet you": {
+   "split": "train",
+   "source_id": "src_047",
+   "original": "nice to meet you",
+   "glosses": "NICE MEET YOU"
+  },
+  "my name is xxxxxxxx": {
+   "split": "train",
+   "source_id": "src_048",
+   "original": "my name is xxxxxxxx",
+   "glosses": "MY NAME XXXXXXXX"
+  },
+  "could you please talk slower": {
+   "split": "train",
+   "source_id": "src_049",
+   "original": "could you please talk slower",
+   "glosses": "YOU PLEASE TALK SLOWER"
+  },
+  "i am feeling cold": {
+   "split": "train",
+   "source_id": "src_050",
+   "original": "i am feeling cold",
+   "glosses": "I FEELING COLD"
+  },
+  "what do you think": {
+   "split": "train",
+   "source_id": "src_051",
+   "original": "what do you think",
+   "glosses": "WHAT DO YOU THINK"
+  },
+  "i do not agree": {
+   "split": "train",
+   "source_id": "src_052",
+   "original": "i do not agree",
+   "glosses": "I DONOT AGREE"
+  },
+  "bring water for me": {
+   "split": "train",
+   "source_id": "src_053",
+   "original": "bring water for me",
+   "glosses": "BRING WATER ME"
+  },
+  "i got hurt": {
+   "split": "train",
+   "source_id": "src_054",
+   "original": "i got hurt",
+   "glosses": "I GOT HURT"
+  },
+  "go and sleep": {
+   "split": "train",
+   "source_id": "src_055",
+   "original": "go and sleep",
+   "glosses": "GO SLEEP"
+  },
+  "i am not really sure": {
+   "split": "val",
+   "source_id": "src_056",
+   "original": "i am not really sure",
+   "glosses": "I NOT REALLY SURE"
+  },
+  "it was nice chatting with you": {
+   "split": "test",
+   "source_id": "src_057",
+   "original": "it was nice chatting with you",
+   "glosses": "IT NICE CHAT WITH YOU"
+  },
+  "turn on light turn off light": {
+   "split": "train",
+   "source_id": "src_058",
+   "original": "turn on light turn off light",
+   "glosses": "TURN ON LIGHT TURN OFF LIGHT"
+  },
+  "he would be coming today": {
+   "split": "val",
+   "source_id": "src_059",
+   "original": "he would be coming today",
+   "glosses": "HE COMING TODAY"
+  },
+  "congratulations": {
+   "split": "test",
+   "source_id": "src_060",
+   "original": "congratulations",
+   "glosses": "CONGRATULATIONS"
+  },
+  "hi how are you": {
+   "split": "train",
+   "source_id": "src_061",
+   "original": "hi how are you",
+   "glosses": "HI HOW YOU"
+  },
+  "comb your hair": {
+   "split": "val",
+   "source_id": "src_062",
+   "original": "comb your hair",
+   "glosses": "COMB YOU HAIR"
+  },
+  "why are you angry": {
+   "split": "test",
+   "source_id": "src_063",
+   "original": "why are you angry",
+   "glosses": "WHY YOU ANGRY"
+  },
+  "shall we go outside": {
+   "split": "train",
+   "source_id": "src_064",
+   "original": "shall we go outside",
+   "glosses": "WE GO OUTSIDE"
+  },
+  "what do you want to become": {
+   "split": "val",
+   "source_id": "src_065",
+   "original": "what do you want to become",
+   "glosses": "WHAT DO YOU WANT BECOME"
+  },
+  "he is going into the room": {
+   "split": "test",
+   "source_id": "src_066",
+   "original": "He is going into the room",
+   "glosses": "HE GO INTO ROOM"
+  },
+  "thank you so much": {
+   "split": "train",
+   "source_id": "src_067",
+   "original": "thank you so much",
+   "glosses": "THANK YOU SO MUCH"
+  },
+  "i am tired": {
+   "split": "val",
+   "source_id": "src_068",
+   "original": "i am tired",
+   "glosses": "I TIRED"
+  },
+  "what you want": {
+   "split": "test",
+   "source_id": "src_069",
+   "original": "what you want",
+   "glosses": "WHAT YOU WANT"
+  },
+  "he is on the way": {
+   "split": "train",
+   "source_id": "src_070",
+   "original": "he is on the way",
+   "glosses": "HE ON WAY"
+  },
+  "are you free today": {
+   "split": "val",
+   "source_id": "src_071",
+   "original": "are you free today",
+   "glosses": "YOU FREE TODAY"
+  },
+  "you are good": {
+   "split": "test",
+   "source_id": "src_072",
+   "original": "you are good",
+   "glosses": "YOU GOOD"
+  },
+  "i was stopped by some one": {
+   "split": "train",
+   "source_id": "src_073",
+   "original": "i was stopped by some one",
+   "glosses": "I STOPPED BY SOMEONE"
+  },
+  "you are welcome": {
+   "split": "val",
+   "source_id": "src_074",
+   "original": "you are welcome",
+   "glosses": "YOU WELCOME"
+  },
+  "i need water": {
+   "split": "test",
+   "source_id": "src_075",
+   "original": "i need water",
+   "glosses": "I NEED WATER"
+  },
+  "which college school are you from": {
+   "split": "train",
+   "source_id": "src_076",
+   "original": "which college school are you from",
+   "glosses": "WHICH COLLEGE SCHOOL YOU FROM"
+  },
+  "how are things": {
+   "split": "val",
+   "source_id": "src_077",
+   "original": "how are things",
+   "glosses": "HOW THINGS"
+  },
+  "tell me truth": {
+   "split": "test",
+   "source_id": "src_078",
+   "original": "tell me truth",
+   "glosses": "TELL ME TRUTH"
+  },
+  "what have you planned for your career": {
+   "split": "train",
+   "source_id": "src_079",
+   "original": "what have you planned for your career",
+   "glosses": "WHAT HAVE YOU PLAN YOUR CAREER"
+  },
+  "we are all with you": {
+   "split": "val",
+   "source_id": "src_080",
+   "original": "we are all with you",
+   "glosses": "WE ALL WITH YOU"
+  },
+  "now onwards he will never hurt you": {
+   "split": "test",
+   "source_id": "src_081",
+   "original": "now onwards he will never hurt you",
+   "glosses": "NOW ONWARDS HE NEVER HURT YOU"
+  },
+  "how old are you": {
+   "split": "train",
+   "source_id": "src_082",
+   "original": "how old are you",
+   "glosses": "HOW OLD YOU"
+  },
+  "how can i trust you": {
+   "split": "val",
+   "source_id": "src_083",
+   "original": "how can i trust you",
+   "glosses": "HOW I TRUST YOU"
+  },
+  "where are you from": {
+   "split": "test",
+   "source_id": "src_084",
+   "original": "where are you from",
+   "glosses": "WHERE YOU FROM"
+  },
+  "you can do it": {
+   "split": "train",
+   "source_id": "src_085",
+   "original": "you can do it",
+   "glosses": "YOU DO IT"
+  },
+  "can you repeat that please": {
+   "split": "val",
+   "source_id": "src_086",
+   "original": "can you repeat that please",
+   "glosses": "YOU REPEAT PLEASE"
+  },
+  "i promise": {
+   "split": "test",
+   "source_id": "src_087",
+   "original": "i promise",
+   "glosses": "I PROMISE"
+  },
+  "try to understand": {
+   "split": "train",
+   "source_id": "src_088",
+   "original": "try to understand",
+   "glosses": "TRY TO UNDERSTAND"
+  },
+  "do not hurt me": {
+   "split": "val",
+   "source_id": "src_089",
+   "original": "do not hurt me",
+   "glosses": "DONOT HURT ME"
+  },
+  "speak softly": {
+   "split": "test",
+   "source_id": "src_090",
+   "original": "speak softly",
+   "glosses": "SPEAK SOFTLY"
+  },
+  "what is your phone number": {
+   "split": "train",
+   "source_id": "src_091",
+   "original": "what is your phone number",
+   "glosses": "WHAT YOUR PHONE NUMBER"
+  },
+  "do not take it to the heart": {
+   "split": "val",
+   "source_id": "src_092",
+   "original": "do not take it to the heart",
+   "glosses": "DO NOT TAKE IT HEART"
+  },
+  "had your food": {
+   "split": "test",
+   "source_id": "src_093",
+   "original": "had your food",
+   "glosses": "YOUR FOOD"
+  },
+  "how dare you": {
+   "split": "train",
+   "source_id": "src_094",
+   "original": "how dare you",
+   "glosses": "HOW DARE YOU"
+  },
+  "i am afraid of that": {
+   "split": "val",
+   "source_id": "src_095",
+   "original": "i am afraid of that",
+   "glosses": "I AFRAID THAT"
+  },
+  "i am fine. thank you sir": {
+   "split": "test",
+   "source_id": "src_096",
+   "original": "i am fine. thank you sir",
+   "glosses": "I FINE. THANK YOU SIR"
+  },
+  "why are you disappointed": {
+   "split": "train",
+   "source_id": "src_097",
+   "original": "why are you disappointed",
+   "glosses": "WHY YOU DISAPPOINTED"
+  },
+  "can i help you": {
+   "split": "val",
+   "source_id": "src_098",
+   "original": "can i help you",
+   "glosses": "I HELP YOU"
+  },
+  "do not worry": {
+   "split": "test",
+   "source_id": "src_099",
+   "original": "do not worry",
+   "glosses": "DO NOT WORRY"
+  },
+  "what do you do": {
+   "split": "train",
+   "source_id": "src_100",
+   "original": "what do you do",
+   "glosses": "WHAT YOU DO"
+  }
+ }
+}

@@ -69,8 +69,22 @@ def test_index_matches_mapping(real_rag, tmp_path):
     try:
         sents = ["a", "b"]
         assert real_rag._index_matches_mapping(sents) is False  # missing file
-        meta.write_text(json.dumps({"sentences": sents}), encoding="utf-8")
+        # New contract: metadata must record the split + manifest digest.
+        meta.write_text(json.dumps({
+            "sentences": sents,
+            "split": "train",
+            "splits_sha256": real_rag.splits_digest(),
+        }), encoding="utf-8")
         assert real_rag._index_matches_mapping(sents) is True
+        # Legacy metadata without provenance is rejected: it may predate the
+        # train-only index and could contain test sentences.
+        meta.write_text(json.dumps({"sentences": sents}), encoding="utf-8")
+        assert real_rag._index_matches_mapping(sents) is False
+        meta.write_text(json.dumps({
+            "sentences": sents,
+            "split": "train",
+            "splits_sha256": real_rag.splits_digest(),
+        }), encoding="utf-8")
         assert real_rag._index_matches_mapping(["a", "c"]) is False  # drifted
         meta.write_text("{not json", encoding="utf-8")
         assert real_rag._index_matches_mapping(sents) is False  # corrupt

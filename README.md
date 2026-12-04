@@ -97,7 +97,7 @@ The long version (and the data-repair story behind the landmarks) is in
 | NMM (brow raise/furrow) timed per gloss in composed playback | Full ISL grammar/word-order rules — needs signer validation |
 | One-handed sources replay faithfully | Two-handed output for a one-handed source — that would invent signs |
 | Clip crossfades and dropout holds | Reference footage is 10 GB and is not checked in |
-| Web avatar + Unity scene | Unity scene base URL is configurable but unset; no PlayMode CI |
+| Web avatar + Unity WebGL | Unity artifact is git-ignored and needs a Unity licence to rebuild; no PlayMode CI |
 | History via Postgres, degrades gracefully without it | No auth or rate limiting in demo scope; no Deaf comprehension study |
 
 The coverage table below has the exact numbers and how to reproduce them.
@@ -288,7 +288,9 @@ cross-origin build can still load clips.
 
 ## Architecture
 
-**Retrieve-then-generate:** sentences are embedded with `all-MiniLM-L6-v2`, searched in FAISS (distance converted with `similarity = 1/(1+L2)`). A top hit at or above the `0.75` similarity threshold reuses that sentence's curated glosses + landmark file (`rag`); otherwise the fine-tuned T5 generates glosses on the bare training-format prompt (retrieved examples are deliberately *not* injected — the few-shot wrapper made the model stitch retrieved glosses together), accepted only when every token appears in the input, else a word-by-word fallback. Both non-curated paths are normalized onto canonical CISLR gloss tokens (`hi` → `namaste`, `going` → `go`, be-verbs dropped) so a token resolves to a canonical gloss wherever a recorded sign exists. The viewport shows only the project's VRM avatar: it signs the sentence landmark file when one exists, and otherwise signs per-gloss landmark clips (`/landmarks/gloss_<gloss>.json`, built by `ISL_MediaPipe/batch_gloss_landmarks.py`) in sequence. Full pipeline: STT → retrieval → generation → animation resolution → WebSocket/REST response.
+**Retrieve-then-generate:** sentences are embedded with `all-MiniLM-L6-v2`, searched in FAISS (distance converted with `similarity = 1/(1+L2)`), and the index is built from the **train split only** (`backend/data/splits.json`), so evaluation sentences cannot be retrieved. With a context-capable checkpoint (`prompt_format=context_v1` in `TRAINING_INFO.txt`), RAG ON passes the retrieved English/ISL pairs into the same T5 that RAG OFF calls without them — the only difference between the two conditions is the context block. Generation is accepted only when every token appears in the input, else a word-by-word fallback. Legacy checkpoints (no marker) cannot read the context prompt; for those the pipeline keeps a clearly labelled `rag_mode=curated_lookup` shortcut so the demo still works, and evaluation passes `allow_exact_match=false` so neither that shortcut nor the exact lookup can be scored as a translation. All model/fallback paths are normalized onto canonical CISLR gloss tokens (`hi` → `namaste`, `going` → `go`, be-verbs dropped) so a token resolves to a canonical gloss wherever a recorded sign exists. The viewport shows only the project's VRM avatar: it signs the sentence landmark file when one exists, and otherwise signs per-gloss landmark clips (`/landmarks/gloss_<gloss>.json`, built by `ISL_MediaPipe/batch_gloss_landmarks.py`) in sequence. Full pipeline: STT → retrieval → generation → animation resolution → WebSocket/REST response.
+
+**Measured status (not aspirational):** over 30 held-out sentences (test+val) RAG ON and RAG OFF produce **identical glosses on all 30** (exact 0.967, 29/30; BLEU 93.23 both), and RAG ON costs about 35–45 ms more per sentence for retrieval plus the longer prompt. The prompt carries at most 2 retrieved pairs — the checkpoint's trained shape and Slide 13's "2–3" — while `top_k` (default 5) still controls how many neighbours are retrieved for evidence. Retrieval neighbours are weak at this corpus size (mean top-1 similarity ~0.50), so the block mostly reinforces ordering the model already picks. One ON sentence is rejected by the faithfulness guards and falls back to the labelled rule-based path; its output matches the reference exactly. The single remaining exact miss is a clause-ordering disagreement with the curated reference (`i am fine. thank you sir`), shared by both arms. See `Docs/EVALUATION.md` for tables, per-stage latency, and reproduction commands.
 
 ## API summary
 
@@ -296,13 +298,17 @@ cross-origin build can still load clips.
 |---|---|---|
 | `/` | GET | Service name/version |
 | `/api/transcribe` | POST | Audio (multipart `file`) → text |
-| `/api/translate` | POST | Text → gloss sequence (`use_rag`, `top_k`) |
+| `/api/translate` | POST | Text → gloss sequence (`use_rag`, `top_k`, `allow_exact_match`; response carries `rag_mode`, `context_examples`) |
 | `/api/animate` | POST | Gloss sequence → clip playlist |
 | `/api/pipeline` | POST | Full pipeline from an audio file (REST fallback for the WS path) |
 | `/api/search` | GET | Raw FAISS retrieval (`?q=&top_k=`) |
 | `/api/sentences` | GET | All mapped corpus sentences |
 | `/api/gloss-vocabulary` | GET | CISLR gloss vocabulary (uid/category/duration) |
 | `/api/history` | GET | Paginated translation history (degrades if the DB is down) |
+| `/api/sessions` | GET | Recent interactive sessions + turn counts (degrades if the DB is down) |
+| `/api/ratings` | POST | Record a reviewer 1–5 fluency rating for a gloss sequence |
+| `/api/ratings/summary` | GET | Stored rating counts and means, split by RAG condition |
+| `/api/evaluation/runs` | GET | Persisted RAG ON/OFF evaluation runs |
 | `/api/health` | GET | Model/DB/path status |
 | `/api/pipeline/ws` | WS | Full pipeline with stage streaming |
 | `/api/avatar/ws` | WS | Avatar protocol (file URL / landmark update metadata; data via HTTP `/landmarks/...`) |
@@ -321,7 +327,7 @@ Full spec: `Docs/Description/05_API_Specification-1.md`.
 - `backend/` - FastAPI app, RAG, gloss generator, animation resolver, tests (`backend/tests/`, run in CI)
 - `frontend/` — React + Vite UI
 - `ISL_MediaPipe/` — offline landmark extraction: `batch_process.py` (video → landmark JSON + `sentence_mapping.json`), `generate_mapping.py` (mapping repair), `scripts/`
-- `ISL-3D Avatar/` — Unity 6 + UniVRM project: the avatar model (`model_isl.vrm`), the retargeter (`Assets/Scripts/SignRetarget.cs`) and the baker (`Assets/Editor/SignBake.cs`). Unity is used at build time only; see [Avatar animation](#avatar-animation).
+- `ISL-3D Avatar/` — Unity 6 + UniVRM project: the avatar model (`model_isl.vrm`), the retargeter (`Assets/Scripts/SignRetarget.cs`), the baker (`Assets/Editor/SignBake.cs`), and the WebGL player (`Assets/Scripts/SignWebPlayer.cs`, built by `Assets/Editor/BuildWebGL.cs`). See [Avatar animation](#avatar-animation).
 - `Dataset/` — ISL-CSLTR and CISLR corpora (10 GB, gitignored)
 - `Docs/Description/` - SRS, system design, API spec, test plan
 - `notebooks/` — data augmentation and Flan-T5 fine-tuning scripts (run on Colab)
@@ -413,17 +419,21 @@ top of them — see below.
 
 ## Avatar animation
 
-The avatar is the project's own VRM model. Unity is an authoring tool only:
+The avatar is the project's own VRM model. Unity authors the animation and also
+ships the primary browser player:
 `Assets/Scripts/SignRetarget.cs` drives the Unity humanoid rig from the
 landmark clips, `Assets/Editor/SignBake.cs` bakes every frame's local bone
-rotation to JSON, and the browser replays those quaternions with three.js.
-Unity never runs at request time.
+rotation to JSON, and `Assets/Scripts/SignWebPlayer.cs` replays those clips in
+the Unity WebGL build under `frontend/public/unity/`. The three.js viewport
+reads the same JSON as the labelled fallback. Nothing Unity-related runs on the
+server; the WebGL player is a static client-side asset.
 
 ```
 ISL_MediaPipe/output_landmarks/gloss_*.json   (signer landmarks)
         -> Unity: SignRetarget + SignBake     (Tools > ISL > Bake Sign Animations)
         -> backend/animations/anim_gloss_*.json
-        -> browser: AvatarView.jsx            (three.js, no Unity)
+        -> browser: UnityAvatar.jsx (Unity WebGL, primary)
+                    AvatarView.jsx  (three.js, fallback)
 ```
 
 | Endpoint | Method | Purpose |

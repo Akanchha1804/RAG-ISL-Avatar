@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+
+import { playbackPayload, playbackSegments } from './unityPlayback';
+
+describe('playbackSegments', () => {
+  it('keeps the backend signing order for composed gloss clips', () => {
+    const result = {
+      animation_clips: [
+        { gloss: 'I', url: '/animations/anim_gloss_i.json' },
+        { gloss: 'FINE', url: '/animations/anim_gloss_fine.json' },
+        { gloss: 'THANK YOU', url: '/animations/anim_gloss_thank_you.json' },
+      ],
+    };
+
+    expect(playbackSegments(result)).toEqual([
+      { gloss: 'I', url: '/animations/anim_gloss_i.json' },
+      { gloss: 'FINE', url: '/animations/anim_gloss_fine.json' },
+      { gloss: 'THANK YOU', url: '/animations/anim_gloss_thank_you.json' },
+    ]);
+  });
+
+  it('uses the letter for fingerspelling entries', () => {
+    const result = {
+      animation_clips: [
+        { gloss: 'A', letter: 'A', kind: 'fingerspelling', url: '/animations/fingerspell_a.json' },
+      ],
+    };
+
+    expect(playbackSegments(result)).toEqual([
+      { gloss: 'A', url: '/animations/fingerspell_a.json' },
+    ]);
+  });
+
+  it('labels a spelled letter, not the whole word, for each letter clip', () => {
+    const result = {
+      animation_clips: [
+        { gloss: 'WALLET', letter: 'W', kind: 'fingerspelling', url: '/animations/fingerspell_w.json' },
+        { gloss: 'WALLET', letter: 'A', kind: 'fingerspelling', url: '/animations/fingerspell_a.json' },
+      ],
+    };
+
+    expect(playbackSegments(result)).toEqual([
+      { gloss: 'W', url: '/animations/fingerspell_w.json' },
+      { gloss: 'A', url: '/animations/fingerspell_a.json' },
+    ]);
+  });
+
+  it('falls back to one reviewed sentence clip', () => {
+    const result = { animation_url: '/animations/anim_help_me.json' };
+
+    expect(playbackSegments(result)).toEqual([
+      { gloss: null, url: '/animations/anim_help_me.json' },
+    ]);
+  });
+
+  it('returns nothing when the backend baked nothing', () => {
+    expect(playbackSegments({ gloss_sequence: ['WHO'] })).toEqual([]);
+    expect(playbackSegments(null)).toEqual([]);
+  });
+
+  it('drops malformed entries instead of sending an empty url', () => {
+    const result = { animation_clips: [{ gloss: 'I' }, null, { gloss: 'GO', url: '/x.json' }] };
+
+    expect(playbackSegments(result)).toEqual([{ gloss: 'GO', url: '/x.json' }]);
+  });
+});
+
+describe('playbackPayload', () => {
+  it('serialises segments and loop for the C# player', () => {
+    const payload = playbackPayload(
+      { animation_clips: [{ gloss: 'I', url: '/a.json' }] },
+      { loop: false }
+    );
+
+    expect(JSON.parse(payload)).toEqual({
+      segments: [{ gloss: 'I', url: '/a.json' }],
+      loop: false,
+    });
+  });
+
+  it('returns null when there is nothing to play', () => {
+    expect(playbackPayload({ animation_clips: [] })).toBeNull();
+  });
+});
