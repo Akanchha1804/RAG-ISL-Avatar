@@ -147,6 +147,39 @@ Unity licence. Rebuilding replaces the same folder; commit the new build when
 the player or avatar code changes. The Burst debug folder
 (`*_BurstDebugInformation_DoNotShip/`) is ignored and must not be shipped.
 
+## Adding a gloss animation
+
+The source-signer panel can show a CISLR clip for any sign in the 4,765-word
+inventory, but the 3D avatar only plays a baked `anim_gloss_<word>.json`. The
+two are different assets: a source video is reference footage, not an avatar
+animation. When they diverge the result panel reports the missing sign instead
+of faking it.
+
+To make a new gloss signable, run the same two offline passes the 186 existing
+glosses use (both are resume-safe):
+
+```powershell
+# 1. Append the word to gloss_targets.txt, then extract landmarks from its
+#    CISLR video. Existing clips are skipped.
+cd ISL_MediaPipe
+.\.venv312\Scripts\python.exe batch_gloss_landmarks.py --targets ..\gloss_targets.txt
+
+# 2. Bake the new landmark clip into avatar bone rotations. ISL_BAKE_CLIPS
+#    names the output of step 1 (gloss_<word>); other bakes are untouched.
+cd ..
+$env:ISL_BAKE_CLIPS = "gloss_late,gloss_again"
+& "C:\Program Files\Unity\Hub\Editor\6000.5.8f1\Editor\Unity.exe" `
+  -batchmode -quit -projectPath "ISL-3D Avatar" `
+  -executeMethod SignBake.BakeSelected -logFile "$env:TEMP\unity_bake.log"
+```
+
+Commit the new `ISL_MediaPipe/output_landmarks/gloss_*.json`,
+`ISL_MediaPipe/gloss_landmarks.json`, `gloss_targets.txt`, and
+`backend/animations/anim_gloss_*.json`, then rebuild the backend image so the
+served `/animations` mount contains them.
+`backend/tests/test_gloss_coverage.py` fails if a target in
+`gloss_targets.txt` has no bake, so this cannot drift silently.
+
 ## Acceptance checks
 
 Measured 2026-12-04 against the rebuilt artifact (Chrome, via the Vite dev server):
@@ -223,4 +256,4 @@ cd backend
 .venv\Scripts\python.exe eval\run_retrieval_eval.py
 ```
 
-Backend suite at the time of writing: **241 passed, 0 failed** (2026-12-04; includes the evaluation-persistence, session and rating tests). Frontend: **40 passed**.
+Backend suite at the time of writing: **244 passed, 0 failed** (2026-12-04; includes the evaluation-persistence, session, rating, gloss-coverage and landmark-hygiene tests). Frontend: **40 passed**.

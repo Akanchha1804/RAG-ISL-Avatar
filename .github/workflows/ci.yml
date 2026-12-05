@@ -208,7 +208,7 @@ jobs:
         run: |
           set -euo pipefail
           docker run -d --name isl-frontend -p 8080:80 \
-            --add-host backend:127.0.0.1 isl-frontend:ci
+            --add-host backend:host-gateway isl-frontend:ci
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:8080/ -o /tmp/index.html; then
               break

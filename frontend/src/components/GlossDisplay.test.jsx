@@ -104,7 +104,7 @@ describe('avatar coverage warnings', () => {
       animation: {unresolved_tokens: ['LOST'], resolved_tokens: ['I', 'MY', 'WALLET']},
     })} />);
     expect(screen.getByText(/Signing 2 of 4 glosses/)).toBeTruthy();
-    expect(screen.getByRole('alert').textContent).toContain('Missing signs: LOST, WALLET.');
+    expect(screen.getByRole('alert').textContent).toContain('No 3D animation is baked for: LOST, WALLET.');
     expect(screen.getByRole('alert').textContent).toContain('meaning may be incomplete');
   });
 
@@ -122,7 +122,7 @@ describe('avatar coverage warnings', () => {
 
   it('names every omitted sign when no avatar animation is available', () => {
     render(<GlossDisplay result={result()} />);
-    expect(screen.getByRole('alert').textContent).toContain('Missing signs: HELLO, MORNING.');
+    expect(screen.getByRole('alert').textContent).toContain('No 3D animation is baked for: HELLO, MORNING.');
   });
 
   it('counts repeated multi-word glosses separately and ignores clips without a URL', () => {
@@ -131,7 +131,7 @@ describe('avatar coverage warnings', () => {
       animation_clips: [{gloss: 'thank you', url: '/thanks.json'}, {gloss: 'MORNING', url: ''}],
     })} />);
     expect(screen.getByText(/Signing 1 of 3 glosses/)).toBeTruthy();
-    expect(screen.getByRole('alert').textContent).toContain('Missing signs: THANK YOU, MORNING.');
+    expect(screen.getByRole('alert').textContent).toContain('No 3D animation is baked for: THANK YOU, MORNING.');
   });
 });
 

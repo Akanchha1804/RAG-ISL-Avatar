@@ -71,7 +71,7 @@ Legend — **Type**: bug / missing / partial / architectural difference / unveri
 | D3 | Reproducible train/val/test splits | missing | P0 | **Fixed:** `build_splits.py` + `splits.json`, seed 42, corpus SHA-256 |
 | D4 | FAISS index built from train split only | bug | P0 | **Fixed:** 71 train vectors, manifest digest recorded |
 | D5 | RAG ON vs OFF controlled comparison | bug | P0 | **Fixed:** same checkpoint, `allow_exact_match=false`, k ∈ {2,3,5}; result is negative (ON ≤ OFF) |
-| D6 | Avatar motion works | verified | P0 | **Fixed:** stale MY/NAME bakes re-generated; 241 backend tests pass |
+| D6 | Avatar motion works | verified | P0 | **Fixed:** stale MY/NAME bakes re-generated; 244 backend tests pass |
 | D7 | Unity WebGL is the renderer | architectural difference | P0/P1 | Resolved 2026-12-04: WebGL player + build pipeline added; Three.js is the labelled fallback |
 | D8 | Distil-Whisper speech input | architectural difference | P1 | Unchanged: faster-whisper large-v3-turbo; noisy/Hindi mic cases untested |
 | D9 | Hindi -> English normalisation | partial | P1 | Unchanged: Devanagari-gated OPUS-MT; romanised/mixed Hindi not handled |
@@ -232,9 +232,9 @@ and latency for every sentence; a unit test asserts both conditions use the same
 On disk:
 
 ```
-backend/animations total: 287   (184 anim_gloss_*.json + 103 sentence-level)
+backend/animations total: 289   (186 anim_gloss_*.json + 103 sentence-level)
 backend/landmarks: 104 json
-ISL_MediaPipe/output_landmarks: 288 json
+ISL_MediaPipe/output_landmarks: 290 json
 ISL_MediaPipe/output_landmarks_pose: 102 json
 CISLR videos: 7,050 mp4
 ISL-CSLTR sentence folders: 101
@@ -260,7 +260,7 @@ re-baselined before claiming motion is stable.
 | Fully animated | 68 |
 | Partially animated | 32 |
 | Not animated | 1 |
-| Per-gloss clips | 184 |
+| Per-gloss clips | 186 |
 | CISLR vocabulary glosses | 4,765 |
 | Vocabulary with motion | 3.86% |
 | Corpus token motion coverage | 87.8% |

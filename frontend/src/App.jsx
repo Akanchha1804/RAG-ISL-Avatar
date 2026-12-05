@@ -215,8 +215,9 @@ function App() {
             English or Hindi in. ISL glosses and 3D avatar playback out.
           </p>
           <p className="mt-1 text-xs text-slate-400">
-            Recorded sentence clips first. Novel sentences use experimental
-            gloss-by-gloss playback — not fluent ISL.
+            Recorded sentence clips first. Novel sentences follow ISL gloss
+            order and play gloss by gloss — a prototype, not full ISL grammar
+            (non-manual markers and spatial grammar are out of scope).
           </p>
           <p className="mt-1 text-xs uppercase tracking-widest text-slate-400">
             Retrieval-augmented glossing · Flan-T5 · VRM retargeting

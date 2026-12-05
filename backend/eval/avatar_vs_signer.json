@@ -1990,72 +1990,72 @@
   ],
   "control": {
     "method": "pair each gloss's avatar animation with a different gloss's signer landmarks (offset by half the list) and re-correlate",
-    "matched_mean_r": 0.928,
+    "matched_mean_r": 0.929,
     "matched_median_r": 0.992,
-    "matched_series": 4050,
-    "mismatched_mean_r": 0.026,
-    "mismatched_median_r": 0.021,
-    "mismatched_series": 3330,
+    "matched_series": 4095,
+    "mismatched_mean_r": 0.033,
+    "mismatched_median_r": 0.024,
+    "mismatched_series": 3360,
     "per_joint": {
       "index.dist": {
-        "matched_r": 0.975,
-        "mismatched_r": 0.025
+        "matched_r": 0.976,
+        "mismatched_r": 0.018
       },
       "index.mid": {
-        "matched_r": 0.981,
-        "mismatched_r": 0.079
+        "matched_r": 0.98,
+        "mismatched_r": 0.069
       },
       "index.prox": {
-        "matched_r": 0.778,
-        "mismatched_r": 0.006
+        "matched_r": 0.779,
+        "mismatched_r": 0.025
       },
       "little.dist": {
-        "matched_r": 0.924,
-        "mismatched_r": -0.005
+        "matched_r": 0.925,
+        "mismatched_r": 0.006
       },
       "little.mid": {
-        "matched_r": 0.965,
+        "matched_r": 0.966,
         "mismatched_r": 0.012
       },
       "little.prox": {
-        "matched_r": 0.79,
-        "mismatched_r": 0.036
+        "matched_r": 0.791,
+        "mismatched_r": 0.054
       },
       "middle.dist": {
-        "matched_r": 0.949,
-        "mismatched_r": -0.015
+        "matched_r": 0.95,
+        "mismatched_r": 0.015
       },
       "middle.mid": {
         "matched_r": 0.968,
-        "mismatched_r": 0.043
+        "mismatched_r": 0.032
       },
       "middle.prox": {
-        "matched_r": 0.921,
-        "mismatched_r": 0.066
+        "matched_r": 0.922,
+        "mismatched_r": 0.078
       },
       "ring.dist": {
-        "matched_r": 0.917,
-        "mismatched_r": 0.002
+        "matched_r": 0.918,
+        "mismatched_r": 0.018
       },
       "ring.mid": {
         "matched_r": 0.965,
-        "mismatched_r": 0.033
+        "mismatched_r": 0.025
       },
       "ring.prox": {
-        "matched_r": 0.922,
-        "mismatched_r": 0.048
+        "matched_r": 0.923,
+        "mismatched_r": 0.067
       },
       "thumb.abd": {
         "matched_r": 0.887,
-        "mismatched_r": 0.065
+        "mismatched_r": 0.075
       },
       "thumb.dist": {
         "matched_r": 0.991,
-        "mismatched_r": -0.051
+        "mismatched_r": -0.019
       },
       "thumb.mid": {
         "matched_r": 0.988,
-        "mismatched_r": 0.042
+        "mismatched_r": 0.028
       }
     }
   }

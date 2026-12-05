@@ -135,16 +135,20 @@ export default function GlossDisplay({ result }) {
           <span className="text-emerald-300">Playing baked avatar animation.</span>
         ) : signedCount > 0 ? (
           <span className="text-amber-300">
-            Signing {signedCount} of {glosses.length} glosses
-            {' '}(experimental gloss-by-gloss - not fluent ISL).
+            Signing {signedCount} of {glosses.length} glosses in ISL order
+            {' '}(gloss-by-gloss playback, not full ISL grammar).
           </span>
         ) : (
           <span>No baked sign for these glosses: text only.</span>
         )}
         {omittedGlosses.length > 0 && (
           <div role="alert" className="w-full rounded border border-amber-300/40 bg-amber-300/10 p-3 text-sm text-amber-200">
-            <p>Avatar playback incomplete. Missing signs: {[...new Set(omittedGlosses)].join(', ')}.</p>
-            <p>These signs will not be shown by the avatar, so the sentence’s meaning may be incomplete. Check the full text above.</p>
+            <p>Avatar playback incomplete. No 3D animation is baked for: {[...new Set(omittedGlosses)].join(', ')}.</p>
+            <p>
+              The source-signer videos on the right are reference clips from the
+              dataset, not avatar animations. The avatar skips these signs, so
+              the sentence’s meaning may be incomplete. Check the full text above.
+            </p>
           </div>
         )}
         {result.animation?.fingerspelling?.words?.length > 0 && (

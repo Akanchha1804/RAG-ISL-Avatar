@@ -40,6 +40,16 @@ def test_lone_do_kept_as_main_verb():
     assert canon == ["YOU", "DO", "WHAT"]
 
 
+def test_verbless_predicate_keeps_topic_predicate_adverb_order():
+    # "The bus is late again": topic BUS, predicate LATE, adverb AGAIN.
+    # There is no main verb to move, so the stable ISL order is unchanged.
+    assert canonicalize(["THE", "BUS", "IS", "LATE", "AGAIN"])[0] == [
+        "BUS",
+        "LATE",
+        "AGAIN",
+    ]
+
+
 def test_time_fronted():
     assert canonicalize(["YOU", "FREE", "TODAY"])[0] == ["TODAY", "YOU", "FREE"]
     # GO_MAP needs no vocabulary (fixture vocab has 6 glosses on purpose).

@@ -1326,5 +1326,21 @@
     "frame_count": 49,
     "hands_frames": 48,
     "detection_rate": 0.9796
+  },
+  "late": {
+    "status": "ready",
+    "file": "gloss_late.json",
+    "uid": "5DjHf74Wzyk",
+    "frame_count": 51,
+    "hands_frames": 49,
+    "detection_rate": 0.9608
+  },
+  "again": {
+    "status": "ready",
+    "file": "gloss_again.json",
+    "uid": "aO1B2sAfigI",
+    "frame_count": 60,
+    "hands_frames": 58,
+    "detection_rate": 0.9667
   }
 }
