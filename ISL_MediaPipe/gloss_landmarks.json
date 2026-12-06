@@ -401,147 +401,183 @@
   },
   "glass": {
     "status": "ready",
-    "file": "gloss_glass.json"
+    "file": "gloss_glass.json",
+    "uid": "KOn9NUTFkp8_1"
   },
   "good": {
     "status": "ready",
-    "file": "gloss_good.json"
+    "file": "gloss_good.json",
+    "uid": "aQEJlg8RhXQ"
   },
   "hair": {
     "status": "ready",
-    "file": "gloss_hair.json"
+    "file": "gloss_hair.json",
+    "uid": "V279MbdgsSY_1"
   },
   "happy": {
     "status": "ready",
-    "file": "gloss_happy.json"
+    "file": "gloss_happy.json",
+    "uid": "Jarh1WMa868_1"
   },
   "have": {
     "status": "ready",
-    "file": "gloss_have.json"
+    "file": "gloss_have.json",
+    "uid": "RorIn-P_3DI"
   },
   "he": {
     "status": "ready",
-    "file": "gloss_he.json"
+    "file": "gloss_he.json",
+    "uid": "Qu5KH6X5dd8_1"
   },
   "health": {
     "status": "ready",
-    "file": "gloss_health.json"
+    "file": "gloss_health.json",
+    "uid": "jthDJHPun0I_1"
   },
   "hear": {
     "status": "ready",
-    "file": "gloss_hear.json"
+    "file": "gloss_hear.json",
+    "uid": "x7CtEdG8eAY_1"
   },
   "heart": {
     "status": "ready",
-    "file": "gloss_heart.json"
+    "file": "gloss_heart.json",
+    "uid": "fT5IRf73MYo_1"
   },
   "help": {
     "status": "ready",
-    "file": "gloss_help.json"
+    "file": "gloss_help.json",
+    "uid": "d9fEfBJmy0Y_1"
   },
   "her": {
     "status": "ready",
-    "file": "gloss_her.json"
+    "file": "gloss_her.json",
+    "uid": "qBNL8tfKk_8_1"
   },
   "hide": {
     "status": "ready",
-    "file": "gloss_hide.json"
+    "file": "gloss_hide.json",
+    "uid": "CKRWnL9qBDo_1"
   },
   "him": {
     "status": "ready",
-    "file": "gloss_him.json"
+    "file": "gloss_him.json",
+    "uid": "8zNQTYikGX0_1"
   },
   "home": {
     "status": "ready",
-    "file": "gloss_home.json"
+    "file": "gloss_home.json",
+    "uid": "3SRihi99gjc_1"
   },
   "hospital": {
     "status": "ready",
-    "file": "gloss_hospital.json"
+    "file": "gloss_hospital.json",
+    "uid": "Za7gQoC8eaA_1"
   },
   "hot": {
     "status": "ready",
-    "file": "gloss_hot.json"
+    "file": "gloss_hot.json",
+    "uid": "OcSgDKInrg8"
   },
   "house": {
     "status": "ready",
-    "file": "gloss_house.json"
+    "file": "gloss_house.json",
+    "uid": "9in2Hz7k60U_1"
   },
   "how": {
     "status": "ready",
-    "file": "gloss_how.json"
+    "file": "gloss_how.json",
+    "uid": "gSoXECyR_-s_1"
   },
   "hungry": {
     "status": "ready",
-    "file": "gloss_hungry.json"
+    "file": "gloss_hungry.json",
+    "uid": "wYeLqdSCZR8"
   },
   "hurt": {
     "status": "ready",
-    "file": "gloss_hurt.json"
+    "file": "gloss_hurt.json",
+    "uid": "18bO_HQbsF4_1"
   },
   "in": {
     "status": "ready",
-    "file": "gloss_in.json"
+    "file": "gloss_in.json",
+    "uid": "BLazXqvPnKk"
   },
   "india": {
     "status": "ready",
-    "file": "gloss_india.json"
+    "file": "gloss_india.json",
+    "uid": "FdxGN0ru6F8"
   },
   "it": {
     "status": "ready",
-    "file": "gloss_it.json"
+    "file": "gloss_it.json",
+    "uid": "TR_tbUxLUco"
   },
   "kind": {
     "status": "ready",
-    "file": "gloss_kind.json"
+    "file": "gloss_kind.json",
+    "uid": "14AboByr9GE_1"
   },
   "know": {
     "status": "ready",
-    "file": "gloss_know.json"
+    "file": "gloss_know.json",
+    "uid": "6UkQusxL7SI_1"
   },
   "leave": {
     "status": "ready",
-    "file": "gloss_leave.json"
+    "file": "gloss_leave.json",
+    "uid": "IWWZql-w610"
   },
   "light": {
     "status": "ready",
-    "file": "gloss_light.json"
+    "file": "gloss_light.json",
+    "uid": "i_zyHcuPs6s"
   },
   "like": {
     "status": "ready",
-    "file": "gloss_like.json"
+    "file": "gloss_like.json",
+    "uid": "T9eBnmIRtqg"
   },
   "love": {
     "status": "ready",
-    "file": "gloss_love.json"
+    "file": "gloss_love.json",
+    "uid": "zyvgHgT6d7c"
   },
   "make": {
     "status": "ready",
-    "file": "gloss_make.json"
+    "file": "gloss_make.json",
+    "uid": "pi57mKwYBNQ"
   },
   "man": {
     "status": "ready",
-    "file": "gloss_man.json"
+    "file": "gloss_man.json",
+    "uid": "h1oFiJchfh0"
   },
   "market": {
     "status": "ready",
-    "file": "gloss_market.json"
+    "file": "gloss_market.json",
+    "uid": "zSXKZb2Frqc_1"
   },
   "me": {
     "status": "ready",
-    "file": "gloss_me.json"
+    "file": "gloss_me.json",
+    "uid": "f7XWdoOSSNw_1"
   },
   "mean": {
     "status": "ready",
-    "file": "gloss_mean.json"
+    "file": "gloss_mean.json",
+    "uid": "2lPUKkvlZvE"
   },
   "medicine": {
     "status": "ready",
-    "file": "gloss_medicine.json"
+    "file": "gloss_medicine.json",
+    "uid": "9odwds_amPo_1"
   },
   "meet": {
     "status": "ready",
-    "file": "gloss_meet.json"
+    "file": "gloss_meet.json",
+    "uid": "922S3GXI7eI"
   },
   "money": {
     "status": "ready",

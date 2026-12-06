@@ -5,6 +5,9 @@ sentences have no sentence-level bake, so they must fall back to the baked
 per-gloss clips in signing order instead of returning no animation at all.
 """
 
+import json
+import math
+
 import main
 
 
@@ -12,9 +15,21 @@ def _touch(directory, name):
     (directory / name).write_text("{}", encoding="utf-8")
 
 
+def _write_clip(directory, name, degrees=120.0):
+    """Write a minimal baked clip whose right upper arm moves by `degrees`."""
+    half = math.radians(degrees) / 2.0
+    rest = {"name": "RightUpperArm",
+            "rotation": {"x": 0.0, "y": 0.0, "z": 0.0, "w": 1.0}}
+    moved = {"name": "RightUpperArm",
+             "rotation": {"x": round(math.sin(half), 6), "y": 0.0,
+                          "z": 0.0, "w": round(math.cos(half), 6)}}
+    payload = {"frames": [{"bones": [rest]}, {"bones": [moved]}]}
+    (directory / name).write_text(json.dumps(payload), encoding="utf-8")
+
+
 def test_sentence_match_plays_the_whole_sentence_clip(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "ANIMATIONS_DIR", tmp_path)
-    _touch(tmp_path, "anim_hi_how_are_you.json")
+    _write_clip(tmp_path, "anim_hi_how_are_you.json")
 
     result = {"gloss_sequence": ["NAMASTE", "YOU", "HOW"]}
     main.attach_baked_animation(
@@ -77,6 +92,48 @@ def test_sentence_match_without_a_bake_falls_back_to_gloss_clips(
     assert result["animation_clips"] == [
         {"gloss": "HELP", "url": "/animations/anim_gloss_help.json"}
     ]
+
+
+def test_motionless_sentence_clip_falls_back_to_gloss_clips(tmp_path, monkeypatch):
+    """A rest take is present but signs nothing; compose the real gloss clips."""
+    monkeypatch.setattr(main, "ANIMATIONS_DIR", tmp_path)
+    _write_clip(tmp_path, "anim_are_you_free_today.json", degrees=10)
+    _write_clip(tmp_path, "anim_gloss_today.json")
+    _write_clip(tmp_path, "anim_gloss_you.json")
+    _write_clip(tmp_path, "anim_gloss_free.json")
+
+    result = {"gloss_sequence": ["TODAY", "YOU", "FREE"]}
+    generated = {
+        "method": "direct_lookup",
+        "matched_sentence": "are you free today",
+        "landmark_file": "are_you_free_today_landmarks.json",
+    }
+    main.attach_baked_animation(result, generated)
+
+    assert main.sentence_hit_from_generated(
+        generated, ["TODAY", "YOU", "FREE"]
+    ) is None
+    assert result.get("animation_url") is None
+    assert [clip["gloss"] for clip in result["animation_clips"]] == [
+        "TODAY", "YOU", "FREE",
+    ]
+
+
+def test_motionless_sentence_clip_is_kept_without_a_gloss_fallback(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(main, "ANIMATIONS_DIR", tmp_path)
+    _write_clip(tmp_path, "anim_lonely_sign.json", degrees=5)
+
+    result = {"gloss_sequence": ["LONELY"]}
+    generated = {
+        "method": "direct_lookup",
+        "matched_sentence": "lonely sign",
+        "landmark_file": "lonely_sign_landmarks.json",
+    }
+    main.attach_baked_animation(result, generated)
+
+    assert result["animation_url"] == "/animations/anim_lonely_sign.json"
 
 
 def test_no_bake_leaves_the_result_without_animation(tmp_path, monkeypatch):

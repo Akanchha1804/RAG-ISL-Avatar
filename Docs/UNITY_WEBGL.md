@@ -61,6 +61,51 @@ The 2026-12-01 artifact had a real runtime defect:
   `Signing: TOMORROW`, then `YOU`, then `FREE`, with visibly different arm poses in
   successive frames (no T-pose) and no console errors.
 
+### Pose rebake and play-once playback (2026-12-05)
+
+The per-gloss clips used to carry hand landmarks only, so the retargeter had to invent
+the arm and trusted the detector's handedness label. That produced two reported
+symptoms: a sequence that never finished (the payload defaulted to `loop: true`, so the
+last `Signing: <gloss>` stayed on screen while the sentence restarted) and a sign
+played on the wrong arm when the label flipped mid-clip.
+
+- `ISL_MediaPipe/scripts/add_gloss_pose.py --all --skip-existing` now merges body pose
+  into all 186 ready gloss clips (`output_landmarks_pose/gloss_*.json`), keeping the
+  cleaned handshape and frame timing.
+- `SignBake` prefers the pose clip by filename, so every `anim_gloss_*.json` carries
+  `hasPose: true` and the same frame count as its source.
+- `SignRetarget` resolves the signing side from the pose wrists instead of the label,
+  and places the idle arm from the signer's own shoulder/elbow/wrist. If the world pose
+  is below its visibility gate, it falls back to the image-plane IK (the same fallback
+  the signing hand uses) instead of leaving the idle arm in the T-pose.
+- The host sends `loop: false`; the player stops after one pass and emits `done`, so
+  `Signing:` clears. `UnityAvatar` exposes a **Replay** button, and re-translating the
+  same sentence replays it because `result` is a dependency of the send effect.
+
+`backend/tests/test_gloss_source_match.py` guards the recording uid, and
+`backend/tests/test_body_placement.py` guards chest-level placement and the resting arm.
+
+### Rest-take sentence clips fall back to gloss composition (2026-12-06)
+
+Some corpus sentences map to a take where the signer stands with their hands clasped at
+the waist and never signs (for example `are you free today (2).mp4`). The bake is valid
+JSON with the right frame count, so the player fetched it and played it, but almost every
+bone rotation was constant: the avatar appeared to do nothing on a sentence that had a
+clip for every word.
+
+- `backend/sentence_clip_quality.py` measures the peak arm/hand rotation excursion away
+  from a sentence clip's first frame. A clip that never exceeds **40 degrees** carries no
+  identifiable sign.
+- `sentence_hit_from_generated` rejects such a clip and lets the normal per-gloss path
+  compose the real signs (`TODAY`, `YOU`, `FREE` for `are you free today`). The result
+  panel then reports `Retrieval: composed`, which is the truth: the sentence matched, but
+  the recording did not contain the sentence.
+- A motionless clip is still used when no per-gloss clips exist, and a missing bake keeps
+  the sentence-level retrieval result.
+- `backend/tests/test_sentence_clip_quality.py` pins the real rest take as rejected and a
+  real signing clip (`anim_help_me.json`) as accepted;
+  `backend/tests/test_baked_animation.py` covers the fallback.
+
 
 ## Design
 
@@ -109,7 +154,7 @@ of truth (`/avatar/model.vrm`).
 Host â†’ player (iframe `postMessage`):
 
 ```js
-{ source: 'isl-host', type: 'play', payload: '{"segments":[...],"loop":true}' }
+{ source: 'isl-host', type: 'play', payload: '{"segments":[...],"loop":false}' }
 { source: 'isl-host', type: 'stop' }
 ```
 
@@ -155,8 +200,8 @@ two are different assets: a source video is reference footage, not an avatar
 animation. When they diverge the result panel reports the missing sign instead
 of faking it.
 
-To make a new gloss signable, run the same two offline passes the 186 existing
-glosses use (both are resume-safe):
+To make a new gloss signable, run the same three offline passes the 186
+existing glosses use (all are resume-safe):
 
 ```powershell
 # 1. Append the word to gloss_targets.txt, then extract landmarks from its
@@ -164,8 +209,14 @@ glosses use (both are resume-safe):
 cd ISL_MediaPipe
 .\.venv312\Scripts\python.exe batch_gloss_landmarks.py --targets ..\gloss_targets.txt
 
-# 2. Bake the new landmark clip into avatar bone rotations. ISL_BAKE_CLIPS
-#    names the output of step 1 (gloss_<word>); other bakes are untouched.
+# 2. Add body pose to the cleaned hand clip. This is what lets the retargeter
+#    put the signing hand on the correct arm and place the resting arm from
+#    the signer's own shoulder/elbow/wrist instead of leaving it frozen.
+.\.venv312\Scripts\python.exe scripts\add_gloss_pose.py --gloss <word>
+#    (--all --skip-existing re-runs every ready gloss that lacks pose)
+
+# 3. Bake the new landmark clip into avatar bone rotations. ISL_BAKE_CLIPS
+#    names the pose clip (gloss_<word>); other bakes are untouched.
 cd ..
 $env:ISL_BAKE_CLIPS = "gloss_late,gloss_again"
 & "C:\Program Files\Unity\Hub\Editor\6000.5.8f1\Editor\Unity.exe" `
@@ -174,11 +225,17 @@ $env:ISL_BAKE_CLIPS = "gloss_late,gloss_again"
 ```
 
 Commit the new `ISL_MediaPipe/output_landmarks/gloss_*.json`,
+`ISL_MediaPipe/output_landmarks_pose/gloss_*.json`,
 `ISL_MediaPipe/gloss_landmarks.json`, `gloss_targets.txt`, and
 `backend/animations/anim_gloss_*.json`, then rebuild the backend image so the
-served `/animations` mount contains them.
+served `/animations` mount contains them. Restarting with
+`ISL_SEED_CLIPS=1` re-seeds the Postgres inventory so its `uid` matches the
+baked recording (the seed prefers the ready landmark uid).
 `backend/tests/test_gloss_coverage.py` fails if a target in
-`gloss_targets.txt` has no bake, so this cannot drift silently.
+`gloss_targets.txt` has no bake, `backend/tests/test_gloss_source_match.py`
+fails if the reference uid and the baked clip disagree, and
+`backend/tests/test_body_placement.py` checks chest-level placement and the
+resting arm.
 
 ## Acceptance checks
 
@@ -256,4 +313,4 @@ cd backend
 .venv\Scripts\python.exe eval\run_retrieval_eval.py
 ```
 
-Backend suite at the time of writing: **244 passed, 0 failed** (2026-12-04; includes the evaluation-persistence, session, rating, gloss-coverage and landmark-hygiene tests). Frontend: **40 passed**.
+Backend suite at the time of writing: **252 passed, 0 failed** (2026-12-06; includes the evaluation-persistence, session, rating, gloss-coverage, landmark-hygiene, sentence-clip-quality and body-placement tests). Frontend: **41 passed** (8 files).

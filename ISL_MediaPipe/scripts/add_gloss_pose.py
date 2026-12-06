@@ -33,32 +33,66 @@ def merge_pose(hands, extracted):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--gloss", action="append", required=True)
+    parser.add_argument("--gloss", action="append", default=[])
+    parser.add_argument("--all", action="store_true",
+                        help="add pose to every ready gloss clip")
+    parser.add_argument("--skip-existing", action="store_true",
+                        help="skip clips already present in output_landmarks_pose")
     args = parser.parse_args()
+    words = list(args.gloss)
+    if args.all:
+        mapping = json.loads((ROOT / "ISL_MediaPipe/gloss_landmarks.json").read_text())
+        words += sorted(
+            word for word, entry in mapping.items()
+            if isinstance(entry, dict) and entry.get("status") == "ready"
+        )
+    # Preserve order but drop duplicates.
+    words = list(dict.fromkeys(word.lower() for word in words))
+    if not words:
+        raise SystemExit("nothing to do: pass --gloss or --all")
+
     # Lazy import keeps frame-alignment logic testable without MediaPipe.
     from extract_pose_hands import make_landmarkers, process_video
     mapping = json.loads((ROOT / "ISL_MediaPipe/gloss_landmarks.json").read_text())
+    target_dir = ROOT / "ISL_MediaPipe/output_landmarks_pose"
     hand_model, pose_model = make_landmarkers()
+    failures = []
     try:
         with tempfile.TemporaryDirectory(prefix="isl-gloss-pose-") as temp:
-            for index, word in enumerate(args.gloss):
-                entry = mapping[word.lower()]
-                if entry.get("status") != "ready":
-                    raise ValueError(f"No ready hand clip for {word}")
-                source = ROOT / "ISL_MediaPipe/output_landmarks" / entry["file"]
-                hands = json.loads(source.read_text())
-                video = ROOT / "Dataset/data/cislr/CISLR_v1.5-a_videos" / hands["video_name"]
-                raw = process_video(video, hand_model, pose_model, Path(temp),
-                                    output_name=f"raw_{index}.json", timestamp_offset=index * 10_000_000)
-                merged = merge_pose(hands, json.loads(raw.read_text()))
-                target = ROOT / "ISL_MediaPipe/output_landmarks_pose" / source.name
-                target.parent.mkdir(exist_ok=True)
-                target.write_text(json.dumps(merged), encoding="utf-8")
-                print(f"{word}: body anchors on {merged['pose_frames']}/{len(merged['frames'])} kept frames -> {target}")
+            for index, word in enumerate(words):
+                try:
+                    entry = mapping[word]
+                    if entry.get("status") != "ready":
+                        raise ValueError(f"No ready hand clip for {word}")
+                    source = ROOT / "ISL_MediaPipe/output_landmarks" / entry["file"]
+                    target = target_dir / source.name
+                    if args.skip_existing and target.exists():
+                        print(f"{word}: already has pose, skipped")
+                        continue
+                    hands = json.loads(source.read_text())
+                    video = ROOT / "Dataset/data/cislr/CISLR_v1.5-a_videos" / hands["video_name"]
+                    if not video.exists():
+                        raise FileNotFoundError(f"source video missing: {video}")
+                    raw = process_video(video, hand_model, pose_model, Path(temp),
+                                        output_name=f"raw_{index}.json", timestamp_offset=index * 10_000_000)
+                    merged = merge_pose(hands, json.loads(raw.read_text()))
+                    target.parent.mkdir(exist_ok=True)
+                    target.write_text(json.dumps(merged), encoding="utf-8")
+                    print(f"{word}: body anchors on {merged['pose_frames']}/{len(merged['frames'])} kept frames -> {target}")
+                except Exception as exc:  # one bad clip must not stop the batch
+                    failures.append((word, str(exc)))
+                    print(f"{word}: FAILED - {exc}")
     finally:
         hand_model.close()
         pose_model.close()
 
+    if failures:
+        print(f"\n{len(failures)} gloss(es) could not get pose:")
+        for word, reason in failures:
+            print(f"  {word}: {reason}")
+        return 1
+    return 0
+
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

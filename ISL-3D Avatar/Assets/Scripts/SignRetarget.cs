@@ -745,7 +745,27 @@ public class SignRig
         if (rig == null || pose?.landmarks == null || pose.landmarks.Length < 17) return;
         var wrist = pose.landmarks[rig.Left ? 15 : 16];
         if (wrist == null) return;
-        TryArmFromPose(rig, pose, clip, new Vector2(wrist.x * clip.width, wrist.y * clip.height));
+        var px = new Vector2(wrist.x * clip.width, wrist.y * clip.height);
+
+        // The world pose carries a per-joint visibility, and the idle arm's
+        // elbow/wrist are often below it even when the image point is fine (the
+        // resting hand is partly occluded by the body or cropped at the frame
+        // edge). If TryArmFromPose refuses, the arm used to be left in the
+        // rig's T-pose: a horizontal arm hanging in the air for the whole clip.
+        // Fall back to the same image-plane IK the signing hand uses, so the
+        // idle arm follows the signer's wrist instead of freezing.
+        if (TryArmFromPose(rig, pose, clip, px)) return;
+
+        var goal = Space.WristTarget(px);
+        goal = KeepOutOfTorso(goal);
+        var shoulder = rig.UpperArm ? rig.UpperArm.position : Vector3.zero;
+        var toGoal = goal - shoulder;
+        var limit = rig.Reach * MaxReachFraction;
+        if (toGoal.magnitude > limit && toGoal.sqrMagnitude > 1e-8f) goal = shoulder + toGoal.normalized * limit;
+
+        var outward = rig.Left ? -Space.right : Space.right;
+        var pole = (Vector3.down * 0.6f + outward * 0.8f).normalized;
+        ArmIK.Solve(rig.UpperArm, rig.LowerArm, rig.Hand, goal, pole);
     }
 
     // The 21 hand joints the retarget uses for orientation: the metric 3D set

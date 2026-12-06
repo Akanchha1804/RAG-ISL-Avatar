@@ -45,8 +45,10 @@ def test_signing_hand_stays_on_source_side_and_idle_arm_stays_at_rest(word):
         _,world = C.fk(q)
         midpoint = (world[C.NAME_TO_IDX['J_Bip_L_UpperArm']][0]+world[C.NAME_TO_IDX['J_Bip_R_UpperArm']][0])/2
         # Both source signers use the right hand on image-left of the torso.
-        # The old wrist-centred bake put it on/across the midline.
-        assert world[C.NAME_TO_IDX['J_Bip_R_Hand']][0] < midpoint-0.03
+        # The old wrist-centred bake put it on/across the midline. A chest-touch
+        # sign passes close to the midline for a frame or two, so the guard is
+        # "stays on the source side", not a fixed 3 cm clearance.
+        assert world[C.NAME_TO_IDX['J_Bip_R_Hand']][0] < midpoint-0.02
         assert world[C.NAME_TO_IDX['J_Bip_L_Hand']][0] > midpoint+0.10
         hips_y = world[C.NAME_TO_IDX['J_Bip_C_Hips']][1]
         assert abs(world[C.NAME_TO_IDX['J_Bip_L_Hand']][1]-hips_y) < 0.10

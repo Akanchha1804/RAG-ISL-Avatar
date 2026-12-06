@@ -1990,72 +1990,72 @@
   ],
   "control": {
     "method": "pair each gloss's avatar animation with a different gloss's signer landmarks (offset by half the list) and re-correlate",
-    "matched_mean_r": 0.929,
-    "matched_median_r": 0.992,
-    "matched_series": 4095,
-    "mismatched_mean_r": 0.033,
-    "mismatched_median_r": 0.024,
-    "mismatched_series": 3360,
+    "matched_mean_r": 0.903,
+    "matched_median_r": 0.983,
+    "matched_series": 4065,
+    "mismatched_mean_r": 0.031,
+    "mismatched_median_r": 0.019,
+    "mismatched_series": 3345,
     "per_joint": {
       "index.dist": {
-        "matched_r": 0.976,
-        "mismatched_r": 0.018
+        "matched_r": 0.933,
+        "mismatched_r": 0.013
       },
       "index.mid": {
-        "matched_r": 0.98,
-        "mismatched_r": 0.069
+        "matched_r": 0.938,
+        "mismatched_r": 0.061
       },
       "index.prox": {
-        "matched_r": 0.779,
-        "mismatched_r": 0.025
+        "matched_r": 0.783,
+        "mismatched_r": 0.017
       },
       "little.dist": {
-        "matched_r": 0.925,
-        "mismatched_r": 0.006
+        "matched_r": 0.88,
+        "mismatched_r": -0.0
       },
       "little.mid": {
-        "matched_r": 0.966,
+        "matched_r": 0.929,
         "mismatched_r": 0.012
       },
       "little.prox": {
-        "matched_r": 0.791,
-        "mismatched_r": 0.054
+        "matched_r": 0.807,
+        "mismatched_r": 0.052
       },
       "middle.dist": {
-        "matched_r": 0.95,
+        "matched_r": 0.901,
         "mismatched_r": 0.015
       },
       "middle.mid": {
-        "matched_r": 0.968,
-        "mismatched_r": 0.032
+        "matched_r": 0.926,
+        "mismatched_r": 0.036
       },
       "middle.prox": {
-        "matched_r": 0.922,
-        "mismatched_r": 0.078
+        "matched_r": 0.916,
+        "mismatched_r": 0.077
       },
       "ring.dist": {
-        "matched_r": 0.918,
-        "mismatched_r": 0.018
+        "matched_r": 0.868,
+        "mismatched_r": 0.009
       },
       "ring.mid": {
-        "matched_r": 0.965,
-        "mismatched_r": 0.025
+        "matched_r": 0.924,
+        "mismatched_r": 0.035
       },
       "ring.prox": {
-        "matched_r": 0.923,
-        "mismatched_r": 0.067
+        "matched_r": 0.92,
+        "mismatched_r": 0.059
       },
       "thumb.abd": {
-        "matched_r": 0.887,
-        "mismatched_r": 0.075
+        "matched_r": 0.899,
+        "mismatched_r": 0.061
       },
       "thumb.dist": {
-        "matched_r": 0.991,
-        "mismatched_r": -0.019
+        "matched_r": 0.959,
+        "mismatched_r": -0.02
       },
       "thumb.mid": {
-        "matched_r": 0.988,
-        "mismatched_r": 0.028
+        "matched_r": 0.954,
+        "mismatched_r": 0.037
       }
     }
   }

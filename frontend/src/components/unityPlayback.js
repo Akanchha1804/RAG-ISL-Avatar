@@ -34,7 +34,12 @@ export function playbackSegments(result) {
 }
 
 // JSON string for SignWebPlayer.PlayJson, or null when there is nothing baked.
-export function playbackPayload(result, { loop = true } = {}) {
+//
+// Play once by default. A looping sentence never reports `done`, so the
+// "Signing: <gloss>" label stays on the last sign and the avatar restarts the
+// same sequence forever - which reads as being stuck on a word. Pass
+// `{ loop: true }` only for an explicit repeat mode.
+export function playbackPayload(result, { loop = false } = {}) {
   const segments = playbackSegments(result);
   if (!segments.length) return null;
   return JSON.stringify({ segments, loop });

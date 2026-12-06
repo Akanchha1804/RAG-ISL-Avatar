@@ -91,7 +91,7 @@ The long version (and the data-repair story behind the landmarks) is in
 | Works | Not yet |
 |---|---|
 | English + Hindi text; English speech | Languages other than Hindi/English |
-| 101 curated sentences; **68/101 fully covered by recorded motion** | Only **184 of 4,765** glosses (3.9%) have motion |
+| 101 curated sentences; **68/101 fully covered by recorded motion** | Only **186 of 4,765** glosses (3.9%) have motion |
 | **Recorded sentence playback** (one source clip) | Composed playback is experimental — isolated clips, not fluent ISL |
 | Experimental per-gloss playback, with named misses | Fingerspelling unknown words — needs signer-verified handshapes |
 | NMM (brow raise/furrow) timed per gloss in composed playback | Full ISL grammar/word-order rules — needs signer validation |
@@ -109,7 +109,11 @@ The coverage table below has the exact numbers and how to reproduce them.
   timed brow raise/furrow.
 - **One-handed source clips.** Many recorded signs use one hand; the signer's
   other hand rests at the hip. The avatar copies the source. Making the resting
-  hand sign would invent language.
+  hand sign would invent language. Every per-gloss clip now carries body pose
+  (`output_landmarks_pose/gloss_*.json`), so the idle arm is placed from the
+  signer's own shoulder/elbow/wrist instead of freezing in the previous clip's
+  position, and which arm is signing is decided by the pose wrists rather than
+  the detector's handedness label.
 - **Recorded clips keep a neutral face.** The corpus has hand landmarks only,
   so the avatar does not add a synthetic brow marker to a recorded sentence.
   Composed playback applies the timed NMM channel.
@@ -411,7 +415,7 @@ checked in, so a fresh clone runs without reference footage and with
 
 The MediaPipe pass trusted the tracker's per-frame handedness label and kept
 every detection it emitted, which produced two artefacts that reached the
-avatar: a label that flipped mid-clip (79 of the 184 per-gloss clips, 283
+avatar: a label that flipped mid-clip (79 of the per-gloss clips, 283
 flips) and one physical hand reported twice (113 clips, 520 frames). The web
 and Unity retargeters bucket hands by that label, so a flip moved the sign to
 the other arm - across the body, into the space the resting hand occupied - and
@@ -427,6 +431,19 @@ through. It is idempotent and prints before/after counts:
 `backend/tests/test_landmark_hygiene.py` re-audits all 288 clips in CI, so a
 regenerated dataset cannot quietly reintroduce the artefacts or the dead
 stretches.
+
+The hand-only pass still leaves the arm to be invented and the signing side to
+the detector's label. `ISL_MediaPipe/scripts/add_gloss_pose.py --all` runs
+PoseLandmarker on the same source video and merges the body pose into each
+cleaned per-gloss clip (`output_landmarks_pose/gloss_*.json`), keeping the
+measured handshape and frame timing. `SignRetarget` then uses the pose wrists to
+decide which arm owns each hand, places the non-signing arm from the signer's
+own arm, and falls back to the old IK only where pose is missing. The
+`gloss_landmarks.json` mapping records the `uid` of the recording each bake was
+made from, so the reference panel and the avatar cannot drift onto two
+different takes of the same gloss (`backend/tests/test_gloss_source_match.py`).
+`backend/tests/test_body_placement.py` checks the chest-level placement and the
+resting arm on the pose-based bakes.
 
 The retargeter that used to consume these clips (the three.js/VRM web
 renderer) was removed in the animation reset: the motion never converged, so
@@ -446,8 +463,8 @@ reads the same JSON as the labelled fallback. Nothing Unity-related runs on the
 server; the WebGL player is a static client-side asset.
 
 ```
-ISL_MediaPipe/output_landmarks/gloss_*.json   (signer landmarks)
-        -> Unity: SignRetarget + SignBake     (Tools > ISL > Bake Sign Animations)
+ISL_MediaPipe/output_landmarks_pose/gloss_*.json   (body pose + signer hands)
+        -> Unity: SignRetarget + SignBake           (Tools > ISL > Bake Sign Animations)
         -> backend/animations/anim_gloss_*.json
         -> browser: UnityAvatar.jsx (Unity WebGL, primary)
                     AvatarView.jsx  (three.js, fallback)
@@ -476,18 +493,30 @@ drift apart:
   the UI says how many of the glosses are signed, so the avatar never fakes a
   sign it was not given.
 
-The player runs the list back to back, blends 0.12 s at each join and loops.
+A matched sentence only uses `animation_url` when the recording actually moves:
+`backend/sentence_clip_quality.py` rejects a baked clip whose arm/hand bones
+never travel more than 40 degrees, because a few corpus takes are rest
+recordings with the hands clasped at the waist. `are you free today` is one of
+them; it now composes `TODAY -> YOU -> FREE` from the real gloss clips instead of
+playing a motionless sentence clip.
+
+The player runs the list back to back, blends 0.12 s at each join, and stops on
+the last frame. It does not loop: a looped sequence never reports `done`, so the
+`Signing: <gloss>` label stays on the last word and the sentence restarts
+forever, which reads as the avatar being stuck. `UnityAvatar` sends `loop:false`
+and offers a **Replay** button (re-translating the same sentence also replays
+it). The three.js fallback follows the same play-once rule.
 `backend/make_idle_pose.py` writes `animations/anim_rest.json` from the chordal
 mean of every clip's first frame (the signers' opening stance); that stance is
-shown when a result has no baked sign, because the VRM's own rest pose is a
-T-pose. Re-run it after any re-bake.
+shown when a result has no baked sign and after a sequence finishes, because the
+VRM's own rest pose is a T-pose. Re-run it after any re-bake.
 
 ### Does the avatar sign what the signer signed?
 
 Measured, not asserted. `backend/eval/compare_avatar_vs_signer.py` forward-
 kinematics the baked quaternions through the VRM skeleton and compares
 per-joint handshape angles against the same angles computed from the signer's
-landmarks, over all 184 gloss clips (175,245 joint samples):
+landmarks, over all 186 gloss clips (175,245 joint samples):
 
 | Measure | Value |
 | --- | --- |

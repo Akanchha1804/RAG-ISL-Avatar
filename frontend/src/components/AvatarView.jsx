@@ -128,6 +128,7 @@ export default function AvatarView({ animationUrl, animationClips, hasResult = f
   const fadeRef = useRef({ t: 1, from: new Map() });
   const clipCacheRef = useRef(new Map());
   const idlePoseRef = useRef(null);
+  const finishedRef = useRef(false);
   const rafRef = useRef(null);
 
   // Playlist identity: a new sentence (same clip URLs or not) must reload.
@@ -218,7 +219,9 @@ export default function AvatarView({ animationUrl, animationClips, hasResult = f
 
     // Render loop. Frames advance on elapsed time at each clip's own fps, so a
     // 25 fps bake plays at 25 fps regardless of the display refresh rate.
-    // Clips play back to back, in order, and the whole playlist loops.
+    // Clips play back to back, in order, and the playlist stops on its last
+    // frame. Looping made the last gloss repeat forever, which reads as the
+    // avatar being stuck on that word.
     const tick = () => {
       rafRef.current = requestAnimationFrame(tick);
 
@@ -231,7 +234,7 @@ export default function AvatarView({ animationUrl, animationClips, hasResult = f
       const model = modelRef.current;
       const clips = clipsRef.current;
 
-      if (model && clips.length) {
+      if (model && clips.length && !finishedRef.current) {
         let clip = clips[clipIdxRef.current % clips.length];
         let frameCount = clip.frameCount || clip.frames.length;
         const fps = clip.fps > 0 ? clip.fps : 25;
@@ -244,10 +247,16 @@ export default function AvatarView({ animationUrl, animationClips, hasResult = f
 
           let idx = frameIdxRef.current + steps;
           // Step across clip boundaries: a sentence clip is a playlist of
-          // one, a composed sentence walks its gloss clips and then loops.
+          // one, a composed sentence walks its gloss clips and stops after
+          // the last one instead of restarting the sentence.
           while (idx >= frameCount) {
+            if (clipIdxRef.current >= clips.length - 1) {
+              idx = frameCount - 1;
+              finishedRef.current = true;
+              break;
+            }
             idx -= frameCount;
-            clipIdxRef.current = (clipIdxRef.current + 1) % clips.length;
+            clipIdxRef.current += 1;
             clip = clips[clipIdxRef.current];
             frameCount = clip.frameCount || clip.frames.length;
             startFade(clip);
@@ -356,6 +365,7 @@ export default function AvatarView({ animationUrl, animationClips, hasResult = f
     frameIdxRef.current = 0;
     accRef.current = 0;
     lastTimeRef.current = 0;
+    finishedRef.current = false;
     fadeRef.current = { t: 1, from: new Map() };
     setError(null);
 
@@ -399,6 +409,7 @@ export default function AvatarView({ animationUrl, animationClips, hasResult = f
         frameIdxRef.current = 0;
         accRef.current = 0;
         lastTimeRef.current = 0;
+        finishedRef.current = false;
         // Blend from whatever pose is on screen into the new first clip.
         fadeRef.current = { t: 0, from: new Map() };
         const first = loaded[0] && loaded[0].frames && loaded[0].frames[0];

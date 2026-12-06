@@ -20,6 +20,7 @@ export default function UnityAvatar({ result, hasResult = false }) {
   const [error, setError] = useState(null);
   const [currentGloss, setCurrentGloss] = useState(null);
   const [missing, setMissing] = useState([]);
+  const [replay, setReplay] = useState(0);
 
   const payload = useMemo(() => playbackPayload(result), [result]);
 
@@ -61,6 +62,9 @@ export default function UnityAvatar({ result, hasResult = false }) {
   }, []);
 
   // Send every new playlist once, and only once the VRM is on screen.
+  // `result` is a dependency as well as `payload`: re-translating the same
+  // sentence produces the same payload string, and the avatar must still
+  // replay it now that playback stops after one pass instead of looping.
   useEffect(() => {
     if (status !== 'ready') return;
     const target = frameRef.current?.contentWindow;
@@ -72,7 +76,7 @@ export default function UnityAvatar({ result, hasResult = false }) {
       return;
     }
     target.postMessage({ source: 'isl-host', type: 'play', payload }, '*');
-  }, [status, payload]);
+  }, [status, result, payload, replay]);
 
   return (
     <div className="flex w-full flex-col items-center gap-2">
@@ -112,6 +116,16 @@ export default function UnityAvatar({ result, hasResult = false }) {
         <p className="text-center text-xs text-amber-300">
           No baked clip for: {missing.join(' · ')} — reported, not faked.
         </p>
+      )}
+
+      {status === 'ready' && payload && (
+        <button
+          type="button"
+          onClick={() => setReplay((n) => n + 1)}
+          className="rounded-md border border-white/20 px-3 py-1 text-xs text-slate-200 hover:bg-white/10"
+        >
+          Replay
+        </button>
       )}
     </div>
   );

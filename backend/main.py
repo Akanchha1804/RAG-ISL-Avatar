@@ -51,6 +51,7 @@ from schemas import (
     GlossEntry,
 )
 from similarity import exact_match_similarity, EXTRACTIVE_MATCH_THRESHOLD
+from sentence_clip_quality import has_identifiable_signing
 
 # =====================================================
 # PATHS (DATA_DIR mechanism, resolved explicitly in paths.py)
@@ -957,15 +958,56 @@ def stage_generate(
     }
 
 
-def sentence_hit_from_generated(generated: dict) -> dict | None:
+def sentence_clip_name(sentence: str) -> str | None:
+    """File name of the baked sentence clip, or None for empty text."""
+    sentence = (sentence or "").strip()
+    if not sentence:
+        return None
+    return f"anim_{sentence.lower().replace(' ', '_')}.json"
+
+
+def sentence_clip_usable(sentence: str, gloss_sequence: list) -> bool:
+    """Whether the baked sentence clip can stand in for the whole sentence.
+
+    A clip that exists and moves is used as before, and a missing bake keeps
+    the sentence-level retrieval result (there is simply no clip to play). A
+    clip whose signer never signs (the corpus has a few rest takes) is
+    rejected in favour of the baked per-gloss clips, which do contain the
+    individual signs. If no per-gloss clip exists either, keep the sentence
+    clip: a still recording is not worse than nothing.
+    """
+    name = sentence_clip_name(sentence)
+    if not name:
+        return False
+    path = ANIMATIONS_DIR / name
+    if not path.is_file():
+        return True
+    if has_identifiable_signing(path):
+        return True
+    return not baked_gloss_animation_clips(gloss_sequence)
+
+
+def sentence_hit_from_generated(
+    generated: dict, gloss_sequence: list | None = None
+) -> dict | None:
     """Level-1 retrieval evidence from the generation result.
 
     Only exact/rag hits with a landmark file qualify: the sentence clip
-    covers the whole sequence. Anything else composes sign clips.
+    covers the whole sequence. Anything else composes sign clips. A sentence
+    clip that contains no sign is not level-1 evidence - the playback must
+    fall back to the per-gloss clips instead of showing a motionless avatar.
     """
     if generated.get("method") in ("direct_lookup", "rag") and generated.get("landmark_file"):
+        sentence = generated.get("matched_sentence")
+        glosses = (
+            gloss_sequence
+            if gloss_sequence is not None
+            else generated.get("gloss_sequence") or []
+        )
+        if not sentence_clip_usable(sentence, glosses):
+            return None
         return {
-            "sentence": generated.get("matched_sentence"),
+            "sentence": sentence,
             "landmark_file": generated.get("landmark_file"),
             "similarity": generated.get("similarity"),
         }
@@ -1003,15 +1045,14 @@ def attach_baked_animation(result: dict, generated: dict) -> None:
     the WebSocket path returning animation_url while REST did not is what
     left most sentences with no animation at all.
     """
-    sentence_hit = sentence_hit_from_generated(generated)
+    sentence_hit = sentence_hit_from_generated(
+        generated, result.get("gloss_sequence") or []
+    )
     if sentence_hit:
-        sentence = (sentence_hit.get("sentence") or "").strip()
-        if sentence:
-            slug = sentence.lower().replace(" ", "_")
-            name = f"anim_{slug}.json"
-            if (ANIMATIONS_DIR / name).is_file():
-                result["animation_url"] = f"/animations/{name}"
-                return
+        name = sentence_clip_name(sentence_hit.get("sentence"))
+        if name and (ANIMATIONS_DIR / name).is_file():
+            result["animation_url"] = f"/animations/{name}"
+            return
 
     from animation_resolver import resolve_gloss_token
     from fingerspelling import reviewed_alphabet, spell_word
@@ -1116,7 +1157,9 @@ async def run_pipeline(
     # Stage 4: animation resolution (hierarchical retrieval)
     animation = await stage_resolve_animation(
         result.get("gloss_sequence", []),
-        sentence_hit_from_generated(generated),
+        sentence_hit_from_generated(
+            generated, result.get("gloss_sequence", [])
+        ),
     )
     result["animation"] = animation
 
@@ -1759,7 +1802,9 @@ async def pipeline_websocket(websocket: WebSocket):
                     current_stage = "animating"
                     animation = await stage_resolve_animation(
                         result.get("gloss_sequence", []),
-                        sentence_hit_from_generated(generated),
+                        sentence_hit_from_generated(
+                            generated, result.get("gloss_sequence", [])
+                        ),
                     )
                     result["animation"] = animation
                     await websocket.send_json({

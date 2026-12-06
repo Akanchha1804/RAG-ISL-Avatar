@@ -24,9 +24,10 @@ Three findings dominate:
 2. **The evaluation is fully leaked.** The 101 evaluation sentences *are* the 101 indexed
    sentences, and every one of the 477 T5 training rows derives from those same 101
    sentences. Recall@1 = 1.0 and exact-match = 81.19% measure memorisation, not generalisation.
-3. **The avatar motion is real**, not a placeholder: 287 baked animation files, 184 per-gloss
-   clips, sequential playback with blending in Three.js/VRM. Two *new, untracked* placement
-   tests currently fail.
+3. **The avatar motion is real**, not a placeholder: 289 baked animation files, 186 per-gloss
+   clips, sequential playback with blending in Three.js/VRM. Two placement tests were
+   untracked and failing when this audit was written; both are now tracked and pass
+   (`backend/tests/test_body_placement.py`).
 
 Everything below is graded on evidence, not on the README.
 
@@ -71,7 +72,7 @@ Legend — **Type**: bug / missing / partial / architectural difference / unveri
 | D3 | Reproducible train/val/test splits | missing | P0 | **Fixed:** `build_splits.py` + `splits.json`, seed 42, corpus SHA-256 |
 | D4 | FAISS index built from train split only | bug | P0 | **Fixed:** 71 train vectors, manifest digest recorded |
 | D5 | RAG ON vs OFF controlled comparison | bug | P0 | **Fixed:** same checkpoint, `allow_exact_match=false`, k ∈ {2,3,5}; result is negative (ON ≤ OFF) |
-| D6 | Avatar motion works | verified | P0 | **Fixed:** stale MY/NAME bakes re-generated; 244 backend tests pass |
+| D6 | Avatar motion works | verified | P0 | **Fixed:** stale MY/NAME bakes re-generated; 252 backend tests pass |
 | D7 | Unity WebGL is the renderer | architectural difference | P0/P1 | Resolved 2026-12-04: WebGL player + build pipeline added; Three.js is the labelled fallback |
 | D8 | Distil-Whisper speech input | architectural difference | P1 | Unchanged: faster-whisper large-v3-turbo; noisy/Hindi mic cases untested |
 | D9 | Hindi -> English normalisation | partial | P1 | Unchanged: Devanagari-gated OPUS-MT; romanised/mixed Hindi not handled |

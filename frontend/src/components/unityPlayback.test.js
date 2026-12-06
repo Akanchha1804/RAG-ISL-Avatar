@@ -66,15 +66,24 @@ describe('playbackSegments', () => {
 });
 
 describe('playbackPayload', () => {
-  it('serialises segments and loop for the C# player', () => {
-    const payload = playbackPayload(
-      { animation_clips: [{ gloss: 'I', url: '/a.json' }] },
-      { loop: false }
-    );
+  it('plays once by default so the sequence can finish', () => {
+    const payload = playbackPayload({ animation_clips: [{ gloss: 'I', url: '/a.json' }] });
 
     expect(JSON.parse(payload)).toEqual({
       segments: [{ gloss: 'I', url: '/a.json' }],
       loop: false,
+    });
+  });
+
+  it('serialises an explicit loop for the C# player', () => {
+    const payload = playbackPayload(
+      { animation_clips: [{ gloss: 'I', url: '/a.json' }] },
+      { loop: true }
+    );
+
+    expect(JSON.parse(payload)).toEqual({
+      segments: [{ gloss: 'I', url: '/a.json' }],
+      loop: true,
     });
   });
 

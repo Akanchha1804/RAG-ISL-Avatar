@@ -64,7 +64,9 @@ public class SignWebPlayer : MonoBehaviour
 
     // --- public API called from the page ------------------------------------
     // The host posts {"segments":[{"gloss":"HELLO","url":"/animations/..."}],
-    // "loop":true}. Unknown or missing clips are reported, never faked.
+    // "loop":false}. The sequence plays once, returns to idle and emits `done`;
+    // looping is only used when the host explicitly asks for it. Unknown or
+    // missing clips are reported, never faked.
     public void PlayJson(string json)
     {
         if (string.IsNullOrWhiteSpace(json)) return;
