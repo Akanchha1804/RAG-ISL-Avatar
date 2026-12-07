@@ -148,40 +148,55 @@ export default function MicRecorder({ onAudioReady }) {
   }, [clearAutoStop]);
 
   return (
-    <div className="flex flex-col items-center gap-3">
-      <button
-        type="button"
-        onClick={isRecording ? stopRecording : startRecording}
-        aria-label={isRecording ? 'Stop recording' : 'Start recording'}
-        className={`w-16 h-16 rounded-full flex items-center justify-center transition-all duration-200 ${
-          isRecording
-            ? 'bg-red-500 hover:bg-red-600 animate-pulse'
-            : 'bg-blue-500 hover:bg-blue-600'
-        } text-white shadow-lg`}
-      >
-        {isRecording ? (
-          <svg className="w-8 h-8" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="6" y="6" width="12" height="12" rx="2" />
-          </svg>
-        ) : (
-          <svg className="w-8 h-8" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z" />
-            <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z" />
-          </svg>
-        )}
-      </button>
+    <div className="flex flex-col items-center gap-4">
+      <div className="relative">
+        <button
+          type="button"
+          onClick={isRecording ? stopRecording : startRecording}
+          aria-label={isRecording ? 'Stop recording' : 'Start recording'}
+          className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 relative ${
+            isRecording
+              ? 'bg-gradient-to-br from-red-500 to-red-600 animate-pulse shadow-[0_0_0_4px_rgba(239,68,68,0.4),0_8px_32px_rgba(239,68,68,0.3)]'
+              : 'bg-gradient-to-br from-[#7AB8A4] to-[#6aa896] shadow-[0_0_0_4px_rgba(122,184,164,0.2),0_8px_32px_rgba(122,184,164,0.2)] hover:shadow-[0_0_0_4px_rgba(122,184,164,0.4),0_12px_40px_rgba(122,184,164,0.3)]'
+          } text-white focus:outline-none focus:ring-2 focus:ring-[#7AB8A4]/50 focus:ring-offset-2 focus:ring-offset-[#141619]`
+          }
+        >
+          {isRecording ? (
+            <svg className="w-10 h-10" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="6" y="6" width="12" height="12" rx="2" />
+            </svg>
+          ) : (
+            <svg className="w-10 h-10" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z" />
+              <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z" />
+            </svg>
+          )}
+          {/* Recording indicator ring */}
+          {isRecording && (
+            <div className="absolute inset-[-4px] rounded-full border-2 border-red-500/50 animate-ping" aria-hidden="true" />
+          )}
+        </button>
+      </div>
 
-      <span className="text-sm text-slate-400">
-        {isRecording ? 'Recording... Click to stop' : 'Click to record audio'}
+      <span className="text-sm text-[#9A9E9C] text-center max-w-xs">
+        {isRecording ? 'Recording... Click to stop (max 30s)' : 'Click to record audio'}
       </span>
 
       {error && (
-        <p role="alert" className="text-sm text-red-300 text-center">
+        <p role="alert" className="text-sm text-red-200 text-center bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-2 max-w-xs backdrop-blur-sm">
           {error}
         </p>
       )}
 
-      {audioURL && <audio controls src={audioURL} className="w-full max-w-xs" />}
+      {audioURL && (
+        <div className="w-full max-w-xs">
+          <audio
+            controls
+            src={audioURL}
+            className="w-full rounded-lg bg-[#141619] border border-[#2C3038] focus:outline-none focus:ring-2 focus:ring-[#7AB8A4]/50"
+          />
+        </div>
+      )}
     </div>
   );
 }

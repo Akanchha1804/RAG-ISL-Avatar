@@ -207,167 +207,183 @@ function App() {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900 text-white">
-      <div className="container mx-auto px-4 py-8 max-w-6xl">
-        <header className="text-center mb-8">
-          <h1 className="text-4xl font-bold mb-2">ISL Avatar Translator</h1>
-          <p className="text-blue-300">
-            English or Hindi in. ISL glosses and 3D avatar playback out.
-          </p>
-          <p className="mt-1 text-xs text-slate-400">
-            Recorded sentence clips first. Novel sentences follow ISL gloss
-            order and play gloss by gloss — a prototype, not full ISL grammar
-            (non-manual markers and spatial grammar are out of scope).
-          </p>
-          <p className="mt-1 text-xs uppercase tracking-widest text-slate-400">
-            Retrieval-augmented glossing · Flan-T5 · VRM retargeting
-          </p>
-          <div className="mt-2 flex items-center justify-center gap-2 text-sm">
-            <span
-              className={`w-2 h-2 rounded-full ${wsConnected ? 'bg-green-400' : 'bg-yellow-400'}`}
-              aria-hidden="true"
-            />
-            <span className="text-gray-400">
-              {wsConnected ? 'Real-time connected' : 'REST mode'}
-            </span>
-          </div>
-        </header>
+    <div className="min-h-screen bg-[#141619] text-[#E5E3DD]">
+      <div className="relative">
+        {/* Subtle background glow */}
+        <div className="absolute inset-0 -z-10 opacity-50 pointer-events-none" aria-hidden="true">
+          <div className="absolute top-0 left-1/4 w-[600px] h-[600px] rounded-full blur-[200px] bg-[#7AB8A4]/10" />
+          <div className="absolute bottom-0 right-1/4 w-[600px] h-[600px] rounded-full blur-[200px] bg-[#7AB8A4]/10" />
+        </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <div className="space-y-6">
-            <div className="bg-white/10 backdrop-blur rounded-xl p-6">
-              <div className="flex gap-2 mb-4">
+        <div className="container mx-auto px-4 py-8 max-w-6xl relative">
+          <header className="text-center mb-10">
+            <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-[#E5E3DD] to-[#7AB8A4] bg-clip-text text-transparent">
+              ISL Avatar Translator
+            </h1>
+            <p className="text-[#7AB8A4] text-lg font-medium">
+              English or Hindi in. ISL glosses and 3D avatar playback out.
+            </p>
+            <p className="mt-2 text-sm text-[#9A9E9C] max-w-2xl mx-auto">
+              Recorded sentence clips first. Novel sentences follow ISL gloss
+              order and play gloss by gloss — a prototype, not full ISL grammar
+              (non-manual markers and spatial grammar are out of scope).
+            </p>
+            <p className="mt-2 text-xs uppercase tracking-widest text-[#9A9E9C]/70">
+              Retrieval-augmented glossing · Flan-T5 · VRM retargeting
+            </p>
+            <div className="mt-3 flex items-center justify-center gap-2 text-sm">
+              <span
+                className={`w-2 h-2 rounded-full transition-all ${
+                  wsConnected ? 'bg-[#7AB8A4] shadow-[0_0_8px_#7AB8A4]' : 'bg-yellow-400 shadow-[0_0_8px_yellow]'
+                }`}
+                aria-hidden="true"
+              />
+              <span className="text-[#9A9E9C]">
+                {wsConnected ? 'Real-time connected' : 'REST mode'}
+              </span>
+            </div>
+          </header>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div className="space-y-6">
+              <div className="bg-[#1E2126]/80 backdrop-blur-xl border border-[#2C3038] rounded-2xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.3)]">
+                <div className="flex gap-2 mb-5">
+                  <button
+                    onClick={() => setMode('text')}
+                    className={`px-5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 flex-1 ${
+                      mode === 'text'
+                        ? 'bg-gradient-to-r from-[#7AB8A4] to-[#6aa896] text-[#141619] shadow-[0_4px_16px_rgba(122,184,164,0.3)] hover:shadow-[0_6px_20px_rgba(122,184,164,0.4)]'
+                        : 'bg-[#141619]/60 text-[#E5E3DD] hover:bg-[#1E2126] border border-[#2C3038] hover:border-[#3a3f4a]'
+                    }`}
+                  >
+                    Text Input
+                  </button>
+                  <button
+                    onClick={() => setMode('voice')}
+                    className={`px-5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 flex-1 ${
+                      mode === 'voice'
+                        ? 'bg-gradient-to-r from-[#7AB8A4] to-[#6aa896] text-[#141619] shadow-[0_4px_16px_rgba(122,184,164,0.3)] hover:shadow-[0_6px_20px_rgba(122,184,164,0.4)]'
+                        : 'bg-[#141619]/60 text-[#E5E3DD] hover:bg-[#1E2126] border border-[#2C3038] hover:border-[#3a3f4a]'
+                    }`}
+                  >
+                    Voice Input
+                  </button>
+                </div>
+
+                {mode === 'text' ? (
+                  <TextInput onTranslate={handleTextTranslate} loading={loading} />
+                ) : (
+                  <MicRecorder onAudioReady={handleRecording} />
+                )}
+
+                {loading && (
+                  <div className="mt-5 space-y-3">
+                    <div className="flex items-center gap-3 text-[#7AB8A4]">
+                      <div className="relative w-5 h-5">
+                        <svg className="animate-spin w-full h-full" viewBox="0 0 24 24" aria-hidden="true">
+                          <circle
+                            className="opacity-25"
+                            cx="12"
+                            cy="12"
+                            r="10"
+                            stroke="currentColor"
+                            strokeWidth="4"
+                            fill="none"
+                          />
+                          <path
+                            className="opacity-75"
+                            fill="currentColor"
+                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                          />
+                        </svg>
+                      </div>
+                      <span className="font-medium">
+                        {pipelineStage ? stageLabel[pipelineStage] : 'Processing...'}
+                      </span>
+                    </div>
+                    {pipelineStage && (
+                      <div className="flex gap-1.5">
+                        {STAGE_ORDER.map((stage, i) => (
+                          <div
+                            key={stage}
+                            className={`h-1.5 flex-1 rounded-full transition-all duration-500 ease-out ${
+                              STAGE_ORDER.indexOf(pipelineStage) >= i
+                                ? 'bg-gradient-to-r from-[#7AB8A4] to-[#6aa896] shadow-[0_0_8px_#7AB8A4]'
+                                : 'bg-[#141619] border border-[#2C3038]'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {error && (
+                  <div
+                    role="alert"
+                    className="mt-4 p-4 bg-red-500/10 border border-red-500/30 rounded-xl text-red-200 text-sm backdrop-blur-sm"
+                  >
+                    {error}
+                  </div>
+                )}
+              </div>
+
+              <GlossDisplay result={result} />
+            </div>
+
+            <div className="bg-[#1E2126]/80 backdrop-blur-xl border border-[#2C3038] rounded-2xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.3)]">
+              <h2 className="text-lg font-semibold mb-5 text-center text-[#E5E3DD]">Avatar Viewport</h2>
+
+              <div className="mb-4 flex items-center justify-center gap-2 text-xs">
+                <span className="text-[#9A9E9C]">Renderer</span>
                 <button
-                  onClick={() => setMode('text')}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    mode === 'text'
-                      ? 'bg-blue-500 text-white'
-                      : 'bg-white/10 text-gray-300 hover:bg-white/20'
+                  type="button"
+                  onClick={() => chooseRenderer('three')}
+                  aria-pressed={renderer === 'three'}
+                  className={`rounded-xl px-4 py-1.5 font-medium transition-all duration-200 ${
+                    renderer === 'three'
+                      ? 'bg-gradient-to-r from-[#7AB8A4] to-[#6aa896] text-[#141619] shadow-[0_4px_16px_rgba(122,184,164,0.3)]'
+                      : 'bg-[#141619]/60 text-[#E5E3DD] hover:bg-[#1E2126] border border-[#2C3038] hover:border-[#3a3f4a]'
                   }`}
                 >
-                  Text Input
+                  Three.js
                 </button>
                 <button
-                  onClick={() => setMode('voice')}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    mode === 'voice'
-                      ? 'bg-blue-500 text-white'
-                      : 'bg-white/10 text-gray-300 hover:bg-white/20'
-                  }`}
+                  type="button"
+                  onClick={() => chooseRenderer('unity')}
+                  disabled={!unityAvailable}
+                  aria-pressed={renderer === 'unity'}
+                  title={
+                    unityAvailable
+                      ? 'Unity WebGL player'
+                      : 'Build the player first: Tools > ISL > Build WebGL Player'
+                  }
+                  className={`rounded-xl px-4 py-1.5 font-medium transition-all duration-200 ${
+                    renderer === 'unity'
+                      ? 'bg-gradient-to-r from-[#7AB8A4] to-[#6aa896] text-[#141619] shadow-[0_4px_16px_rgba(122,184,164,0.3)]'
+                      : 'bg-[#141619]/60 text-[#E5E3DD] hover:bg-[#1E2126] border border-[#2C3038] hover:border-[#3a3f4a]'
+                  } ${unityAvailable ? '' : 'cursor-not-allowed opacity-40'}`}
                 >
-                  Voice Input
+                  Unity WebGL{unityAvailable ? '' : ' (not built)'}
                 </button>
               </div>
 
-              {mode === 'text' ? (
-                <TextInput onTranslate={handleTextTranslate} loading={loading} />
-              ) : (
-                <MicRecorder onAudioReady={handleRecording} />
-              )}
-
-              {loading && (
-                <div className="mt-4 space-y-2">
-                  <div className="flex items-center gap-2 text-blue-300">
-                    <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                        fill="none"
-                      />
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                      />
-                    </svg>
-                    <span>
-                      {pipelineStage ? stageLabel[pipelineStage] : 'Processing...'}
-                    </span>
-                  </div>
-                  {pipelineStage && (
-                    <div className="flex gap-1">
-                      {STAGE_ORDER.map((stage, i) => (
-                        <div
-                          key={stage}
-                          className={`h-1 flex-1 rounded-full transition-colors duration-300 ${
-                            STAGE_ORDER.indexOf(pipelineStage) >= i
-                              ? 'bg-blue-400'
-                              : 'bg-white/10'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {error && (
-                <div
-                  role="alert"
-                  className="mt-4 p-3 bg-red-500/20 border border-red-500/50 rounded-lg text-red-300 text-sm"
-                >
-                  {error}
-                </div>
-              )}
+              <div className="rounded-xl overflow-hidden border border-[#2C3038] bg-[#141619]/60">
+                {renderer === 'unity' ? (
+                  <UnityAvatar
+                    result={result}
+                    hasResult={!!result}
+                  />
+                ) : (
+                  <AvatarView
+                    animationUrl={result?.animation_url || null}
+                    animationClips={result?.animation_clips || null}
+                    hasResult={!!result}
+                  />
+                )}
+              </div>
+              <ReferenceSigner clipPlaylist={result?.animation?.clip_playlist} />
             </div>
-
-            <GlossDisplay result={result} />
-          </div>
-
-          <div className="bg-white/10 backdrop-blur rounded-xl p-6">
-            <h2 className="text-lg font-semibold mb-4 text-center">Avatar Viewport</h2>
-
-            <div className="mb-3 flex items-center justify-center gap-2 text-xs">
-              <span className="text-slate-400">Renderer</span>
-              <button
-                type="button"
-                onClick={() => chooseRenderer('three')}
-                aria-pressed={renderer === 'three'}
-                className={`rounded-md px-3 py-1 font-medium transition-colors ${
-                  renderer === 'three'
-                    ? 'bg-blue-500 text-white'
-                    : 'bg-white/10 text-slate-300 hover:bg-white/20'
-                }`}
-              >
-                Three.js
-              </button>
-              <button
-                type="button"
-                onClick={() => chooseRenderer('unity')}
-                disabled={!unityAvailable}
-                aria-pressed={renderer === 'unity'}
-                title={
-                  unityAvailable
-                    ? 'Unity WebGL player'
-                    : 'Build the player first: Tools > ISL > Build WebGL Player'
-                }
-                className={`rounded-md px-3 py-1 font-medium transition-colors ${
-                  renderer === 'unity'
-                    ? 'bg-blue-500 text-white'
-                    : 'bg-white/10 text-slate-300 hover:bg-white/20'
-                } ${unityAvailable ? '' : 'cursor-not-allowed opacity-40'}`}
-              >
-                Unity WebGL{unityAvailable ? '' : ' (not built)'}
-              </button>
-            </div>
-
-            {renderer === 'unity' ? (
-              <UnityAvatar
-                result={result}
-                hasResult={!!result}
-              />
-            ) : (
-              <AvatarView
-                animationUrl={result?.animation_url || null}
-                animationClips={result?.animation_clips || null}
-                hasResult={!!result}
-              />
-            )}
-            <ReferenceSigner clipPlaylist={result?.animation?.clip_playlist} />
           </div>
         </div>
       </div>

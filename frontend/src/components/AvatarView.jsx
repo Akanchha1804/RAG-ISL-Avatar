@@ -326,9 +326,9 @@ export default function AvatarView({ animationUrl, animationClips, hasResult = f
   }, []);
 
   // --- idle pose ------------------------------------------------------------
-  // Shown when a sentence has nothing to play. anim_rest.json is built by
-  // backend/make_idle_pose.py from the signers' opening stance, because the
-  // VRM's own rest pose is a T-pose.
+  // Shown when a sentence has nothing to play. anim_rest.json is a
+  // hands-at-sides stance solved from the VRM skeleton by
+  // backend/make_idle_pose.py, because the VRM's own rest pose is a T-pose.
   useEffect(() => {
     if (!modelLoaded) return undefined;
     let cancelled = false;
@@ -437,33 +437,42 @@ export default function AvatarView({ animationUrl, animationClips, hasResult = f
 
   if (error) {
     return (
-      <div className="flex w-full flex-col items-center gap-2">
-        <div className="flex aspect-[4/3] w-full max-w-[480px] items-center justify-center rounded-lg border border-dashed border-red-500/50 bg-slate-900/60">
-          <span className="px-6 text-center text-xs text-red-400">{error}</span>
+      <div className="flex w-full flex-col items-center gap-3">
+        <div className="flex aspect-[4/3] w-full max-w-[480px] items-center justify-center rounded-xl border-2 border-dashed border-red-500/30 bg-[#141619]/80 relative overflow-hidden">
+          <div className="text-center px-6">
+            <svg className="w-8 h-8 mx-auto mb-2 text-red-400/70" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd"/></svg>
+            <p className="text-red-300 text-sm">{error}</p>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex w-full flex-col items-center gap-2">
+    <div className="flex w-full flex-col items-center gap-3">
       <div
-        className="flex aspect-[4/3] w-full max-w-[480px] items-center justify-center rounded-lg border border-dashed border-white/15 bg-slate-900/60 relative overflow-hidden"
+        className="relative flex aspect-[4/3] w-full max-w-[480px] items-center justify-center rounded-xl border border-[#2C3038] bg-[#141619]/80 overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.3)]"
         ref={containerRef}
       >
         {!modelLoaded && (
-          <span className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-6 text-center text-xs text-blue-400">
-            Loading avatar…
-          </span>
+          <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center px-6 text-center">
+            <svg className="animate-spin w-8 h-8 mb-2 text-[#7AB8A4]" viewBox="0 0 24 24" aria-hidden="true">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+            </svg>
+            <span className="text-sm text-[#7AB8A4]">Loading avatar…</span>
+          </div>
         )}
         {modelLoaded && hasResult && !hasAnimation && (
-          <span className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-6 text-center text-xs text-slate-300">
-            No baked sign for this sentence — gloss text only.
-          </span>
+          <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center px-6 text-center">
+            <svg className="w-8 h-8 mb-2 text-[#9A9E9C]/50" fill="currentColor" viewBox="0 0 20 20"><path d="M2 10a8 8 0 018-8v8H2zm16 0a8 8 0 01-8 8v-8h8zM10 2a8 8 0 00-8 8h8V2z"/></svg>
+            <p className="text-sm text-[#9A9E9C]">No baked sign for this sentence</p>
+            <p className="text-xs text-[#9A9E9C]/70 mt-1">Gloss text only — check the translation panel</p>
+          </div>
         )}
       </div>
       {hasAnimation && animationClips && animationClips.length > 0 && (
-        <p className="text-center text-xs text-slate-400">
+        <p className="text-center text-xs text-[#9A9E9C] max-w-[480px] px-2">
           Experimental gloss-by-gloss: {animationClips.map((c) => c.kind === 'fingerspelling' ? `${c.letter} (${c.gloss})` : c.gloss).join(' · ')}
         </p>
       )}

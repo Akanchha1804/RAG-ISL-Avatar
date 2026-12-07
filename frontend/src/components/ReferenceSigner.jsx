@@ -45,8 +45,9 @@ export default function ReferenceSigner({ clipPlaylist }) {
   };
 
   return (
-    <div className="mt-6 border-t border-white/10 pt-4">
-      <h3 className="mb-3 text-center text-xs uppercase tracking-widest text-slate-400">
+    <div className="mt-6 pt-4 border-t border-[#2C3038]">
+      <h3 className="mb-4 text-center text-xs uppercase tracking-widest text-[#9A9E9C]/70 flex items-center justify-center gap-2">
+        <svg className="w-4 h-4 text-[#7AB8A4]" fill="currentColor" viewBox="0 0 20 20"><path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z"/><path fillRule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clipRule="evenodd"/></svg>
         Source signer
       </h3>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -55,7 +56,7 @@ export default function ReferenceSigner({ clipPlaylist }) {
           return (
             <div
               key={`${clip.clip_id || i}-${i}`}
-              className="overflow-hidden rounded-lg border border-white/10 bg-black/40"
+              className="overflow-hidden rounded-xl border border-[#2C3038] bg-[#141619]/80 shadow-[0_4px_16px_rgba(0,0,0,0.3)] transition-all duration-200 hover:shadow-[0_8px_24px_rgba(0,0,0,0.4)]"
             >
               {/* Muted autoplay is the only autoplay browsers allow, and it is
                   what makes the signer visible without the user pressing play. */}
@@ -67,15 +68,15 @@ export default function ReferenceSigner({ clipPlaylist }) {
                 loop
                 playsInline
                 preload="auto"
-                className="w-full"
+                className="w-full rounded-t-xl"
               />
-              <div className="flex items-baseline justify-between px-2 py-1">
-                <span className="font-mono text-xs text-slate-300">
+              <div className="flex items-baseline justify-between px-3 py-2 bg-[#1E2126]/60 border-t border-[#2C3038]">
+                <span className="font-mono text-xs text-[#E5E3DD]">
                   {clip.gloss || 'clip'}
                 </span>
                 {stat && (
                   <span
-                    className="text-[11px] text-slate-400"
+                    className="text-[11px] text-[#7AB8A4] font-medium px-2 py-0.5 rounded-full bg-[#7AB8A4]/15 border border-[#7AB8A4]/30"
                     title={
                       `Mean handshape error ${stat.mae}° across ${stat.samples} ` +
                       `joint samples; ${Math.round(stat.within_20deg * 100)}% of ` +
@@ -90,7 +91,7 @@ export default function ReferenceSigner({ clipPlaylist }) {
           );
         })}
       </div>
-      <p className="mt-2 text-center text-[11px] text-slate-500">
+      <p className="mt-3 text-center text-[11px] text-[#9A9E9C]/60">
         Original clips behind these glosses. Not frame-synchronised to the avatar.
         {fidelity && (
           <>

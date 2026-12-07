@@ -34,50 +34,52 @@ export default function TextInput({ onTranslate, loading }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-      <textarea
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder="Type in English, or Hindi in Devanagari (e.g. सुप्रभात)..."
-        className="w-full h-24 p-3 border border-slate-600 rounded-lg resize-none bg-slate-900/60 text-white placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-        disabled={loading}
-      />
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <div className="relative">
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Type in English, or Hindi in Devanagari (e.g. सुप्रभात)..."
+          className="w-full h-24 p-4 border border-[#2C3038] rounded-xl resize-none bg-[#141619]/80 text-[#E5E3DD] placeholder:text-[#9A9E9C] focus:outline-none focus:ring-2 focus:ring-[#7AB8A4]/50 focus:border-[#7AB8A4] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+          disabled={loading}
+        />
+      </div>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs uppercase tracking-wide text-slate-400">Try</span>
+        <span className="text-xs uppercase tracking-wider text-[#9A9E9C]/70">Quick try</span>
         {EXAMPLES.map((sentence) => (
           <button
             key={sentence}
             type="button"
             onClick={() => tryExample(sentence)}
             disabled={loading}
-            className="px-2.5 py-1 rounded-full border border-slate-600 text-xs text-slate-200 hover:border-blue-400 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="px-3 py-1.5 rounded-full border border-[#2C3038] text-xs text-[#E5E3DD] bg-[#141619]/60 hover:border-[#7AB8A4] hover:text-[#7AB8A4] hover:bg-[#7AB8A4]/10 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-200"
           >
             {sentence}
           </button>
         ))}
       </div>
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
         <div className="flex flex-wrap items-center gap-4">
-          <label className="flex items-center gap-2 text-sm text-slate-300">
+          <label className="flex items-center gap-2 text-sm text-[#E5E3DD] cursor-pointer">
             <input
               type="checkbox"
               checked={useRag}
               onChange={(e) => setUseRag(e.target.checked)}
-              className="rounded"
+              className="w-4 h-4 rounded border-[#2C3038] bg-[#141619] text-[#7AB8A4] focus:ring-2 focus:ring-[#7AB8A4]/50 accent-[#7AB8A4] cursor-pointer"
             />
-            Use RAG retrieval
+            <span className="text-[#E5E3DD]">Use RAG retrieval</span>
           </label>
-          <label className="flex items-center gap-2 text-sm text-slate-300">
-            Top-k
+          <label className="flex items-center gap-2 text-sm text-[#E5E3DD]">
+            <span className="text-[#9A9E9C]">Top-k</span>
             <select
               aria-label="Retrieved examples"
               value={topK}
               onChange={(e) => setTopK(Number(e.target.value))}
               disabled={loading}
-              className="rounded border border-slate-600 bg-slate-800 px-2 py-1 text-xs text-slate-200 disabled:opacity-50"
+              className="rounded-lg border border-[#2C3038] bg-[#141619]/80 px-3 py-1.5 text-xs text-[#E5E3DD] focus:outline-none focus:ring-2 focus:ring-[#7AB8A4]/50 focus:border-[#7AB8A4] disabled:opacity-40 appearance-none"
             >
               {[2, 3, 4, 5].map((k) => (
-                <option key={k} value={k}>
+                <option key={k} value={k} className="bg-[#1E2126]">
                   {k}
                 </option>
               ))}
@@ -87,12 +89,20 @@ export default function TextInput({ onTranslate, loading }) {
         <button
           type="submit"
           disabled={!text.trim() || loading}
-          className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:bg-slate-600 disabled:cursor-not-allowed transition-colors"
+          className="flex-1 sm:flex-none px-6 py-3 bg-gradient-to-r from-[#7AB8A4] to-[#6aa896] text-[#141619] font-medium rounded-xl hover:from-[#6aa896] hover:to-[#5d9888] shadow-[0_4px_16px_rgba(122,184,164,0.3)] hover:shadow-[0_6px_20px_rgba(122,184,164,0.4)] disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#7AB8A4]/50 focus:ring-offset-2 focus:ring-offset-[#141619]"
         >
-          {loading ? 'Translating...' : 'Translate to ISL'}
+          {loading ? (
+            <span className="flex items-center justify-center gap-2">
+              <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+              </svg>
+              Translating...
+            </span>
+          ) : 'Translate to ISL'}
         </button>
       </div>
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-[#9A9E9C]/70">
         Hindi is translated to English before glossing. The first translation
         can take ~30 s while the models warm up; after that it is a few seconds.
       </p>
