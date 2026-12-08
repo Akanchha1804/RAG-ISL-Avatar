@@ -29,8 +29,9 @@ Changes:
   to the measured shoulder midpoint, not the average detected wrist position.
 - Torso clearance changes depth rather than moving a chest sign sideways.
 - A hand never tracked in the source uses an explicitly neutral arm-at-side pose,
-  not a fabricated second signing hand. The shared ready-to-sign rest animation
-  held its hands in front of the body, so it was unsuitable for the inactive arm.
+  not a fabricated second signing hand. The shared rest animation at the time held
+  its hands in front of the body, so it was unsuitable for the inactive arm; the
+  rebake keeps its own neutral solve rather than depending on the idle stance.
 - Short low-confidence pose-depth gaps are bounded to eight source frames. Longer
   gaps fail rather than extrapolating a sign. MY needed four such samples; NAME
   needed none. The measured hand pixels continue to determine x/y placement.

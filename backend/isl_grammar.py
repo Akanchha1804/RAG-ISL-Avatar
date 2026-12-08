@@ -41,13 +41,47 @@ from __future__ import annotations
 
 from typing import Iterable, List, Tuple
 
-_TOKEN_PUNCT = ".,!?;:'\""
+_TOKEN_PUNCT = ".,!?;:'\"()[]{}"
+
+# Canonical signs that are one sign but two English words. Any code that
+# re-tokenises a normalised gloss string must keep these together: otherwise
+# the player asks for anim_gloss_thank.json (no such bake) instead of
+# anim_gloss_thank_you.json.
+MULTIWORD_SIGNS = ("THANK YOU", "A LOT", "SOME ONE", "SO MUCH")
+
+
+def split_gloss_tokens(text: str) -> List[str]:
+    """Split a normalised gloss string without breaking multiword signs."""
+    tokens = [
+        token
+        for token in (raw.strip(_TOKEN_PUNCT).upper() for raw in (text or "").split())
+        if token
+    ]
+    sequence: List[str] = []
+    index = 0
+    while index < len(tokens):
+        for sign in MULTIWORD_SIGNS:
+            words = sign.split()
+            if tokens[index:index + len(words)] == words:
+                sequence.append(sign)
+                index += len(words)
+                break
+        else:
+            sequence.append(tokens[index])
+            index += 1
+    return sequence
+
 
 ARTICLES = {"A", "AN", "THE"}
 BE_VERBS = {"AM", "ARE", "IS", "WAS", "WERE", "BE", "BEING", "BEEN"}
 MODALS = {"CAN", "COULD", "WOULD", "SHOULD", "MAY", "MIGHT", "MUST", "SHALL", "WILL"}
 AUX_DO = {"DO", "DOES", "DID"}
-DROPPED_OTHER = {"THAT", "FOR", "AND", "OF"}
+DROPPED_OTHER = {
+    "THAT", "FOR", "AND", "OF",
+    # English prepositions/particles with no separate sign in the corpus
+    # vocabulary; dropping them keeps the content signs intact.
+    "INTO", "BY", "OFF", "LET", "ONWARDS", "SIR",
+}
 
 # Amplifiers that ISL routinely omits (corpus-informed).
 AMPLIFIERS = {"REALLY", "VERY", "EXTREMELY"}
@@ -92,8 +126,39 @@ CONTRACTION_MAP = {
 
 # Canonical sign mappings (linguistic, not clip-driven).
 GREETING_MAP = {"HELLO": "NAMASTE", "HI": "NAMASTE", "HEY": "NAMASTE"}
-GO_MAP = {"GOING": "GO", "GONE": "GO", "WENT": "GO"}
+GO_MAP = {"GOING": "GO", "GONE": "GO", "WENT": "GO", "CAME": "COME"}
 LIVE_MAP = {"LIVING": "LIVE"}
+
+# Signs the corpus writes as one unit even when English splits them, plus
+# irregular forms the suffix stemmer cannot recover.
+SIGN_EQUIVALENTS = {
+    "LOT": "A LOT",
+    "SOMEONE": "SOME ONE",
+    "MUCH": "SO MUCH",
+}
+
+# Irregular verb forms the -ed/-ing stemmer cannot recover. Mapped only when
+# the lemma is a real CISLR gloss, so an unknown base never invents a sign.
+# Surface forms that are themselves dictionary glosses (LEFT, SAW, ...) win:
+# those are checked first and keep their lexical meaning.
+IRREGULAR_VERBS = {
+    "BOUGHT": "BUY", "SOLD": "SELL", "MADE": "MAKE",
+    "TOOK": "TAKE", "TAKEN": "TAKE", "GAVE": "GIVE", "GIVEN": "GIVE",
+    "ATE": "EAT", "EATEN": "EAT", "DRANK": "DRINK", "DRUNK": "DRINK",
+    "SAW": "SEE", "SEEN": "SEE", "WROTE": "WRITE", "WRITTEN": "WRITE",
+    "SPOKE": "SPEAK", "SPOKEN": "SPEAK", "RAN": "RUN",
+    "TAUGHT": "TEACH", "THOUGHT": "THINK", "FELT": "FEEL",
+    "FOUND": "FIND", "KNEW": "KNOW", "KNOWN": "KNOW",
+    "TOLD": "TELL", "SAID": "SAY", "SLEPT": "SLEEP", "STOOD": "STAND",
+    "SAT": "SIT", "BROUGHT": "BRING", "CAUGHT": "CATCH",
+    "THREW": "THROW", "THROWN": "THROW", "SENT": "SEND", "KEPT": "KEEP",
+    "LEFT": "LEAVE", "MET": "MEET", "BUILT": "BUILD",
+    "BROKE": "BREAK", "BROKEN": "BREAK", "DROVE": "DRIVE", "DRIVEN": "DRIVE",
+    "FLEW": "FLY", "FLOWN": "FLY", "SWAM": "SWIM",
+    "SANG": "SING", "SUNG": "SING", "UNDERSTOOD": "UNDERSTAND",
+    "HEARD": "HEAR", "HELD": "HOLD", "BECAME": "BECOME",
+    "SHOWN": "SHOW", "LOST": "LOSE", "WON": "WIN",
+}
 
 # Reflexives resolve to their base pronoun (object form preserves argument
 # role: "plants and myself" -> PLANT ME). Dropped when the pronoun already
@@ -195,6 +260,9 @@ def canonicalize(gloss_sequence: Iterable) -> Tuple[List[str], List[str]]:
             continue
         if clean in CONTRACTION_MAP:
             expanded.extend(CONTRACTION_MAP[clean])
+        elif len(clean) >= 2 and set(clean) == {"X"}:
+            # Redacted placeholder names in the corpus cannot be signed.
+            dropped.append(clean)
         else:
             expanded.append(clean)
     filtered: List[str] = []
@@ -233,7 +301,7 @@ def canonicalize(gloss_sequence: Iterable) -> Tuple[List[str], List[str]]:
             filtered.append(token)
     expanded = filtered
 
-    # 2. merge THANK YOU into one sign (before any role assignment)
+    # 2. merge THANK YOU / SO MUCH into one sign (before role assignment)
     merged: List[str] = []
     i = 0
     while i < len(expanded):
@@ -244,12 +312,28 @@ def canonicalize(gloss_sequence: Iterable) -> Tuple[List[str], List[str]]:
         ):
             merged.append("THANK YOU")
             i += 2
+        elif (
+            expanded[i] == "SO"
+            and i + 1 < len(expanded)
+            and expanded[i + 1] == "MUCH"
+        ):
+            merged.append("SO MUCH")
+            i += 2
         elif expanded[i] in ("THANK", "THANKS"):
             merged.append("THANK YOU")
             i += 1
         else:
             merged.append(expanded[i])
             i += 1
+
+    # A bare SO is an amplifier with no separate sign in the corpus.
+    without_so: List[str] = []
+    for token in merged:
+        if token == "SO":
+            dropped.append(token)
+        else:
+            without_so.append(token)
+    merged = without_so
 
     # 3. canonical sign mapping + safe stemming
     mapped: List[str] = []
@@ -262,13 +346,21 @@ def canonicalize(gloss_sequence: Iterable) -> Tuple[List[str], List[str]]:
             mapped.append(GO_MAP[token])
         elif token in LIVE_MAP:
             mapped.append(LIVE_MAP[token])
+        elif token in SIGN_EQUIVALENTS:
+            mapped.append(SIGN_EQUIVALENTS[token])
         elif token in HAVE_MAP:
             mapped.append(HAVE_MAP[token])
         elif token.lower() in vocab_keys:
+            # A surface form that is itself a dictionary sign keeps its own
+            # meaning (LEFT is a direction, not necessarily LEAVE).
             mapped.append(token)
         else:
-            stemmed = _stem_to_gloss(token, vocab_keys)
-            mapped.append(stemmed if stemmed else token)
+            lemma = IRREGULAR_VERBS.get(token)
+            if lemma and lemma.lower() in vocab_keys:
+                mapped.append(lemma)
+            else:
+                stemmed = _stem_to_gloss(token, vocab_keys)
+                mapped.append(stemmed if stemmed else token)
 
     # 3b. reflexives -> base pronoun when absent, else dropped. Runs after
     # mapping so e.g. LIVING-derived tokens are already settled, and before

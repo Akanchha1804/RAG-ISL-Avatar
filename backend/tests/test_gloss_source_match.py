@@ -62,9 +62,26 @@ def test_best_cislr_row_selects_the_baked_recording():
 
     import gloss_lookup
 
+    def _csv_uids(path):
+        import csv
+
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            return {
+                (row.get("uid") or "").strip()
+                for row in csv.DictReader(handle)
+                if (row.get("uid") or "").strip()
+            }
+
+    cislr_uids = _csv_uids(csv_path)
+    cislr_entries = [
+        (gloss, entry)
+        for gloss, entry in _ready_entries()
+        if entry.get("uid") in cislr_uids
+    ]
+
     # The test fixture points paths.py at an empty temp data dir, so feed the
     # real ready-uids set in rather than letting gloss_lookup read the fixture.
-    ready = {entry.get("uid") for _gloss, entry in _ready_entries() if entry.get("uid")}
+    ready = {entry.get("uid") for _gloss, entry in cislr_entries if entry.get("uid")}
     previous = gloss_lookup._landmark_uids
     gloss_lookup._landmark_uids = ready
     try:
@@ -76,7 +93,7 @@ def test_best_cislr_row_selects_the_baked_recording():
         gloss_lookup._landmark_uids = previous
     mismatched = [
         (gloss, entry.get("uid"), best.get(gloss))
-        for gloss, entry in _ready_entries()
+        for gloss, entry in cislr_entries
         if best.get(gloss) != entry.get("uid")
     ]
     assert not mismatched, f"seed would pick a different recording: {mismatched}"

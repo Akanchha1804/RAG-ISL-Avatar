@@ -90,7 +90,7 @@ def _pg_sign_to_record(display_token: str, row) -> dict:
         "category": None,
         "source": SOURCE_CORPUS,
         "landmark_file": row.landmark_file or None,
-        "landmark_clip_url": None,
+        "landmark_clip_url": f"/landmarks/{row.landmark_clip}" if row.landmark_clip else None,
     }
 
 

@@ -1,30 +1,22 @@
 {
  "locked_refs": false,
- "n_tokens": 328,
- "n_landmark_hits": 288,
- "n_missing_landmark": 40,
- "clip_hit_rate": 0.8963,
- "per_token_landmark_hit_rate": 0.878,
+ "n_tokens": 316,
+ "n_landmark_hits": 316,
+ "n_missing_landmark": 0,
+ "clip_hit_rate": 0.9335,
+ "per_token_landmark_hit_rate": 1.0,
  "refs": {
   "total": 101,
-  "fully_animated": 68,
-  "partially_animated": 32,
-  "not_animated": 1
+  "fully_animated": 101,
+  "partially_animated": 0,
+  "not_animated": 0
  },
  "vocabulary": {
   "size": 4765,
-  "animated_glosses": 184,
-  "animated_share": 0.0386
+  "animated_glosses": 275,
+  "animated_share": 0.0577
  },
  "missing_clip_top": [
-  [
-   "INTO",
-   2
-  ],
-  [
-   "REALLY",
-   2
-  ],
   [
    "CARE",
    2
@@ -38,23 +30,11 @@
    1
   ],
   [
-   "CAME",
-   1
-  ],
-  [
    "DARE",
    1
   ],
   [
-   "(AGE)",
-   1
-  ],
-  [
    "AFRAID",
-   1
-  ],
-  [
-   "SIR",
    1
   ],
   [
@@ -71,10 +51,6 @@
   ],
   [
    "CLASS",
-   1
-  ],
-  [
-   "LOT",
    1
   ],
   [
@@ -86,98 +62,42 @@
    1
   ],
   [
-   "SOMEONE",
+   "SOME ONE",
    1
   ],
   [
-   "LET",
+   "PREPARE",
    1
   ],
   [
-   "XXXXXXXX",
+   "SOFTLY",
+   1
+  ],
+  [
+   "TRUTH",
+   1
+  ],
+  [
+   "SO MUCH",
+   1
+  ],
+  [
+   "CAREER",
+   1
+  ],
+  [
+   "NUMBER",
+   1
+  ],
+  [
+   "DISAPPOINTED",
+   1
+  ],
+  [
+   "ANYTHING",
    1
   ]
  ],
- "missing_landmark_top": [
-  [
-   "INTO",
-   2
-  ],
-  [
-   "REALLY",
-   2
-  ],
-  [
-   "CARE",
-   2
-  ],
-  [
-   "CONGRATULATIONS",
-   1
-  ],
-  [
-   "FAVOUR",
-   1
-  ],
-  [
-   "ABUSE",
-   1
-  ],
-  [
-   "CAME",
-   1
-  ],
-  [
-   "DARE",
-   1
-  ],
-  [
-   "(AGE)",
-   1
-  ],
-  [
-   "AFRAID",
-   1
-  ],
-  [
-   "SIR",
-   1
-  ],
-  [
-   "DILEMMA",
-   1
-  ],
-  [
-   "SURE",
-   1
-  ],
-  [
-   "GRATEFUL",
-   1
-  ],
-  [
-   "CLASS",
-   1
-  ],
-  [
-   "SIT",
-   1
-  ],
-  [
-   "SUFFER",
-   1
-  ],
-  [
-   "ENJOY",
-   1
-  ],
-  [
-   "LOT",
-   1
-  ],
-  [
-   "APPRECIATE",
-   1
-  ]
- ]
+ "missing_landmark_top": [],
+ "missing_bake_top": []
 }

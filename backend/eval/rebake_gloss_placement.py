@@ -217,10 +217,10 @@ def rebuild(animation, source):
                 for name,value in idle_q.items():
                     if name.startswith(f'J_Bip_{side[0]}_'):
                         q[name] = value
-                # anim_rest is a shared ready-to-sign pose, not arms-at-sides.
-                # Park the untracked arm by its own hip so it cannot overlap
-                # the active chest-level sign. This is explicitly neutral,
-                # not a reconstruction of an unobserved sign.
+                # anim_rest is the hands-at-sides idle pose. Park the
+                # untracked arm by its own hip so it cannot overlap the active
+                # chest-level sign. This is explicitly neutral, not a
+                # reconstruction of an unobserved sign.
                 wr,wp = C.fk(q)
                 prefix = f'J_Bip_{side[0]}_'
                 hi = C.NAME_TO_IDX[prefix+'Hand']

@@ -78,20 +78,22 @@ async def main() -> int:
             if token not in corpus_tokens:
                 corpus_tokens[token] = landmark_file
 
+    def ready_clip(gloss: str):
+        glm = gloss_landmarks.get(gloss.lower(), {})
+        if (isinstance(glm, dict) and glm.get("status") == "ready"
+                and glm.get("file")):
+            return glm["file"]
+        return None
+
     cislr_rows = []
     if paths.cislr_csv.exists():
         for gloss, uid, category, duration in gloss_lookup.iter_best_cislr_rows(paths.cislr_csv):
-            glm = gloss_landmarks.get(gloss, {})
-            landmark_clip = None
-            if (isinstance(glm, dict) and glm.get("status") == "ready"
-                    and glm.get("file")):
-                landmark_clip = glm["file"]
             cislr_rows.append({
                 "gloss": gloss,
                 "uid": uid,
                 "category": category,
                 "duration": duration,
-                "landmark_clip": landmark_clip,
+                "landmark_clip": ready_clip(gloss),
                 "landmark_file": corpus_tokens.get(gloss.upper(), ""),
                 "source": "cislr",
             })
@@ -107,7 +109,7 @@ async def main() -> int:
             "uid": None,
             "category": None,
             "duration": None,
-            "landmark_clip": None,
+            "landmark_clip": ready_clip(token),
             "landmark_file": landmark_file,
             "source": "corpus",
         }

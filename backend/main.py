@@ -793,7 +793,7 @@ def stage_generate(
     the legacy extractive path is kept so the demo keeps working, and every
     response carries `rag_mode` so the distinction is visible.
     """
-    from isl_grammar import canonicalize
+    from isl_grammar import canonicalize, split_gloss_tokens
     from gloss_generator import (
         MAX_CONTEXT_EXAMPLES,
         generate_gloss,
@@ -821,7 +821,7 @@ def stage_generate(
             sequence, _dropped = canonicalize(gloss_to_sequence(raw_glosses))
             glosses = " ".join(sequence)
             glosses = _normalise_gloss(glosses, text)
-            sequence = gloss_to_sequence(glosses)
+            sequence = split_gloss_tokens(glosses)
             return {
                 "glosses": glosses,
                 "gloss_sequence": sequence,
@@ -913,7 +913,7 @@ def stage_generate(
                     # "YOUR FOOD HAVE"), which the pre-canonical pass could
                     # not see.
                     canonical_gloss = _normalise_gloss(" ".join(canonical), text)
-                    canonical = gloss_to_sequence(canonical_gloss)
+                    canonical = split_gloss_tokens(canonical_gloss)
                 if canonical:
                     used_context = bool(context_examples)
                     return {
@@ -944,7 +944,7 @@ def stage_generate(
     # adverb order, to-drop, have-insertion, etc.) so the fallback path
     # matches the curated references on the 6 shared exact misses.
     glosses = _normalise_gloss(glosses, text)
-    canonical = gloss_to_sequence(glosses)
+    canonical = split_gloss_tokens(glosses)
     return {
         "glosses": glosses,
         "gloss_sequence": canonical,
@@ -1014,11 +1014,16 @@ def sentence_hit_from_generated(
     return None
 
 
+def gloss_animation_name(token: str) -> str:
+    """File name the player requests for a canonical gloss token."""
+    return f"anim_gloss_{'_'.join(token.lower().split())}.json"
+
+
 def baked_gloss_animation_clips(gloss_sequence: list) -> list[dict]:
     """Baked avatar clips for a canonical gloss sequence, in signing order.
 
     The Unity bake writes one anim_gloss_<gloss>.json per gloss landmark
-    clip (184 glosses), so a novel sentence can be signed gloss by gloss
+    clip (275 glosses), so a novel sentence can be signed gloss by gloss
     instead of showing nothing. Tokens without a bake are skipped; the
     returned list keeps the gloss text so the UI can say exactly which
     glosses were signed.
@@ -1027,11 +1032,54 @@ def baked_gloss_animation_clips(gloss_sequence: list) -> list[dict]:
     for token in gloss_sequence or []:
         if not isinstance(token, str) or not token.strip():
             continue
-        slug = "_".join(token.lower().split())
-        name = f"anim_gloss_{slug}.json"
+        name = gloss_animation_name(token)
         if (ANIMATIONS_DIR / name).is_file():
             clips.append({"gloss": token, "url": f"/animations/{name}"})
     return clips
+
+
+def gloss_bake_coverage() -> dict:
+    """Every canonical gloss the curated corpus can emit, with bake status.
+
+    A bake can exist on disk and still be useless if the runtime emits a
+    different token. This mirrors the direct-lookup canonicalisation
+    (canonicalize + _normalise_gloss) so the report matches the playlist the
+    player will actually request.
+    """
+    from isl_grammar import canonicalize, split_gloss_tokens
+
+    mapping = load_mapping()
+    tokens: list[str] = []
+    missing_by_sentence: dict[str, list[str]] = {}
+    for sentence, entry in mapping.items():
+        if not isinstance(entry, dict):
+            continue
+        sequence, _dropped = canonicalize(gloss_to_sequence(entry.get("glosses", "")))
+        sequence = split_gloss_tokens(_normalise_gloss(" ".join(sequence), sentence))
+        tokens.extend(sequence)
+        missing = [
+            token
+            for token in sequence
+            if not (ANIMATIONS_DIR / gloss_animation_name(token)).is_file()
+        ]
+        if missing:
+            missing_by_sentence[sentence] = missing
+
+    unique = set(tokens)
+    missing = sorted({token for values in missing_by_sentence.values() for token in values})
+    bake_files = (
+        len(list(ANIMATIONS_DIR.glob("anim_gloss_*.json"))) if ANIMATIONS_DIR.exists() else 0
+    )
+    return {
+        "animations_dir": str(ANIMATIONS_DIR),
+        "sentences": len(mapping),
+        "canonical_tokens": len(tokens),
+        "unique_glosses": len(unique),
+        "covered_glosses": len(unique) - len(missing),
+        "missing_glosses": missing,
+        "sentences_with_missing": missing_by_sentence,
+        "bake_files": bake_files,
+    }
 
 
 def attach_baked_animation(result: dict, generated: dict) -> None:
@@ -1226,6 +1274,17 @@ def root():
     return {"message": "ISL Avatar Backend", "version": "2.0.0"}
 
 
+@app.get("/api/coverage")
+async def coverage():
+    """Baked-clip coverage for every canonical gloss the corpus can emit.
+
+    The avatar can only sign a token that has an anim_gloss_*.json bake in
+    ANIMATIONS_DIR. This is the live view of that mapping, so a deployment
+    can prove it has the corpus assets instead of trusting the repo checkout.
+    """
+    return gloss_bake_coverage()
+
+
 @app.get("/api/health")
 async def health():
     mapping = load_mapping()
@@ -1282,6 +1341,11 @@ async def health():
         "version": app.version,
         "landmark_files": landmark_files,
         "sentence_mappings": len(mapping),
+        "gloss_coverage": {
+            key: value
+            for key, value in gloss_bake_coverage().items()
+            if key not in ("animations_dir", "sentences_with_missing")
+        },
         "database": "connected" if db_ok else "disconnected",
         "database_error": db_error,
         "t5_model": "loaded" if is_model_available() else "not loaded",

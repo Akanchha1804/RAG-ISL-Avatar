@@ -29,11 +29,11 @@ import run_animation_eval as coverage  # noqa: E402
 GLOSS_CLIPS = REPO / "ISL_MediaPipe" / "gloss_landmarks.json"
 
 FLOORS = {
-    "n_tokens": 328,
-    "clip_hit_rate": 0.89,
-    "per_token_landmark_hit_rate": 0.87,
-    "refs.fully_animated": 68,
-    "vocabulary.animated_glosses": 186,
+    "n_tokens": 316,
+    "clip_hit_rate": 0.93,
+    "per_token_landmark_hit_rate": 1.0,
+    "refs.fully_animated": 101,
+    "vocabulary.animated_glosses": 275,
     "vocabulary.size": 4765,
 }
 
@@ -65,6 +65,9 @@ def test_coverage_does_not_regress(payload):
 def test_the_backlog_accounts_for_every_missing_token(payload):
     """A coverage failure must say which glosses are missing, not just a rate."""
     top = payload["missing_landmark_top"]
+    if payload["n_missing_landmark"] == 0:
+        assert top == []
+        return
     assert top, "no missing tokens recorded, but coverage is below 100%"
     assert payload["n_missing_landmark"] == payload["n_tokens"] - payload["n_landmark_hits"]
     # The payload reports the 20 most frequent misses, so this is a lower bound.

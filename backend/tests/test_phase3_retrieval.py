@@ -117,6 +117,30 @@ def test_clip_store_json_fallback_shapes():
     asyncio.run(main())
 
 
+def test_pg_corpus_row_keeps_its_baked_landmark_clip():
+    """A corpus-only sign has uid None but still carries its baked clip.
+
+    Regression: the PG record builder used to hardcode landmark_clip_url to
+    None whenever uid was empty, so newly baked ISL-CSLTR signs disappeared
+    from composed playback as soon as Postgres was authoritative.
+    """
+    from types import SimpleNamespace
+
+    import clip_store
+
+    row = SimpleNamespace(
+        uid=None,
+        landmark_clip="gloss_class.json",
+        landmark_file="i_am_sitting_in_the_class_landmarks.json",
+        duration=None,
+        category=None,
+    )
+    record = clip_store._pg_sign_to_record("CLASS", row)
+    assert record["source"] == clip_store.SOURCE_CORPUS
+    assert record["landmark_clip_url"] == "/landmarks/gloss_class.json"
+    assert record["sign_id"] is None
+
+
 def test_translate_animation_carries_retrieval_detail(client):
     resp = client.post("/api/translate", json={"text": "hello how are you"})
     assert resp.status_code == 200

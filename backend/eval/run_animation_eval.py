@@ -1,13 +1,13 @@
 """Animation asset harness (M6/M7 input, Phase 4): landmark-hit rates.
 
-For every ref's corrected tokens, resolves via animation_resolver (offline
-JSON registry, production files) and reports clip vs per-token landmark
-coverage plus the missing-token backlog (M5 coverage queue). Sentence-level
-playback uses the sentence file, so per-token landmark gaps only bite the
-composed path - both numbers are reported separately.
+For every ref's canonical sign sequence, resolves via animation_resolver
+(offline JSON registry, production files) and reports clip vs per-token
+landmark coverage plus the missing-token backlog (M5 coverage queue).
+Sentence-level playback uses the sentence file, so per-token landmark gaps only
+bite the composed path - both numbers are reported separately.
 
 Since Tier 2 the payload also rolls the same data up by sentence (how many
-references are signable end to end with the per-gloss clips) and against the
+references are signable end to end with the per-gloss bakes) and against the
 whole CISLR vocabulary (how much of the corpus has motion at all). The
 regression gate in `tests/test_coverage_gate.py` treats these as floors: the
 numbers may go up, never down without a deliberate change.
@@ -17,6 +17,7 @@ numbers may go up, never down without a deliberate change.
 
 import sys
 from collections import Counter
+from pathlib import Path
 
 import metrics_eval
 from metrics_eval import BACKEND_DIR
@@ -24,11 +25,18 @@ from metrics_eval import BACKEND_DIR
 sys.path.insert(0, str(BACKEND_DIR))
 
 import gloss_lookup  # noqa: E402
+import isl_grammar  # noqa: E402
 from animation_resolver import (  # noqa: E402
     load_gloss_landmarks,
     reset_registry,
     resolve_gloss_token,
 )
+
+ANIMATIONS_DIR = BACKEND_DIR / "animations"
+
+
+def _baked_gloss(token: str) -> Path:
+    return ANIMATIONS_DIR / f"anim_gloss_{'_'.join(token.lower().split())}.json"
 
 
 def compute() -> dict:
@@ -51,15 +59,20 @@ def compute() -> dict:
         total = clip_hits = landmark_hits = 0
         missing_clip: Counter = Counter()
         missing_landmark: Counter = Counter()
+        missing_bake: Counter = Counter()
         fully = partial = none = 0
 
         for r in refs:
-            # THANK YOU is one sign: score it as a unit, not as THANK + YOU.
-            raw = r["reference"].replace("THANK YOU", "THANK\x00YOU").split()
-            tokens = [t.replace("THANK\x00YOU", "THANK YOU") for t in raw]
+            # The avatar signs the grammar output, not the English words. Score
+            # that sequence against the baked clips the player actually runs.
+            tokens, _dropped = isl_grammar.canonicalize(r["reference"].split())
             ref_ok = 0
             for token in tokens:
                 total += 1
+                if _baked_gloss(token).is_file():
+                    ref_ok += 1
+                else:
+                    missing_bake[token] += 1
                 entry = resolve_gloss_token(token)
                 if entry is None:
                     missing_clip[token] += 1
@@ -71,7 +84,6 @@ def compute() -> dict:
                     missing_clip[token] += 1
                 if entry.get("landmark_clip_url"):
                     landmark_hits += 1
-                    ref_ok += 1
                 else:
                     missing_landmark[token] += 1
             if tokens:
@@ -111,6 +123,7 @@ def compute() -> dict:
         },
         "missing_clip_top": missing_clip.most_common(20),
         "missing_landmark_top": missing_landmark.most_common(20),
+        "missing_bake_top": missing_bake.most_common(20),
     }
 
 

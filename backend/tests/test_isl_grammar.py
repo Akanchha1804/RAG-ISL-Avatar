@@ -1,6 +1,14 @@
 """M4 Phase 1: canonical ISL grammar rules. No models (vocab falls back fine)."""
 
-from isl_grammar import canonicalize
+from isl_grammar import canonicalize, split_gloss_tokens
+
+
+def test_split_gloss_tokens_keeps_multiword_signs():
+    assert split_gloss_tokens("THANK YOU SO MUCH") == ["THANK YOU", "SO MUCH"]
+    assert split_gloss_tokens("A LOT") == ["A LOT"]
+    assert split_gloss_tokens("SOME ONE") == ["SOME ONE"]
+    assert split_gloss_tokens("TWO") == ["TWO"]
+    assert split_gloss_tokens("") == []
 
 
 def test_drops_articles_beverbs_modals():
@@ -16,8 +24,11 @@ def test_sov_single_verb_final():
 
 
 def test_multi_verb_keeps_stable_order():
-    seq = ["TURN", "ON", "LIGHT", "TURN", "OFF", "LIGHT"]
-    assert canonicalize(seq)[0] == seq
+    # OFF has no separate sign in the corpus vocabulary, so it is dropped and
+    # both TURN signs stay in place instead of one moving to the end.
+    assert canonicalize(["TURN", "ON", "LIGHT", "TURN", "OFF", "LIGHT"])[0] == [
+        "TURN", "ON", "LIGHT", "TURN", "LIGHT",
+    ]
 
 
 def test_wh_final():
@@ -78,7 +89,58 @@ def test_greeting_canonical_sign():
 
 def test_thank_you_merges_and_is_opaque():
     canon, _ = canonicalize(["THANK", "YOU", "SO", "MUCH"])
-    assert canon == ["THANK YOU", "SO", "MUCH"]
+    assert canon == ["THANK YOU", "SO MUCH"]
+
+
+def test_irregular_verbs_map_to_dictionary_lemmas(monkeypatch):
+    import gloss_lookup
+
+    monkeypatch.setattr(
+        gloss_lookup, "load_vocabulary",
+        lambda: {
+            "buy": {}, "run": {}, "see": {}, "leave": {},
+            "saw": {}, "left": {},
+        },
+    )
+    assert canonicalize(["I", "BOUGHT", "BAG"])[0] == ["I", "BAG", "BUY"]
+    assert canonicalize(["SHE", "RAN"])[0] == ["SHE", "RUN"]
+    # A surface form that is itself a dictionary gloss keeps its meaning.
+    assert canonicalize(["I", "SAW", "HIM"])[0] == ["I", "SAW", "HIM"]
+    assert canonicalize(["HE", "LEFT"])[0] == ["HE", "LEFT"]
+
+
+def test_irregular_verb_without_dictionary_lemma_stays(monkeypatch):
+    import gloss_lookup
+
+    monkeypatch.setattr(gloss_lookup, "load_vocabulary", lambda: {})
+    assert canonicalize(["I", "BOUGHT", "BAG"])[0] == ["I", "BOUGHT", "BAG"]
+
+
+def test_irregular_and_compound_signs():
+    assert canonicalize(["HE", "CAME", "TRAIN"])[0] == ["HE", "TRAIN", "COME"]
+    assert canonicalize(["I", "ENJOY", "A", "LOT"])[0] == ["I", "A LOT", "ENJOY"]
+    assert canonicalize(["I", "STOP", "BY", "SOMEONE"])[0] == [
+        "I", "SOME ONE", "STOP",
+    ]
+    assert canonicalize(["THANK", "YOU"])[0] == ["THANK YOU"]
+
+
+def test_amplifier_and_unsignable_particles_dropped():
+    assert canonicalize(["I", "AM", "SO", "SORRY"])[0] == ["I", "SORRY"]
+    assert canonicalize(["HE", "IS", "GOING", "INTO", "THE", "ROOM"])[0] == [
+        "HE", "ROOM", "GO",
+    ]
+    assert canonicalize(["LET", "HIM", "TAKE", "TIME"])[0] == [
+        "HIM", "TIME", "TAKE",
+    ]
+    canon, dropped = canonicalize(["I", "FINE", "SIR"])
+    assert canon == ["I", "FINE"]
+    assert "SIR" in dropped
+
+
+def test_punctuation_and_redacted_placeholder():
+    assert canonicalize(["I", "AM", "(AGE)"])[0] == ["I", "AGE"]
+    assert canonicalize(["MY", "NAME", "XXXXXXXX"])[0] == ["MY", "NAME"]
 
 
 def test_underscore_units_opaque():

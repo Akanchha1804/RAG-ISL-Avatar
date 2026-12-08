@@ -42,7 +42,12 @@ BaseOptions = mp.tasks.BaseOptions
 RunningMode = mp.tasks.vision.RunningMode
 
 
-def make_landmarkers():
+def make_landmarkers(include_hands=True):
+    """Create the landmarkers used by the two extraction passes.
+
+    Body-pose merging only needs pose landmarks; skipping the hand model in
+    that pass roughly halves its cost and cannot change the pose values.
+    """
     hand_options = mp.tasks.vision.HandLandmarkerOptions(
         base_options=BaseOptions(model_asset_path=str(HAND_MODEL)),
         running_mode=RunningMode.VIDEO,
@@ -61,7 +66,8 @@ def make_landmarkers():
         output_segmentation_masks=False,
     )
     return (
-        mp.tasks.vision.HandLandmarker.create_from_options(hand_options),
+        mp.tasks.vision.HandLandmarker.create_from_options(hand_options)
+        if include_hands else None,
         mp.tasks.vision.PoseLandmarker.create_from_options(pose_options),
     )
 
@@ -120,23 +126,25 @@ def process_video(video_path, hand_landmarker, pose_landmarker, output_dir,
         previous = timestamp_ms
         stream_ts = timestamp_ms + timestamp_offset
 
-        hand_result = hand_landmarker.detect_for_video(image, stream_ts)
         pose_result = pose_landmarker.detect_for_video(image, stream_ts)
 
         hands = []
-        for i, hand in enumerate(hand_result.hand_landmarks):
-            info = {"hand_index": i, "landmarks": points(hand)}
-            # Metric 3D for the same 21 joints, in metres with the origin at the
-            # hand's own centre. The image landmarks carry a z that is only
-            # weakly scaled, which squashes fingertips that point at the camera:
-            # measured 28 degrees of finger-direction error against this set.
-            if i < len(hand_result.hand_world_landmarks) and hand_result.hand_world_landmarks[i]:
-                info["world"] = points(hand_result.hand_world_landmarks[i], world=True)
-            if i < len(hand_result.handedness) and hand_result.handedness[i]:
-                category = hand_result.handedness[i][0]
-                info["handedness"] = category.category_name
-                info["handedness_score"] = category.score
-            hands.append(info)
+        if hand_landmarker is not None:
+            hand_result = hand_landmarker.detect_for_video(image, stream_ts)
+            for i, hand in enumerate(hand_result.hand_landmarks):
+                info = {"hand_index": i, "landmarks": points(hand)}
+                # Metric 3D for the same 21 joints, in metres with the origin at
+                # the hand's own centre. The image landmarks carry a z that is
+                # only weakly scaled, which squashes fingertips that point at
+                # the camera: measured 28 degrees of finger-direction error
+                # against this set.
+                if i < len(hand_result.hand_world_landmarks) and hand_result.hand_world_landmarks[i]:
+                    info["world"] = points(hand_result.hand_world_landmarks[i], world=True)
+                if i < len(hand_result.handedness) and hand_result.handedness[i]:
+                    category = hand_result.handedness[i][0]
+                    info["handedness"] = category.category_name
+                    info["handedness_score"] = category.score
+                hands.append(info)
 
         pose = None
         if pose_result.pose_landmarks:

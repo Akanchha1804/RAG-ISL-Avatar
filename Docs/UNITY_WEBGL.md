@@ -70,7 +70,7 @@ last `Signing: <gloss>` stayed on screen while the sentence restarted) and a sig
 played on the wrong arm when the label flipped mid-clip.
 
 - `ISL_MediaPipe/scripts/add_gloss_pose.py --all --skip-existing` now merges body pose
-  into all 186 ready gloss clips (`output_landmarks_pose/gloss_*.json`), keeping the
+  into all 275 ready gloss clips (`output_landmarks_pose/gloss_*.json`), keeping the
   cleaned handshape and frame timing.
 - `SignBake` prefers the pose clip by filename, so every `anim_gloss_*.json` carries
   `hasPose: true` and the same frame count as its source.
@@ -105,6 +105,22 @@ clip for every word.
 - `backend/tests/test_sentence_clip_quality.py` pins the real rest take as rejected and a
   real signing clip (`anim_help_me.json`) as accepted;
   `backend/tests/test_baked_animation.py` covers the fallback.
+
+### Hands-at-sides idle stance (2026-12-06)
+
+`anim_rest.json` is the one-frame clip the player applies before a result and after a
+sequence finishes, because the VRM's own rest pose is a T-pose. It used to be the
+component-wise mean of every clip's first frame; clip openings are mid-sign, so the
+avatar sat in a half-raised, asymmetric stance.
+
+- `backend/make_idle_pose.py` now solves the arms on the VRM skeleton instead: both
+  wrists hang beside the thighs, the elbows keep a ~20 degree bend, the fingers point
+  down with the palms towards the legs, and the finger joints get an even 14/20/10
+  degree curl instead of rotations averaged from landmarks.
+- The wrists need an outward offset (about 0.105 m from the shoulder joint) to clear the
+  jeans; keeping them at the shoulder's own x hid the hands inside the mesh.
+- This is a data-only change: both renderers read the same JSON, so neither the C# player
+  nor the Unity WebGL artifact was rebuilt.
 
 
 ## Design
@@ -200,7 +216,7 @@ two are different assets: a source video is reference footage, not an avatar
 animation. When they diverge the result panel reports the missing sign instead
 of faking it.
 
-To make a new gloss signable, run the same three offline passes the 186
+To make a new gloss signable, run the same three offline passes the 275
 existing glosses use (all are resume-safe):
 
 ```powershell
@@ -227,15 +243,44 @@ $env:ISL_BAKE_CLIPS = "gloss_late,gloss_again"
 Commit the new `ISL_MediaPipe/output_landmarks/gloss_*.json`,
 `ISL_MediaPipe/output_landmarks_pose/gloss_*.json`,
 `ISL_MediaPipe/gloss_landmarks.json`, `gloss_targets.txt`, and
-`backend/animations/anim_gloss_*.json`, then rebuild the backend image so the
-served `/animations` mount contains them. Restarting with
-`ISL_SEED_CLIPS=1` re-seeds the Postgres inventory so its `uid` matches the
-baked recording (the seed prefers the ready landmark uid).
+`backend/animations/anim_gloss_*.json`. Compose mounts `backend/animations`
+into the backend, so the bake is playable on the next request; restart the
+backend so `ISL_SEED_CLIPS=1` re-seeds the Postgres inventory. The seed makes
+corpus-only signs store their `gloss_landmarks.json` clip; without a re-seed the
+database can keep an older row with no clip and the composed playlist reports
+the sign as unsupported even though the bake exists.
 `backend/tests/test_gloss_coverage.py` fails if a target in
 `gloss_targets.txt` has no bake, `backend/tests/test_gloss_source_match.py`
 fails if the reference uid and the baked clip disagree, and
 `backend/tests/test_body_placement.py` checks chest-level placement and the
-resting arm.
+resting arm. After a deploy, prove the *running server* has the bakes:
+
+```powershell
+python backend\scripts\verify_live_coverage.py --base-url http://localhost:8000
+```
+
+It exits non-zero and lists missing glosses. This is not the same check as the
+test suite: the suite reads the working tree, while `/api/coverage` reads the
+backend container's `/app/animations`.
+
+### Words without a CISLR dictionary video
+
+Some curated signs live only next to an ISL-CSLTR sentence video
+(`Videos_Sentence_Level/<sentence>/<word>.MP4`) or only as extracted
+keyframes (`Frames_Word_Level/<WORD>/*.jpg`). `scripts/build_curated_clips.py`
+handles both, runs the same hand and pose passes, and writes the merged clip:
+
+```powershell
+cd ISL_MediaPipe
+.\.venv312\Scripts\python.exe scripts\build_curated_clips.py
+# one or more keys:
+.\.venv312\Scripts\python.exe scripts\build_curated_clips.py --only "care,a lot,so much"
+```
+
+The script records the source clip stem as the mapping `uid` and
+`source: isl_csltr`, so the source panel and the bake cannot point at
+different takes. Frame-only signs are sparse keyframes, so they are written at
+8 fps to stay readable; they are real corpus footage, not interpolated motion.
 
 ## Acceptance checks
 
@@ -313,4 +358,4 @@ cd backend
 .venv\Scripts\python.exe eval\run_retrieval_eval.py
 ```
 
-Backend suite at the time of writing: **252 passed, 0 failed** (2026-12-06; includes the evaluation-persistence, session, rating, gloss-coverage, landmark-hygiene, sentence-clip-quality and body-placement tests). Frontend: **41 passed** (8 files).
+Backend suite at the time of writing: **264 passed, 0 failed** (2026-12-06; includes the evaluation-persistence, session, rating, gloss-coverage, landmark-hygiene, landmark-accuracy, sentence-clip-quality, body-placement and idle-pose tests). Frontend: **41 passed** (8 files).

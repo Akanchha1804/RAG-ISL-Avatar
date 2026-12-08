@@ -1,0 +1,2991 @@
+{
+  "summary": {
+    "files": 102,
+    "frames": 6002,
+    "hand_frames": 5695,
+    "pose_frames": 0,
+    "hand_frame_rate": 0.9488503832055981,
+    "pose_frame_rate": 0.0,
+    "hands_1": 2726,
+    "hands_2": 2969,
+    "hands_0": 307,
+    "files_with_hands": 102,
+    "label_agreement": 0.0,
+    "label_samples": 0,
+    "clips_with_label_flip": 0,
+    "label_flip_transitions": 0,
+    "duplicate_label_frames": 0,
+    "clips_with_duplicates": 0,
+    "clips_with_gap": 44,
+    "longest_gap_seconds": 0.48,
+    "empty_frames": 307,
+    "wrist_ratio": {
+      "n": 0,
+      "le_0.1": 0.0,
+      "le_0.2": 0.0
+    },
+    "jitter": {
+      "n": 0
+    }
+  },
+  "clips": [
+    {
+      "frames": 330,
+      "fps": 25.0,
+      "hand_frames": 231,
+      "pose_frames": 0,
+      "hands_1": 16,
+      "hands_2": 215,
+      "hands_0": 99,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 61,
+      "longest_interior_gap": 1,
+      "longest_interior_gap_seconds": 0.04,
+      "empty_frames": 99,
+      "single_share": 0.06926406926406926,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 2.44,
+      "file": "_4oE2cTO6V4_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 25,
+      "fps": 25.0,
+      "hand_frames": 25,
+      "pose_frames": 0,
+      "hands_1": 25,
+      "hands_2": 0,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 1.0,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "are_you_free_today_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 46,
+      "fps": 25.0,
+      "hand_frames": 46,
+      "pose_frames": 0,
+      "hands_1": 23,
+      "hands_2": 23,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.5,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "are_you_hiding_something_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 50,
+      "pose_frames": 0,
+      "hands_1": 16,
+      "hands_2": 34,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.32,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "bring_water_for_me_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 48,
+      "pose_frames": 0,
+      "hands_1": 48,
+      "hands_2": 0,
+      "hands_0": 2,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 2,
+      "longest_interior_gap": 2,
+      "longest_interior_gap_seconds": 0.08,
+      "empty_frames": 2,
+      "single_share": 1.0,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.08,
+      "file": "can_i_help_you_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 25,
+      "fps": 25.0,
+      "hand_frames": 25,
+      "pose_frames": 0,
+      "hands_1": 6,
+      "hands_2": 19,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.24,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "can_you_repeat_that_please_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 48,
+      "pose_frames": 0,
+      "hands_1": 28,
+      "hands_2": 20,
+      "hands_0": 2,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 2,
+      "longest_interior_gap": 2,
+      "longest_interior_gap_seconds": 0.08,
+      "empty_frames": 2,
+      "single_share": 0.5833333333333334,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.08,
+      "file": "comb_your_hair_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 50,
+      "pose_frames": 0,
+      "hands_1": 39,
+      "hands_2": 11,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.78,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "congratulations_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 49,
+      "fps": 25.0,
+      "hand_frames": 48,
+      "pose_frames": 0,
+      "hands_1": 18,
+      "hands_2": 30,
+      "hands_0": 1,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 1,
+      "longest_interior_gap": 1,
+      "longest_interior_gap_seconds": 0.04,
+      "empty_frames": 1,
+      "single_share": 0.375,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.04,
+      "file": "could_you_please_talk_slower_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 49,
+      "fps": 25.0,
+      "hand_frames": 49,
+      "pose_frames": 0,
+      "hands_1": 42,
+      "hands_2": 7,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.8571428571428571,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "do_me_a_favour_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 49,
+      "fps": 25.0,
+      "hand_frames": 49,
+      "pose_frames": 0,
+      "hands_1": 21,
+      "hands_2": 28,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.42857142857142855,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "do_not_abuse_him_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 75,
+      "fps": 25.0,
+      "hand_frames": 73,
+      "pose_frames": 0,
+      "hands_1": 58,
+      "hands_2": 15,
+      "hands_0": 2,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 2,
+      "longest_interior_gap": 2,
+      "longest_interior_gap_seconds": 0.08,
+      "empty_frames": 2,
+      "single_share": 0.7945205479452054,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.08,
+      "file": "do_not_be_stubborn_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 50,
+      "pose_frames": 0,
+      "hands_1": 30,
+      "hands_2": 20,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.6,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "do_not_hurt_me_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 50,
+      "pose_frames": 0,
+      "hands_1": 28,
+      "hands_2": 22,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.56,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "do_not_make_me_angry_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 48,
+      "pose_frames": 0,
+      "hands_1": 27,
+      "hands_2": 21,
+      "hands_0": 2,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 2,
+      "longest_interior_gap": 2,
+      "longest_interior_gap_seconds": 0.08,
+      "empty_frames": 2,
+      "single_share": 0.5625,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.08,
+      "file": "do_not_take_it_to_the_heart_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 74,
+      "fps": 25.0,
+      "hand_frames": 74,
+      "pose_frames": 0,
+      "hands_1": 50,
+      "hands_2": 24,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.6756756756756757,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "do_not_worry_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 48,
+      "pose_frames": 0,
+      "hands_1": 13,
+      "hands_2": 35,
+      "hands_0": 2,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 2,
+      "longest_interior_gap": 2,
+      "longest_interior_gap_seconds": 0.08,
+      "empty_frames": 2,
+      "single_share": 0.2708333333333333,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.08,
+      "file": "do_you_need_something_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 49,
+      "fps": 25.0,
+      "hand_frames": 47,
+      "pose_frames": 0,
+      "hands_1": 24,
+      "hands_2": 23,
+      "hands_0": 2,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 2,
+      "longest_interior_gap": 2,
+      "longest_interior_gap_seconds": 0.08,
+      "empty_frames": 2,
+      "single_share": 0.5106382978723404,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.08,
+      "file": "go_and_sleep_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 49,
+      "fps": 25.0,
+      "hand_frames": 49,
+      "pose_frames": 0,
+      "hands_1": 42,
+      "hands_2": 7,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.8571428571428571,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "had_your_food_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 43,
+      "pose_frames": 0,
+      "hands_1": 27,
+      "hands_2": 16,
+      "hands_0": 7,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 5,
+      "longest_interior_gap": 5,
+      "longest_interior_gap_seconds": 0.2,
+      "empty_frames": 7,
+      "single_share": 0.627906976744186,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.2,
+      "file": "he_came_by_train_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 100,
+      "fps": 25.0,
+      "hand_frames": 98,
+      "pose_frames": 0,
+      "hands_1": 70,
+      "hands_2": 28,
+      "hands_0": 2,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 1,
+      "longest_interior_gap": 1,
+      "longest_interior_gap_seconds": 0.04,
+      "empty_frames": 2,
+      "single_share": 0.7142857142857143,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.04,
+      "file": "He_is_going_into_the_room_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 25,
+      "fps": 25.0,
+      "hand_frames": 22,
+      "pose_frames": 0,
+      "hands_1": 19,
+      "hands_2": 3,
+      "hands_0": 3,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 3,
+      "longest_interior_gap": 3,
+      "longest_interior_gap_seconds": 0.12,
+      "empty_frames": 3,
+      "single_share": 0.8636363636363636,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.12,
+      "file": "he_is_on_the_way_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 39,
+      "pose_frames": 0,
+      "hands_1": 29,
+      "hands_2": 10,
+      "hands_0": 11,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 4,
+      "longest_interior_gap": 4,
+      "longest_interior_gap_seconds": 0.16,
+      "empty_frames": 11,
+      "single_share": 0.7435897435897436,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.16,
+      "file": "he_she_is_my_friend_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 75,
+      "fps": 25.0,
+      "hand_frames": 71,
+      "pose_frames": 0,
+      "hands_1": 28,
+      "hands_2": 43,
+      "hands_0": 4,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 2,
+      "longest_interior_gap": 2,
+      "longest_interior_gap_seconds": 0.08,
+      "empty_frames": 4,
+      "single_share": 0.39436619718309857,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.08,
+      "file": "he_would_be_coming_today_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 20,
+      "fps": 25.0,
+      "hand_frames": 20,
+      "pose_frames": 0,
+      "hands_1": 4,
+      "hands_2": 16,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.2,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "help_me_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 99,
+      "fps": 25.0,
+      "hand_frames": 77,
+      "pose_frames": 0,
+      "hands_1": 31,
+      "hands_2": 46,
+      "hands_0": 22,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 12,
+      "longest_interior_gap": 12,
+      "longest_interior_gap_seconds": 0.48,
+      "empty_frames": 22,
+      "single_share": 0.4025974025974026,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.48,
+      "file": "hi_how_are_you_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 23,
+      "fps": 25.0,
+      "hand_frames": 23,
+      "pose_frames": 0,
+      "hands_1": 23,
+      "hands_2": 0,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 1.0,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "how_are_things_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 21,
+      "fps": 25.0,
+      "hand_frames": 20,
+      "pose_frames": 0,
+      "hands_1": 17,
+      "hands_2": 3,
+      "hands_0": 1,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 1,
+      "longest_interior_gap": 1,
+      "longest_interior_gap_seconds": 0.04,
+      "empty_frames": 1,
+      "single_share": 0.85,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.04,
+      "file": "how_can_i_help_you_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 49,
+      "fps": 25.0,
+      "hand_frames": 45,
+      "pose_frames": 0,
+      "hands_1": 23,
+      "hands_2": 22,
+      "hands_0": 4,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 4,
+      "longest_interior_gap": 4,
+      "longest_interior_gap_seconds": 0.16,
+      "empty_frames": 4,
+      "single_share": 0.5111111111111111,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.16,
+      "file": "how_can_i_trust_you_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 100,
+      "fps": 25.0,
+      "hand_frames": 100,
+      "pose_frames": 0,
+      "hands_1": 8,
+      "hands_2": 92,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.08,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "how_dare_you_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 49,
+      "fps": 25.0,
+      "hand_frames": 49,
+      "pose_frames": 0,
+      "hands_1": 21,
+      "hands_2": 28,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.42857142857142855,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "how_old_are_you_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 49,
+      "fps": 25.0,
+      "hand_frames": 49,
+      "pose_frames": 0,
+      "hands_1": 13,
+      "hands_2": 36,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.2653061224489796,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "i_am_(age)_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 74,
+      "fps": 25.0,
+      "hand_frames": 74,
+      "pose_frames": 0,
+      "hands_1": 30,
+      "hands_2": 44,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.40540540540540543,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "i_am_afraid_of_that_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 75,
+      "fps": 25.0,
+      "hand_frames": 75,
+      "pose_frames": 0,
+      "hands_1": 22,
+      "hands_2": 53,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.29333333333333333,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "i_am_crying_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 98,
+      "fps": 25.0,
+      "hand_frames": 94,
+      "pose_frames": 0,
+      "hands_1": 60,
+      "hands_2": 34,
+      "hands_0": 4,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 4,
+      "longest_interior_gap": 4,
+      "longest_interior_gap_seconds": 0.16,
+      "empty_frames": 4,
+      "single_share": 0.6382978723404256,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.16,
+      "file": "i_am_feeling_bored_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 50,
+      "pose_frames": 0,
+      "hands_1": 31,
+      "hands_2": 19,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.62,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "i_am_feeling_cold_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 50,
+      "pose_frames": 0,
+      "hands_1": 6,
+      "hands_2": 44,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.12,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "i_am_fine._thank_you_sir_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 49,
+      "fps": 25.0,
+      "hand_frames": 43,
+      "pose_frames": 0,
+      "hands_1": 22,
+      "hands_2": 21,
+      "hands_0": 6,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 4,
+      "longest_interior_gap": 4,
+      "longest_interior_gap_seconds": 0.16,
+      "empty_frames": 6,
+      "single_share": 0.5116279069767442,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.16,
+      "file": "i_am_hungry_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 74,
+      "fps": 25.0,
+      "hand_frames": 65,
+      "pose_frames": 0,
+      "hands_1": 27,
+      "hands_2": 38,
+      "hands_0": 9,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 4,
+      "longest_interior_gap": 4,
+      "longest_interior_gap_seconds": 0.16,
+      "empty_frames": 9,
+      "single_share": 0.4153846153846154,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.16,
+      "file": "i_am_in_dilemma_what_to_do_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 48,
+      "fps": 25.0,
+      "hand_frames": 48,
+      "pose_frames": 0,
+      "hands_1": 23,
+      "hands_2": 25,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.4791666666666667,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "i_am_not_really_sure_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 49,
+      "fps": 25.0,
+      "hand_frames": 49,
+      "pose_frames": 0,
+      "hands_1": 26,
+      "hands_2": 23,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.5306122448979592,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "i_am_really_grateful_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 47,
+      "pose_frames": 0,
+      "hands_1": 27,
+      "hands_2": 20,
+      "hands_0": 3,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 3,
+      "longest_interior_gap": 3,
+      "longest_interior_gap_seconds": 0.12,
+      "empty_frames": 3,
+      "single_share": 0.574468085106383,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.12,
+      "file": "i_am_sitting_in_the_class_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 25,
+      "fps": 25.0,
+      "hand_frames": 25,
+      "pose_frames": 0,
+      "hands_1": 10,
+      "hands_2": 15,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.4,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "i_am_so_sorry_to_hear_that_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 47,
+      "fps": 25.0,
+      "hand_frames": 47,
+      "pose_frames": 0,
+      "hands_1": 32,
+      "hands_2": 15,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.6808510638297872,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "i_am_suffering_from_fever_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 75,
+      "fps": 25.0,
+      "hand_frames": 70,
+      "pose_frames": 0,
+      "hands_1": 24,
+      "hands_2": 46,
+      "hands_0": 5,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 3,
+      "longest_interior_gap": 3,
+      "longest_interior_gap_seconds": 0.12,
+      "empty_frames": 5,
+      "single_share": 0.34285714285714286,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.12,
+      "file": "i_am_tired_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 50,
+      "pose_frames": 0,
+      "hands_1": 8,
+      "hands_2": 42,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.16,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "i_am_very_happy_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 48,
+      "pose_frames": 0,
+      "hands_1": 39,
+      "hands_2": 9,
+      "hands_0": 2,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 2,
+      "longest_interior_gap": 2,
+      "longest_interior_gap_seconds": 0.08,
+      "empty_frames": 2,
+      "single_share": 0.8125,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.08,
+      "file": "i_can_not_help_you_there_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 50,
+      "pose_frames": 0,
+      "hands_1": 17,
+      "hands_2": 33,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.34,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "i_do_not_agree_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 100,
+      "fps": 25.0,
+      "hand_frames": 98,
+      "pose_frames": 0,
+      "hands_1": 54,
+      "hands_2": 44,
+      "hands_0": 2,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 2,
+      "longest_interior_gap": 2,
+      "longest_interior_gap_seconds": 0.08,
+      "empty_frames": 2,
+      "single_share": 0.5510204081632653,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.08,
+      "file": "i_do_not_like_it_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 74,
+      "fps": 25.0,
+      "hand_frames": 70,
+      "pose_frames": 0,
+      "hands_1": 42,
+      "hands_2": 28,
+      "hands_0": 4,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 2,
+      "longest_interior_gap": 2,
+      "longest_interior_gap_seconds": 0.08,
+      "empty_frames": 4,
+      "single_share": 0.6,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.08,
+      "file": "i_do_not_mean_it_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 68,
+      "fps": 25.0,
+      "hand_frames": 66,
+      "pose_frames": 0,
+      "hands_1": 33,
+      "hands_2": 33,
+      "hands_0": 2,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 2,
+      "longest_interior_gap": 2,
+      "longest_interior_gap_seconds": 0.08,
+      "empty_frames": 2,
+      "single_share": 0.5,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.08,
+      "file": "i_dont_agree_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 49,
+      "pose_frames": 0,
+      "hands_1": 20,
+      "hands_2": 29,
+      "hands_0": 1,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 1,
+      "longest_interior_gap": 1,
+      "longest_interior_gap_seconds": 0.04,
+      "empty_frames": 1,
+      "single_share": 0.40816326530612246,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.04,
+      "file": "i_enjoyed_a_lot_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 49,
+      "fps": 25.0,
+      "hand_frames": 49,
+      "pose_frames": 0,
+      "hands_1": 36,
+      "hands_2": 13,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.7346938775510204,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "i_got_hurt_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 75,
+      "fps": 25.0,
+      "hand_frames": 75,
+      "pose_frames": 0,
+      "hands_1": 17,
+      "hands_2": 58,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.22666666666666666,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "i_like_you_i_love_you_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 74,
+      "fps": 25.0,
+      "hand_frames": 74,
+      "pose_frames": 0,
+      "hands_1": 18,
+      "hands_2": 56,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.24324324324324326,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "i_need_water_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 50,
+      "pose_frames": 0,
+      "hands_1": 15,
+      "hands_2": 35,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.3,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "i_promise_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 49,
+      "fps": 25.0,
+      "hand_frames": 49,
+      "pose_frames": 0,
+      "hands_1": 11,
+      "hands_2": 38,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.22448979591836735,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "i_really_appreciate_it_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 50,
+      "pose_frames": 0,
+      "hands_1": 31,
+      "hands_2": 19,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.62,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "i_somehow_got_to_know_about_it_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 121,
+      "fps": 25.0,
+      "hand_frames": 121,
+      "pose_frames": 0,
+      "hands_1": 44,
+      "hands_2": 77,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.36363636363636365,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "i_was_stopped_by_some_one_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 49,
+      "fps": 25.0,
+      "hand_frames": 49,
+      "pose_frames": 0,
+      "hands_1": 9,
+      "hands_2": 40,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.1836734693877551,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "it_does_not_make_any_difference_to_me_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 74,
+      "fps": 25.0,
+      "hand_frames": 74,
+      "pose_frames": 0,
+      "hands_1": 22,
+      "hands_2": 52,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.2972972972972973,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "it_was_nice_chatting_with_you_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 75,
+      "fps": 25.0,
+      "hand_frames": 75,
+      "pose_frames": 0,
+      "hands_1": 9,
+      "hands_2": 66,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.12,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "let_him_take_time_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 49,
+      "fps": 25.0,
+      "hand_frames": 49,
+      "pose_frames": 0,
+      "hands_1": 23,
+      "hands_2": 26,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.46938775510204084,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "my_name_is_xxxxxxxx_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 50,
+      "pose_frames": 0,
+      "hands_1": 22,
+      "hands_2": 28,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.44,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "nice_to_meet_you_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 52,
+      "fps": 25.0,
+      "hand_frames": 52,
+      "pose_frames": 0,
+      "hands_1": 30,
+      "hands_2": 22,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.5769230769230769,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "No_need_to_worry_dont_worry_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 100,
+      "fps": 25.0,
+      "hand_frames": 99,
+      "pose_frames": 0,
+      "hands_1": 66,
+      "hands_2": 33,
+      "hands_0": 1,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 1,
+      "longest_interior_gap": 1,
+      "longest_interior_gap_seconds": 0.04,
+      "empty_frames": 1,
+      "single_share": 0.6666666666666666,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.04,
+      "file": "now_onwards_he_will_never_hurt_you_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 75,
+      "fps": 25.0,
+      "hand_frames": 75,
+      "pose_frames": 0,
+      "hands_1": 40,
+      "hands_2": 35,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.5333333333333333,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "pour_some_more_water_into_the_glass_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 74,
+      "fps": 25.0,
+      "hand_frames": 65,
+      "pose_frames": 0,
+      "hands_1": 43,
+      "hands_2": 22,
+      "hands_0": 9,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 5,
+      "longest_interior_gap": 5,
+      "longest_interior_gap_seconds": 0.2,
+      "empty_frames": 9,
+      "single_share": 0.6615384615384615,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.2,
+      "file": "prepare_the_bed_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 75,
+      "fps": 25.0,
+      "hand_frames": 73,
+      "pose_frames": 0,
+      "hands_1": 42,
+      "hands_2": 31,
+      "hands_0": 2,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 2,
+      "longest_interior_gap": 2,
+      "longest_interior_gap_seconds": 0.08,
+      "empty_frames": 2,
+      "single_share": 0.5753424657534246,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.08,
+      "file": "serve_the_food_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 49,
+      "fps": 25.0,
+      "hand_frames": 44,
+      "pose_frames": 0,
+      "hands_1": 28,
+      "hands_2": 16,
+      "hands_0": 5,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 3,
+      "longest_interior_gap": 3,
+      "longest_interior_gap_seconds": 0.12,
+      "empty_frames": 5,
+      "single_share": 0.6363636363636364,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.12,
+      "file": "shall_we_go_outside_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 74,
+      "fps": 25.0,
+      "hand_frames": 67,
+      "pose_frames": 0,
+      "hands_1": 28,
+      "hands_2": 39,
+      "hands_0": 7,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 5,
+      "longest_interior_gap": 5,
+      "longest_interior_gap_seconds": 0.2,
+      "empty_frames": 7,
+      "single_share": 0.417910447761194,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.2,
+      "file": "speak_softly_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 45,
+      "pose_frames": 0,
+      "hands_1": 17,
+      "hands_2": 28,
+      "hands_0": 5,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 4,
+      "longest_interior_gap": 4,
+      "longest_interior_gap_seconds": 0.16,
+      "empty_frames": 5,
+      "single_share": 0.37777777777777777,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.16,
+      "file": "take_care_of_yourself_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 74,
+      "fps": 25.0,
+      "hand_frames": 74,
+      "pose_frames": 0,
+      "hands_1": 37,
+      "hands_2": 37,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.5,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "tell_me_truth_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 41,
+      "pose_frames": 0,
+      "hands_1": 18,
+      "hands_2": 23,
+      "hands_0": 9,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 9,
+      "longest_interior_gap": 9,
+      "longest_interior_gap_seconds": 0.36,
+      "empty_frames": 9,
+      "single_share": 0.43902439024390244,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.36,
+      "file": "thank_you_so_much_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 75,
+      "fps": 25.0,
+      "hand_frames": 75,
+      "pose_frames": 0,
+      "hands_1": 54,
+      "hands_2": 21,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.72,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "that_is_so_kind_of_you_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 37,
+      "fps": 25.0,
+      "hand_frames": 37,
+      "pose_frames": 0,
+      "hands_1": 30,
+      "hands_2": 7,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.8108108108108109,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "This_place_is_beautiful_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 75,
+      "fps": 25.0,
+      "hand_frames": 75,
+      "pose_frames": 0,
+      "hands_1": 8,
+      "hands_2": 67,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.10666666666666667,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "try_to_understand_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 49,
+      "fps": 25.0,
+      "hand_frames": 49,
+      "pose_frames": 0,
+      "hands_1": 38,
+      "hands_2": 11,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.7755102040816326,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "turn_on_light_turn_off_light_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 75,
+      "fps": 25.0,
+      "hand_frames": 55,
+      "pose_frames": 0,
+      "hands_1": 22,
+      "hands_2": 33,
+      "hands_0": 20,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 7,
+      "longest_interior_gap": 7,
+      "longest_interior_gap_seconds": 0.28,
+      "empty_frames": 20,
+      "single_share": 0.4,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.28,
+      "file": "we_are_all_with_you_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 36,
+      "pose_frames": 0,
+      "hands_1": 36,
+      "hands_2": 0,
+      "hands_0": 14,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 10,
+      "longest_interior_gap": 10,
+      "longest_interior_gap_seconds": 0.4,
+      "empty_frames": 14,
+      "single_share": 1.0,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.4,
+      "file": "wear_the_shirt_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 50,
+      "pose_frames": 0,
+      "hands_1": 17,
+      "hands_2": 33,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.34,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "what_are_you_doing_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 74,
+      "fps": 25.0,
+      "hand_frames": 74,
+      "pose_frames": 0,
+      "hands_1": 35,
+      "hands_2": 39,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.47297297297297297,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "what_did_you_tell_him_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 49,
+      "fps": 25.0,
+      "hand_frames": 47,
+      "pose_frames": 0,
+      "hands_1": 11,
+      "hands_2": 36,
+      "hands_0": 2,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 2,
+      "longest_interior_gap": 2,
+      "longest_interior_gap_seconds": 0.08,
+      "empty_frames": 2,
+      "single_share": 0.23404255319148937,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.08,
+      "file": "what_do_you_do_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 25,
+      "fps": 25.0,
+      "hand_frames": 25,
+      "pose_frames": 0,
+      "hands_1": 8,
+      "hands_2": 17,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.32,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "what_do_you_think_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 49,
+      "fps": 25.0,
+      "hand_frames": 49,
+      "pose_frames": 0,
+      "hands_1": 27,
+      "hands_2": 22,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.5510204081632653,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "what_do_you_want_to_become_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 74,
+      "fps": 25.0,
+      "hand_frames": 69,
+      "pose_frames": 0,
+      "hands_1": 24,
+      "hands_2": 45,
+      "hands_0": 5,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 2,
+      "longest_interior_gap": 2,
+      "longest_interior_gap_seconds": 0.08,
+      "empty_frames": 5,
+      "single_share": 0.34782608695652173,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.08,
+      "file": "what_happened_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 49,
+      "fps": 25.0,
+      "hand_frames": 48,
+      "pose_frames": 0,
+      "hands_1": 27,
+      "hands_2": 21,
+      "hands_0": 1,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 1,
+      "longest_interior_gap": 1,
+      "longest_interior_gap_seconds": 0.04,
+      "empty_frames": 1,
+      "single_share": 0.5625,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.04,
+      "file": "what_have_you_planned_for_your_career_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 50,
+      "pose_frames": 0,
+      "hands_1": 19,
+      "hands_2": 31,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.38,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "what_is_your_phone_number_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 25,
+      "fps": 25.0,
+      "hand_frames": 25,
+      "pose_frames": 0,
+      "hands_1": 5,
+      "hands_2": 20,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.2,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "what_you_want_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 49,
+      "fps": 25.0,
+      "hand_frames": 49,
+      "pose_frames": 0,
+      "hands_1": 49,
+      "hands_2": 0,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 1.0,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "when_will_the_train_leave_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 25,
+      "fps": 25.0,
+      "hand_frames": 19,
+      "pose_frames": 0,
+      "hands_1": 11,
+      "hands_2": 8,
+      "hands_0": 6,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 5,
+      "longest_interior_gap": 5,
+      "longest_interior_gap_seconds": 0.2,
+      "empty_frames": 6,
+      "single_share": 0.5789473684210527,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.2,
+      "file": "where_are_you_from_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 48,
+      "pose_frames": 0,
+      "hands_1": 32,
+      "hands_2": 16,
+      "hands_0": 2,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 2,
+      "longest_interior_gap": 2,
+      "longest_interior_gap_seconds": 0.08,
+      "empty_frames": 2,
+      "single_share": 0.6666666666666666,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.08,
+      "file": "which_college_school_are_you_from_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 49,
+      "pose_frames": 0,
+      "hands_1": 34,
+      "hands_2": 15,
+      "hands_0": 1,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 1,
+      "longest_interior_gap": 1,
+      "longest_interior_gap_seconds": 0.04,
+      "empty_frames": 1,
+      "single_share": 0.6938775510204082,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.04,
+      "file": "who_are_you_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 49,
+      "fps": 25.0,
+      "hand_frames": 49,
+      "pose_frames": 0,
+      "hands_1": 19,
+      "hands_2": 30,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.3877551020408163,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "why_are_you_angry_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 50,
+      "pose_frames": 0,
+      "hands_1": 13,
+      "hands_2": 37,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.26,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "why_are_you_crying_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 75,
+      "fps": 25.0,
+      "hand_frames": 75,
+      "pose_frames": 0,
+      "hands_1": 33,
+      "hands_2": 42,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.44,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "why_are_you_disappointed_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 25,
+      "fps": 25.0,
+      "hand_frames": 25,
+      "pose_frames": 0,
+      "hands_1": 11,
+      "hands_2": 14,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.44,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "you_are_bad_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 25,
+      "fps": 25.0,
+      "hand_frames": 25,
+      "pose_frames": 0,
+      "hands_1": 5,
+      "hands_2": 20,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.2,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "you_are_good_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 49,
+      "fps": 25.0,
+      "hand_frames": 42,
+      "pose_frames": 0,
+      "hands_1": 25,
+      "hands_2": 17,
+      "hands_0": 7,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 4,
+      "longest_interior_gap": 4,
+      "longest_interior_gap_seconds": 0.16,
+      "empty_frames": 7,
+      "single_share": 0.5952380952380952,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.16,
+      "file": "you_are_welcome_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 50,
+      "pose_frames": 0,
+      "hands_1": 34,
+      "hands_2": 16,
+      "hands_0": 0,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 0,
+      "longest_interior_gap": 0,
+      "longest_interior_gap_seconds": 0.0,
+      "empty_frames": 0,
+      "single_share": 0.68,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.0,
+      "file": "you_can_do_it_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 75,
+      "fps": 25.0,
+      "hand_frames": 70,
+      "pose_frames": 0,
+      "hands_1": 42,
+      "hands_2": 28,
+      "hands_0": 5,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 4,
+      "longest_interior_gap": 4,
+      "longest_interior_gap_seconds": 0.16,
+      "empty_frames": 5,
+      "single_share": 0.6,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.16,
+      "file": "you_do_anything_i_do_not_care_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    },
+    {
+      "frames": 50,
+      "fps": 25.0,
+      "hand_frames": 48,
+      "pose_frames": 0,
+      "hands_1": 31,
+      "hands_2": 17,
+      "hands_0": 2,
+      "duplicate_label_frames": 0,
+      "label_ok": 0,
+      "label_bad": 0,
+      "longest_gap": 2,
+      "longest_interior_gap": 2,
+      "longest_interior_gap_seconds": 0.08,
+      "empty_frames": 2,
+      "single_share": 0.6458333333333334,
+      "label_flip_clip": false,
+      "label_flip_transitions": 0,
+      "longest_gap_seconds": 0.08,
+      "file": "you_need_a_medicine_take_this_one_landmarks.json",
+      "wrist_ratio": {
+        "n": 0,
+        "le_0.1": 0.0,
+        "le_0.2": 0.0
+      },
+      "jitter": {
+        "n": 0
+      }
+    }
+  ]
+}

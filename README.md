@@ -91,7 +91,7 @@ The long version (and the data-repair story behind the landmarks) is in
 | Works | Not yet |
 |---|---|
 | English + Hindi text; English speech | Languages other than Hindi/English |
-| 101 curated sentences; **68/101 fully covered by recorded motion** | Only **186 of 4,765** glosses (3.9%) have motion |
+| 101 curated sentences; **101/101 fully covered by recorded motion** | Only **275 of 4,765** glosses (5.8%) have motion |
 | **Recorded sentence playback** (one source clip) | Composed playback is experimental — isolated clips, not fluent ISL |
 | Experimental per-gloss playback, with named misses | Fingerspelling unknown words — needs signer-verified handshapes |
 | NMM (brow raise/furrow) timed per gloss in composed playback | Full ISL grammar/word-order rules — needs signer validation |
@@ -120,8 +120,9 @@ The coverage table below has the exact numbers and how to reproduce them.
 - **Not validated with Deaf signers.** There has been no comprehension study;
   treat the output as a visualisation of retrieved sign footage, not an
   accessibility substitute.
-- **Coverage is partial.** 68 of 101 curated sentences are fully covered; a
-  novel sentence may play only some of its gloss clips.
+- **Coverage is partial.** All 101 curated sentences are fully covered by
+  per-gloss motion; a novel sentence may still play only some of its gloss
+  clips when the model emits a sign outside the 275-gloss baked inventory.
 
 ## Quick start
 
@@ -224,11 +225,11 @@ docker compose up -d --build
 ```
 
 The compose stack includes PostgreSQL on host port `5433`, healthchecks, and
-read-only mounts for landmarks, mapping data, gloss ranking, and the model
-directory. The backend entrypoint applies Alembic migrations before serving,
-runs as a non-root user, and the healthcheck uses the strict `/api/ready`
-endpoint. Ports are overridable through `.env` (`POSTGRES_PORT`, `BACKEND_PORT`,
-`FRONTEND_PORT`).
+read-only mounts for landmarks, mapping data, gloss ranking, the baked avatar
+clips (`backend/animations`), and the model directory. The backend entrypoint
+applies Alembic migrations before serving, runs as a non-root user, and the
+healthcheck uses the strict `/api/ready` endpoint. Ports are overridable
+through `.env` (`POSTGRES_PORT`, `BACKEND_PORT`, `FRONTEND_PORT`).
 
 The Unity WebGL player is committed under `frontend/public/unity/`, so the
 frontend image contains the primary renderer without a Unity licence. The
@@ -391,21 +392,22 @@ the pipeline can gloss. Numbers come from `backend/eval/results/` and
 | | |
 |---|---|
 | Curated corpus sentences (what RAG can retrieve) | 101 |
-| Sentences signable end to end with per-gloss clips | **68** (32 partial, 1 none) |
-| Per-gloss landmark clips | 186 |
-| Landmark files total (incl. sentence-level) | 290 |
-| Tokens in the 101-sentence corpus with per-token motion | **87.8%** |
-| Tokens with CISLR reference footage | 89.3% |
+| Sentences signable end to end with per-gloss clips | **101** (0 partial, 0 none) |
+| Per-gloss landmark clips | 275 |
+| Landmark files total (incl. sentence-level) | 379 |
+| Tokens in the 101-sentence corpus with per-token motion | **100%** |
+| Tokens with CISLR reference footage | 93.4% |
 | CISLR gloss vocabulary | 4,765 |
 
-So the corpus is covered well, but the *vocabulary* is not: 186 of 4,765
-glosses (3.9%) carry motion. Input that resolves onto a corpus sentence plays
-in full; a generated gloss outside those tokens is reported as unsupported
-rather than silently skipped (`_playable` in `retrieval.py`), and the result
-panel says `Signed N of M glosses` and names the words with no motion.
-The missing-token backlog is `missing_landmark_top` in
-`animation_eval.json`. `backend/tests/test_coverage_gate.py` fails if any of
-these numbers drops.
+So every curated sentence now signs end to end gloss by gloss, but the
+*vocabulary* is still partial: 275 of 4,765 glosses (5.8%) carry motion. Input
+that resolves onto a corpus sentence plays in full; a generated gloss outside
+those tokens is reported as unsupported rather than silently skipped
+(`_playable` in `retrieval.py`), and the result panel says
+`Signed N of M glosses` and names the words with no motion.
+The composition backlog is `missing_bake_top` in `animation_eval.json`
+(empty for the curated corpus; a novel gloss with no bake appears here).
+`backend/tests/test_coverage_gate.py` fails if any of these numbers drops.
 
 The CISLR videos behind `/clips` (10 GB) and the Flan-T5 weights are not
 checked in, so a fresh clone runs without reference footage and with
@@ -431,6 +433,16 @@ through. It is idempotent and prints before/after counts:
 `backend/tests/test_landmark_hygiene.py` re-audits all 288 clips in CI, so a
 regenerated dataset cannot quietly reintroduce the artefacts or the dead
 stretches.
+
+Accuracy is measured, not asserted. FreiHAND's labelled evaluation split
+scores the same hand model against 21-joint ground truth (300 frames: 2D
+median 2.66% of image width, 16 mm similarity-aligned 3D shape error), and
+`backend/eval/audit_landmark_accuracy.py` audits the clips the avatar plays
+(97.9% of gloss frames contain a hand, the tracker label agrees with the
+nearer pose wrist on 97.4% of instances, no label flips or duplicate-label
+frames after cleaning). The ISL corpus has no landmark ground truth, so no
+"accuracy on ISL" figure is claimed. Method, caveats and reproduction:
+`Docs/MEDIAPIPE_ACCURACY.md`.
 
 The hand-only pass still leaves the arm to be invented and the signing side to
 the detector's label. `ISL_MediaPipe/scripts/add_gloss_pose.py --all` runs
@@ -475,6 +487,21 @@ ISL_MediaPipe/output_landmarks_pose/gloss_*.json   (body pose + signer hands)
 | `/animations/{file}.json` | GET | Baked per-frame bone rotations |
 | `/clips_web/{uid}.mp4` | GET | Source signer clip, transcoded to H.264 on first request |
 | `/api/fidelity` | GET | The measurement below, so the UI can show it per gloss |
+| `/api/coverage` | GET | Canonical glosses the corpus emits vs. bakes the server can serve |
+
+`backend/animations` is mounted into the backend container, so a new bake is
+playable without rebuilding the image. Every deploy should prove the running
+server has all of them:
+
+```bash
+python backend/scripts/verify_live_coverage.py --base-url http://localhost:8001
+```
+
+It exits non-zero and lists the missing glosses if a canonical corpus token has
+no `anim_gloss_*.json` on the server. This gate covers the 101 curated
+sentences (149 distinct runtime glosses), not open-vocabulary T5 output: a
+generated gloss outside the local 275-gloss footage inventory is reported per
+request in `unsupported_tokens` / `fingerspelling.unavailable`, never faked.
 
 The CISLR source clips are MPEG-4 Part 2 (`mp4v`), which browsers cannot
 decode, so `/clips_web` transcodes to H.264 with PyAV/libx264 and caches the
@@ -506,44 +533,48 @@ the last frame. It does not loop: a looped sequence never reports `done`, so the
 forever, which reads as the avatar being stuck. `UnityAvatar` sends `loop:false`
 and offers a **Replay** button (re-translating the same sentence also replays
 it). The three.js fallback follows the same play-once rule.
-`backend/make_idle_pose.py` writes `animations/anim_rest.json` from the chordal
-mean of every clip's first frame (the signers' opening stance); that stance is
-shown when a result has no baked sign and after a sequence finishes, because the
-VRM's own rest pose is a T-pose. Re-run it after any re-bake.
+`backend/make_idle_pose.py` writes `animations/anim_rest.json`: a hands-at-sides
+stance solved from the VRM skeleton. Both wrists hang beside the thighs, the
+elbows keep a soft bend, and the palms turn in towards the legs with a small
+finger curl. That stance is shown when a result has no baked sign and after a
+sequence finishes, because the VRM's own rest pose is a T-pose. It replaces an
+earlier chordal mean of every clip's first frame, which produced a half-raised,
+asymmetric stance. Re-run it only when the avatar model changes; it is not
+derived from the clips.
 
 ### Does the avatar sign what the signer signed?
 
 Measured, not asserted. `backend/eval/compare_avatar_vs_signer.py` forward-
 kinematics the baked quaternions through the VRM skeleton and compares
 per-joint handshape angles against the same angles computed from the signer's
-landmarks, over all 186 gloss clips (175,245 joint samples):
+landmarks, over 273 gloss clips (266,970 joint samples):
 
 | Measure | Value |
 | --- | --- |
-| Overall MAE | **2.23°** |
+| Overall MAE | **2.53°** |
 | Median error | **0.0°** |
-| Within 10° / 20° | **93.3% / 97.4%** |
-| Mean per-joint correlation | **0.966** |
-| Median per-joint correlation | **0.975** |
+| Within 10° / 20° | **93.1% / 97.1%** |
+| Mean per-joint correlation | **0.950** |
+| Median per-joint correlation | **0.964** |
 
 `backend/eval/control_test.py` checks that the metric is not measuring generic
 hand motion: the same avatar animation correlated against a *different* sign's
 landmarks scores **r = 0.026**, against **r = 0.928** for its own sign.
 
 The weakest channels are the finger MCP curls, which are the joints whose
-direction is hardest to recover from 2D-recorded landmarks: `little.prox` 8.4°
-and `index.prox` 7.8° mean error. Every other channel is within 4.0°, and the
-distal/mid joints that carry most handshape information are at r ≥ 0.96.
+direction is hardest to recover from 2D-recorded landmarks: `little.prox` 7.5°
+and `index.prox` 7.4° mean error. Every other channel is within 4.0°, and the
+distal/mid joints that carry most handshape information are at r ≥ 0.93.
 
-**Why the MCP curl error is larger than it was (1.53° → 2.23°).** These two
-channels are the only ones that depend on the hand's *roll*, and the roll is now
-filtered: 3.4% of signer hand-frames report a palm normal pointing the opposite
-way from the frame before, with a well-defined palm plane, which is a mirrored
-detection rather than a real hand turnover (a hand cannot turn over in 40 ms).
-Left uncorrected each one is a 180° hand roll for one frame — the sharpest
-"shaky" artefact in the animation (982 such rolls over the corpus). Keeping the
-previous sign removes them (163 remain) at the cost of diverging from those
-frames' measurements, which is where the extra 0.7° comes from. This is a
+**Why the MCP curl error is larger than it was (1.53° → 2.53° over the
+expanded corpus).** These two channels are the only ones that depend on the
+hand's *roll*, and the roll is now filtered: 3.4% of signer hand-frames report
+a palm normal pointing the opposite way from the frame before, with a
+well-defined palm plane, which is a mirrored detection rather than a real hand
+turnover (a hand cannot turn over in 40 ms). Left uncorrected each one is a
+180° hand roll for one frame — the sharpest "shaky" artefact in the animation
+(982 such rolls over the corpus). Keeping the previous sign removes them (163
+remain) at the cost of diverging from those frames' measurements. This is a
 deliberate trade in favour of what the clip looks like, and the numbers above
 are the unflattering side of it.
 
@@ -628,10 +659,10 @@ after that:
 | Full bake with and without the two new pose clips | 284 / 284 other clips byte-identical |
 | One clip baked alone vs in the corpus (`BakeSelected`) | byte-identical |
 
-None of the existing metrics can see any of this: handshape MAE (2.23°) and
-placement (0.081 m / 0.069 m) are unchanged, because a rigid wrist roll leaves
-both the in-hand joint angles and the wrist position where they were. "The
-numbers did not move" was not evidence that the bake was right.
+None of the existing metrics can see any of this: handshape MAE and
+placement (0.081 m / 0.069 m) are unchanged by that fix, because a rigid wrist
+roll leaves both the in-hand joint angles and the wrist position where they
+were. "The numbers did not move" was not evidence that the bake was right.
 
 ### Where the hands go (placement)
 

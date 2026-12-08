@@ -33,6 +33,10 @@ services:
       # Per-gloss landmark status, used to rank CISLR clips in the seeded
       # inventory (without it the seed warns and ranks by duration only).
       - ./ISL_MediaPipe/gloss_landmarks.json:/data/ISL_MediaPipe/gloss_landmarks.json:ro
+      # Baked avatar clips (per-gloss + sentence). These are generated assets,
+      # not build outputs: a fresh bake must be playable without rebuilding the
+      # image. The image still carries a copy for deployments without a mount.
+      - ./backend/animations:/app/animations:ro
       # Optional 2D reference footage for the Three.js fallback and /clips_web.
       # A bare clone has no Dataset; the directory is then empty and only the
       # Unity renderer (landmark JSON) is available.

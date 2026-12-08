@@ -163,24 +163,26 @@ def resolve_gloss_token(token: str, registry: Optional[dict] = None) -> Optional
 
     corpus_landmark = reg["corpus_token_landmarks"].get(key, "")
 
+    # Per-gloss landmark clip for the avatar playlist. Resolved independently
+    # of the CISLR vocabulary: a curated sign can come from ISL-CSLTR
+    # footage and have no CISLR dictionary row.
+    gloss_entry = load_gloss_landmarks().get(key)
+    landmark_clip_url = None
+    if (
+        isinstance(gloss_entry, dict)
+        and gloss_entry.get("status") == "ready"
+        and gloss_entry.get("file")
+    ):
+        landmark_clip_url = f"/landmarks/{gloss_entry['file']}"
+
     if key in reg["cislr"]:
         entry = dict(reg["cislr"][key])
         entry["gloss"] = token
         entry["landmark_file"] = corpus_landmark or None
-        # Per-gloss landmark clip for the avatar playlist (the sentence
-        # landmark_file above only applies to exact corpus sentences).
-        gloss_entry = load_gloss_landmarks().get(key)
-        if (
-            isinstance(gloss_entry, dict)
-            and gloss_entry.get("status") == "ready"
-            and gloss_entry.get("file")
-        ):
-            entry["landmark_clip_url"] = f"/landmarks/{gloss_entry['file']}"
-        else:
-            entry["landmark_clip_url"] = None
+        entry["landmark_clip_url"] = landmark_clip_url
         return entry
 
-    if corpus_landmark:
+    if landmark_clip_url or corpus_landmark:
         return {
             "gloss": token,
             "sign_id": None,
@@ -189,8 +191,8 @@ def resolve_gloss_token(token: str, registry: Optional[dict] = None) -> Optional
             "duration_ms": None,
             "category": None,
             "source": SOURCE_CORPUS,
-            "landmark_file": corpus_landmark,
-            "landmark_clip_url": None,
+            "landmark_file": corpus_landmark or None,
+            "landmark_clip_url": landmark_clip_url,
         }
 
     return None

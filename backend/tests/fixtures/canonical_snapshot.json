@@ -158,19 +158,20 @@
  "he came by train": {
   "canonical": [
    "HE",
-   "CAME",
-   "TRAIN"
+   "TRAIN",
+   "COME"
   ],
   "dropped": []
  },
  "He is going into the room": {
   "canonical": [
    "HE",
-   "INTO",
    "ROOM",
    "GO"
   ],
-  "dropped": []
+  "dropped": [
+   "INTO"
+  ]
  },
  "he is on the way": {
   "canonical": [
@@ -256,7 +257,7 @@
  "i am (age)": {
   "canonical": [
    "I",
-   "(AGE)"
+   "AGE"
   ],
   "dropped": []
  },
@@ -296,10 +297,11 @@
   "canonical": [
    "I",
    "FINE",
-   "THANK YOU",
-   "SIR"
+   "THANK YOU"
   ],
-  "dropped": []
+  "dropped": [
+   "SIR"
+  ]
  },
  "i am hungry": {
   "canonical": [
@@ -353,14 +355,14 @@
  "i am so sorry to hear that": {
   "canonical": [
    "I",
-   "SO",
    "SORRY",
    "TO",
    "HEAR"
   ],
   "dropped": [
    "AM",
-   "THAT"
+   "THAT",
+   "SO"
   ]
  },
  "i am suffering from fever": {
@@ -443,7 +445,7 @@
  "i enjoyed a lot": {
   "canonical": [
    "I",
-   "LOT",
+   "A LOT",
    "ENJOY"
   ],
   "dropped": [
@@ -508,11 +510,12 @@
  "i was stopped by some one": {
   "canonical": [
    "I",
-   "BY",
-   "SOMEONE",
+   "SOME ONE",
    "STOP"
   ],
-  "dropped": []
+  "dropped": [
+   "BY"
+  ]
  },
  "it does not make any difference to me": {
   "canonical": [
@@ -540,20 +543,22 @@
  },
  "let him take time": {
   "canonical": [
-   "LET",
    "HIM",
    "TIME",
    "TAKE"
   ],
-  "dropped": []
+  "dropped": [
+   "LET"
+  ]
  },
  "my name is xxxxxxxx": {
   "canonical": [
    "MY",
-   "NAME",
-   "XXXXXXXX"
+   "NAME"
   ],
-  "dropped": []
+  "dropped": [
+   "XXXXXXXX"
+  ]
  },
  "nice to meet you": {
   "canonical": [
@@ -578,24 +583,25 @@
  "now onwards he will never hurt you": {
   "canonical": [
    "NOW",
-   "ONWARDS",
    "HE",
    "YOU",
    "HURT",
    "NEVER"
   ],
-  "dropped": []
+  "dropped": [
+   "ONWARDS"
+  ]
  },
  "pour some more water into the glass": {
   "canonical": [
    "SOME",
    "MORE",
    "WATER",
-   "INTO",
    "GLASS",
    "POUR"
   ],
   "dropped": [
+   "INTO",
    "THE"
   ]
  },
@@ -649,8 +655,7 @@
  "thank you so much": {
   "canonical": [
    "THANK YOU",
-   "SO",
-   "MUCH"
+   "SO MUCH"
   ],
   "dropped": []
  },
@@ -686,10 +691,11 @@
    "ON",
    "LIGHT",
    "TURN",
-   "OFF",
    "LIGHT"
   ],
-  "dropped": []
+  "dropped": [
+   "OFF"
+  ]
  },
  "we are all with you": {
   "canonical": [

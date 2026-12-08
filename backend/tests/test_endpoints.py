@@ -83,6 +83,18 @@ def test_animate_empty_sequence_never_crashes(client):
     assert resp.json()["clip_playlist"] == []
 
 
+def test_coverage_endpoint_reports_served_bakes(client):
+    """The deployed backend must expose the clips it can actually serve."""
+    resp = client.get("/api/coverage")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["sentences"] == 3
+    assert body["unique_glosses"] >= 1
+    assert body["bake_files"] >= 1
+    assert isinstance(body["missing_glosses"], list)
+    assert "animations_dir" in body
+
+
 def test_health_endpoint_rich(client):
     resp = client.get("/api/health")
     assert resp.status_code == 200

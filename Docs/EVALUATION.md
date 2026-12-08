@@ -231,8 +231,12 @@ sentences, no longer retrievable. Both were trivial "hits" before.
   output space enough that retrieved context rarely changes the result.
 - CPU-only checkpoint. A GPU run with more epochs or a larger base model is
   untested and not assumed to help.
-- Animation coverage is 1.0 because every gloss token resolves to a clip; that
-  says nothing about motion correctness.
+- Animation coverage is 1.0 for the canonical gloss sequences of the 101-sentence
+  corpus (every token resolves to a baked clip); that says nothing about motion
+  correctness.
+- Hand-landmark accuracy is measured separately: FreiHAND ground truth plus an
+  in-domain coverage/consistency audit in `Docs/MEDIAPIPE_ACCURACY.md`. The ISL
+  corpus has no landmark annotations, so no "accuracy on ISL" number is claimed.
 - No human fluency ratings have been collected yet. The capture path is live
   (`/api/ratings`), but the table is empty, so the qualitative half of Slide
   13's evaluation is a mechanism, not a result.
@@ -267,6 +271,6 @@ cd backend
 .venv\Scripts\python.exe eval\run_retrieval_eval.py
 ```
 
-Backend suite at the time of writing: **252 passed, 0 failed**. Frontend: **41 passed** (8 files).
+Backend suite at the time of writing: **264 passed, 0 failed**. Frontend: **41 passed** (8 files).
 
 

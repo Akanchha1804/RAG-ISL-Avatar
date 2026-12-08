@@ -14,6 +14,7 @@ __pycache__/
 # Backend
 backend/index/
 backend/.venv/
+backend/venv/
 backend/__pycache__/
 backend/models/isl_gloss_t5/
 backend/models/isl_gloss_t5_legacy/
@@ -98,3 +99,13 @@ backend/clips_web/
 
 # Local analysis virtualenv for the MediaPipe pose extractor (~345 MB)
 /ISL_MediaPipe/.venv312/
+
+# Stray copy of a local virtualenv created by a mis-rooted install
+/PROJECT/
+
+# Per-gloss landmark working set: generated intermediates, ~1.3 GB for the
+# full dictionary. The baked animations are tracked; these stay local because
+# they are reproducible from Dataset/ + batch_gloss_landmarks.py.
+# (Already-tracked gloss_*.json files are unaffected by these rules.)
+/ISL_MediaPipe/output_landmarks/gloss_*.json
+/ISL_MediaPipe/output_landmarks_pose/gloss_*.json

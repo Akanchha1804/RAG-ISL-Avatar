@@ -24,7 +24,7 @@ Three findings dominate:
 2. **The evaluation is fully leaked.** The 101 evaluation sentences *are* the 101 indexed
    sentences, and every one of the 477 T5 training rows derives from those same 101
    sentences. Recall@1 = 1.0 and exact-match = 81.19% measure memorisation, not generalisation.
-3. **The avatar motion is real**, not a placeholder: 289 baked animation files, 186 per-gloss
+3. **The avatar motion is real**, not a placeholder: 378 baked animation files, 275 per-gloss
    clips, sequential playback with blending in Three.js/VRM. Two placement tests were
    untracked and failing when this audit was written; both are now tracked and pass
    (`backend/tests/test_body_placement.py`).
@@ -72,7 +72,7 @@ Legend — **Type**: bug / missing / partial / architectural difference / unveri
 | D3 | Reproducible train/val/test splits | missing | P0 | **Fixed:** `build_splits.py` + `splits.json`, seed 42, corpus SHA-256 |
 | D4 | FAISS index built from train split only | bug | P0 | **Fixed:** 71 train vectors, manifest digest recorded |
 | D5 | RAG ON vs OFF controlled comparison | bug | P0 | **Fixed:** same checkpoint, `allow_exact_match=false`, k ∈ {2,3,5}; result is negative (ON ≤ OFF) |
-| D6 | Avatar motion works | verified | P0 | **Fixed:** stale MY/NAME bakes re-generated; 252 backend tests pass |
+| D6 | Avatar motion works | verified | P0 | **Fixed:** stale MY/NAME bakes re-generated; 264 backend tests pass |
 | D7 | Unity WebGL is the renderer | architectural difference | P0/P1 | Resolved 2026-12-04: WebGL player + build pipeline added; Three.js is the labelled fallback |
 | D8 | Distil-Whisper speech input | architectural difference | P1 | Unchanged: faster-whisper large-v3-turbo; noisy/Hindi mic cases untested |
 | D9 | Hindi -> English normalisation | partial | P1 | Unchanged: Devanagari-gated OPUS-MT; romanised/mixed Hindi not handled |
@@ -233,10 +233,10 @@ and latency for every sentence; a unit test asserts both conditions use the same
 On disk:
 
 ```
-backend/animations total: 289   (186 anim_gloss_*.json + 103 sentence-level)
+backend/animations total: 378   (275 anim_gloss_*.json + 103 sentence-level)
 backend/landmarks: 104 json
-ISL_MediaPipe/output_landmarks: 290 json
-ISL_MediaPipe/output_landmarks_pose: 102 json
+ISL_MediaPipe/output_landmarks: 379 json
+ISL_MediaPipe/output_landmarks_pose: 375 json
 CISLR videos: 7,050 mp4
 ISL-CSLTR sentence folders: 101
 ISL-CSLTR word folders: 114
@@ -258,13 +258,13 @@ re-baselined before claiming motion is stable.
 | Metric | Value |
 |---|---|
 | Curated sentences | 101 |
-| Fully animated | 68 |
-| Partially animated | 32 |
-| Not animated | 1 |
-| Per-gloss clips | 186 |
+| Fully animated | 101 |
+| Partially animated | 0 |
+| Not animated | 0 |
+| Per-gloss clips | 275 |
 | CISLR vocabulary glosses | 4,765 |
-| Vocabulary with motion | 3.86% |
-| Corpus token motion coverage | 87.8% |
+| Vocabulary with motion | 5.8% |
+| Corpus token motion coverage | 100% |
 
 ---
 
@@ -397,7 +397,7 @@ Existing results (`backend/eval/results/`):
 |---|---|---|
 | `retrieval_eval.json` | 12 probes, recall@1/@3, admission | Probes include index sentences; recall 1.0 is trivial |
 | `translation_eval.json` | 101 refs, exact match 81.19% | Uses the deterministic exact path, not T5/RAG |
-| `animation_eval.json` | token/clip coverage, 68/32/1 | Same 101 refs; no runtime playback check |
+| `animation_eval.json` | canonical-token animation coverage, 101/0/0 | Same 101 refs; no runtime playback check |
 | `fidelity.json` | 288 files | Landmark fidelity, not end-to-end quality |
 
 Missing: 20+ sentence end-to-end benchmark with latency, cross-browser runs, qualitative ISL
@@ -526,10 +526,10 @@ Each phase ends with the relevant tests, and the actual results are reported.
 ## 7. Honest framing
 
 This system is an **assistive prototype**. Its glosses are heuristic or model-generated, its
-motion covers 68/101 curated sentences end to end and 3.9% of the vocabulary, and novel
-sentences are signed gloss-by-gloss rather than with fluent ISL grammar. It must not be
-presented as a substitute for certified human interpreters or as a production accessibility
-tool.
+motion covers all 101 curated sentences end to end (gloss by gloss) and 5.8% of the
+vocabulary, and novel sentences are signed gloss-by-gloss rather than with fluent ISL
+grammar. It must not be presented as a substitute for certified human interpreters or as a
+production accessibility tool.
 
 ---
 

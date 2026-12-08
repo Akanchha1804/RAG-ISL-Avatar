@@ -27,6 +27,37 @@ def _write_clip(directory, name, degrees=120.0):
     (directory / name).write_text(json.dumps(payload), encoding="utf-8")
 
 
+def test_exact_lookup_keeps_multiword_signs(monkeypatch, tmp_path):
+    """Re-normalising a gloss must not split THANK YOU into THANK + YOU.
+
+    A split token has no bake (`anim_gloss_thank.json` does not exist), so the
+    avatar silently dropped half of the sign even though the clip was present.
+    """
+    monkeypatch.setattr(main, "ANIMATIONS_DIR", tmp_path)
+    _write_clip(tmp_path, "anim_gloss_thank_you.json")
+    _write_clip(tmp_path, "anim_gloss_so_much.json")
+    monkeypatch.setattr(
+        main,
+        "load_mapping",
+        lambda: {
+            "thank you so much": {
+                "glosses": "THANK YOU SO MUCH",
+                "landmark_file": "",
+            }
+        },
+    )
+
+    generated = main.stage_generate("thank you so much", [], use_rag=False)
+    assert generated["gloss_sequence"] == ["THANK YOU", "SO MUCH"]
+
+    result = {"gloss_sequence": generated["gloss_sequence"]}
+    main.attach_baked_animation(result, generated)
+    assert [clip["gloss"] for clip in result["animation_clips"]] == [
+        "THANK YOU",
+        "SO MUCH",
+    ]
+
+
 def test_sentence_match_plays_the_whole_sentence_clip(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "ANIMATIONS_DIR", tmp_path)
     _write_clip(tmp_path, "anim_hi_how_are_you.json")

@@ -55,7 +55,9 @@ def main():
     from extract_pose_hands import make_landmarkers, process_video
     mapping = json.loads((ROOT / "ISL_MediaPipe/gloss_landmarks.json").read_text())
     target_dir = ROOT / "ISL_MediaPipe/output_landmarks_pose"
-    hand_model, pose_model = make_landmarkers()
+    # This pass only merges body anchors into an existing hand clip, so the
+    # hand predictor would be dead weight. Pose-only is the same output.
+    _, pose_model = make_landmarkers(include_hands=False)
     failures = []
     try:
         with tempfile.TemporaryDirectory(prefix="isl-gloss-pose-") as temp:
@@ -73,7 +75,9 @@ def main():
                     video = ROOT / "Dataset/data/cislr/CISLR_v1.5-a_videos" / hands["video_name"]
                     if not video.exists():
                         raise FileNotFoundError(f"source video missing: {video}")
-                    raw = process_video(video, hand_model, pose_model, Path(temp),
+                    # Pose-only pass: passing None skips the hand model, which
+                    # halves the runtime and cannot change the pose values.
+                    raw = process_video(video, None, pose_model, Path(temp),
                                         output_name=f"raw_{index}.json", timestamp_offset=index * 10_000_000)
                     merged = merge_pose(hands, json.loads(raw.read_text()))
                     target.parent.mkdir(exist_ok=True)
@@ -83,7 +87,6 @@ def main():
                     failures.append((word, str(exc)))
                     print(f"{word}: FAILED - {exc}")
     finally:
-        hand_model.close()
         pose_model.close()
 
     if failures:
