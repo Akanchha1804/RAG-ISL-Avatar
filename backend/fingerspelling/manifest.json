@@ -1,4 +1,306 @@
 {
   "language": "Indian Sign Language",
-  "letters": {}
+  "source": {
+    "title": "Alphabets A Z in ISL",
+    "publisher": "Indian Sign Language Research and Training Centre (ISLRTC)",
+    "url": "https://www.youtube.com/watch?v=VdwKSyza5oI",
+    "retrieved": "2026-12-10",
+    "licence_basis": "ISLRTC FAQ Q23 permits use of the ISL Dictionary for research, teaching and development of ISL-related technology, provided the data are not resold or used for profiteering and proper acknowledgement is given.",
+    "licence_url": "https://islrtc.nic.in/faq/",
+    "attribution": "Indian Sign Language Research and Training Centre, Department of Empowerment of Persons with Disabilities, Ministry of Social Justice and Empowerment, Government of India."
+  },
+  "review": {
+    "reviewed_by": "OpenCode agent (automated source-frame audit)",
+    "reviewed_at": "2026-12-10",
+    "method": "Compared each extracted hold window with the official ISLRTC 'Alphabets A Z in ISL' video segment: checked the letter title, handedness, handshape frames, and that the clip stops before the signer lowers the arms. No native-signer review was performed.",
+    "native_signer_validation": false
+  },
+  "letters": {
+    "A": {
+      "file": "fingerspell_a.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "only",
+      "source_start": 6.2,
+      "source_end": 9.28,
+      "hold_start": 0.0,
+      "hold_end": 1.2
+    },
+    "B": {
+      "file": "fingerspell_b.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "only",
+      "source_start": 10.0,
+      "source_end": 13.24,
+      "hold_start": 0.0,
+      "hold_end": 1.24
+    },
+    "C": {
+      "file": "fingerspell_c.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "Sign 1",
+      "source_start": 13.96,
+      "source_end": 16.64,
+      "hold_start": 0.32,
+      "hold_end": 1.24
+    },
+    "D": {
+      "file": "fingerspell_d.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "only",
+      "source_start": 20.88,
+      "source_end": 24.24,
+      "hold_start": 0.72,
+      "hold_end": 1.52
+    },
+    "E": {
+      "file": "fingerspell_e.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "Sign 1",
+      "source_start": 24.64,
+      "source_end": 27.32,
+      "hold_start": 0.56,
+      "hold_end": 1.48
+    },
+    "F": {
+      "file": "fingerspell_f.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "only",
+      "source_start": 36.12,
+      "source_end": 39.08,
+      "hold_start": 0.64,
+      "hold_end": 1.48
+    },
+    "G": {
+      "file": "fingerspell_g.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "only",
+      "source_start": 39.88,
+      "source_end": 42.8,
+      "hold_start": 0.64,
+      "hold_end": 1.6
+    },
+    "H": {
+      "file": "fingerspell_h.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "only",
+      "source_start": 43.36,
+      "source_end": 46.44,
+      "hold_start": 0.4,
+      "hold_end": 1.56
+    },
+    "I": {
+      "file": "fingerspell_i.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "Sign 1",
+      "source_start": 46.92,
+      "source_end": 49.6,
+      "hold_start": 0.36,
+      "hold_end": 1.48
+    },
+    "J": {
+      "file": "fingerspell_j.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "Sign 1",
+      "source_start": 54.52,
+      "source_end": 57.2,
+      "hold_start": 0.2,
+      "hold_end": 1.72
+    },
+    "K": {
+      "file": "fingerspell_k.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "only",
+      "source_start": 62.16,
+      "source_end": 65.56,
+      "hold_start": 0.56,
+      "hold_end": 1.56
+    },
+    "L": {
+      "file": "fingerspell_l.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "only",
+      "source_start": 66.16,
+      "source_end": 69.4,
+      "hold_start": 0.48,
+      "hold_end": 1.48
+    },
+    "M": {
+      "file": "fingerspell_m.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "only",
+      "source_start": 69.88,
+      "source_end": 72.84,
+      "hold_start": 0.56,
+      "hold_end": 1.68
+    },
+    "N": {
+      "file": "fingerspell_n.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "only",
+      "source_start": 73.84,
+      "source_end": 76.72,
+      "hold_start": 0.56,
+      "hold_end": 1.64
+    },
+    "O": {
+      "file": "fingerspell_o.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "only",
+      "source_start": 77.64,
+      "source_end": 80.4,
+      "hold_start": 0.48,
+      "hold_end": 1.56
+    },
+    "P": {
+      "file": "fingerspell_p.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "only",
+      "source_start": 81.2,
+      "source_end": 84.16,
+      "hold_start": 0.56,
+      "hold_end": 1.68
+    },
+    "Q": {
+      "file": "fingerspell_q.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "only",
+      "source_start": 84.92,
+      "source_end": 87.92,
+      "hold_start": 0.48,
+      "hold_end": 1.72
+    },
+    "R": {
+      "file": "fingerspell_r.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "only",
+      "source_start": 88.76,
+      "source_end": 91.88,
+      "hold_start": 0.48,
+      "hold_end": 1.76
+    },
+    "S": {
+      "file": "fingerspell_s.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "only",
+      "source_start": 92.8,
+      "source_end": 95.72,
+      "hold_start": 0.48,
+      "hold_end": 1.68
+    },
+    "T": {
+      "file": "fingerspell_t.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "Sign 1",
+      "source_start": 96.84,
+      "source_end": 99.52,
+      "hold_start": 0.56,
+      "hold_end": 1.72
+    },
+    "U": {
+      "file": "fingerspell_u.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "Sign 1",
+      "source_start": 105.2,
+      "source_end": 107.88,
+      "hold_start": 0.4,
+      "hold_end": 1.52
+    },
+    "V": {
+      "file": "fingerspell_v.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "Sign 1",
+      "source_start": 112.4,
+      "source_end": 115.08,
+      "hold_start": 0.4,
+      "hold_end": 1.52
+    },
+    "W": {
+      "file": "fingerspell_w.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "only",
+      "source_start": 119.48,
+      "source_end": 122.68,
+      "hold_start": 0.48,
+      "hold_end": 1.64
+    },
+    "X": {
+      "file": "fingerspell_x.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "only",
+      "source_start": 123.24,
+      "source_end": 126.28,
+      "hold_start": 0.48,
+      "hold_end": 1.72
+    },
+    "Y": {
+      "file": "fingerspell_y.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "only",
+      "source_start": 127.0,
+      "source_end": 130.12,
+      "hold_start": 0.48,
+      "hold_end": 1.76
+    },
+    "Z": {
+      "file": "fingerspell_z.json",
+      "reviewed": true,
+      "reviewed_by": "OpenCode agent (automated source-frame audit)",
+      "source": "Indian Sign Language Research and Training Centre (ISLRTC) — Alphabets A Z in ISL (https://www.youtube.com/watch?v=VdwKSyza5oI)",
+      "variant": "Sign 1",
+      "source_start": 130.68,
+      "source_end": 133.36,
+      "hold_start": 0.16,
+      "hold_end": 1.8
+    }
+  }
 }

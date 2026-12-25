@@ -382,7 +382,10 @@ function App() {
                   />
                 )}
               </div>
-              <ReferenceSigner clipPlaylist={result?.animation?.clip_playlist} />
+              <ReferenceSigner
+                clipPlaylist={result?.animation?.clip_playlist}
+                sentenceSource={result?.animation?.sentence_source}
+              />
             </div>
           </div>
         </div>

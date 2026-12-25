@@ -13,9 +13,9 @@ see [Render](#render) for its model-weight caveat.
 - `postgres` stores clips, sessions, translation history, evaluation runs, and
   human ratings. Data lives in the `postgres_data` volume.
 - `frontend` is a static nginx image. It proxies `/api` (including the
-  WebSocket), `/animations`, `/clips_web`, `/clips`, `/landmarks`, and
-  `/avatar` to the backend. Without those routes the built app falls through to
-  the SPA shell and the avatar cannot load.
+  WebSocket), `/animations`, `/clips_web`, `/clips`, `/sentence_clips`,
+  `/landmarks`, and `/avatar` to the backend. Without those routes the built app
+  falls through to the SPA shell and the avatar cannot load.
 - `backend/animations` is mounted read-only at `/app/animations`. Bakes are
   generated data, not build output: an image built before the latest bake keeps
   serving its older copy, and the avatar silently skips those signs. The mount
@@ -40,9 +40,9 @@ see [Render](#render) for its model-weight caveat.
 - The media directory `ISL_MediaPipe/` from the project: compose mounts its
   `output_landmarks/`, `sentence_mapping.json`, and `gloss_landmarks.json`
   read-only. These are the landmark data and corpus mapping, not derived files.
-- The baked avatar clips at `backend/animations/` (275 gloss clips plus the
-  sentence clips). Compose mounts the directory; without it the avatar has
-  gloss text but no motion.
+- The baked avatar clips at `backend/animations/` (4,779 gloss clips, the
+  sentence clips, and 26 fingerspelling letters). Compose mounts the directory;
+  without it the avatar has gloss text but no motion.
 - Optional: `backend/models/faster-whisper-large-v3-turbo/` for offline voice.
   Without it, faster-whisper downloads the model into the Hugging Face cache on
   first use.
@@ -85,9 +85,15 @@ container over the Compose network, not through that host port.
 ## Start
 
 ```bash
-docker compose up -d --build
+docker compose up -d
 docker compose ps
 ```
+
+Use `docker compose up -d --build backend` (or `frontend`) only after that
+service's source or Dockerfile changed. A completed bake needs no rebuild:
+`backend/animations` is a runtime read-only bind mount. The default image
+excludes the 4.5 GB animation corpus so rebuilds stay small; see
+`Docs/STORAGE.md`.
 
 The backend healthcheck uses `/api/ready`; the frontend waits for it. First
 boot can take a couple of minutes while torch imports and the T5 checkpoint
@@ -98,14 +104,16 @@ Verify:
 ```bash
 curl -fsS http://localhost:8000/api/health | jq '.database, .t5_model, .clip_store'
 curl -fsS http://localhost:8000/api/ready | jq .
-curl -fsS http://localhost:8000/api/coverage | jq '{sentences, unique_glosses, covered_glosses, missing_glosses}'
+curl -fsS http://localhost:8000/api/coverage | jq '{sentences, unique_glosses, covered_glosses, missing_glosses, dictionary}'
 curl -fsS http://localhost:8000/avatar/model.vrm -o /dev/null -w '%{http_code}\n'
 curl -fsS http://localhost:8000/animations/anim_rest.json -o /dev/null -w '%{http_code}\n'
 curl -fsS http://localhost:5173/unity/index.html -o /dev/null -w '%{http_code}\n'
 ```
 
-`/api/coverage` must report `covered_glosses == unique_glosses` and an empty
-`missing_glosses`. The script is the deploy gate:
+`/api/coverage` must report `covered_glosses == unique_glosses`, an empty
+`missing_glosses`, and an empty `dictionary.missing_bakes`. The five rows in
+`dictionary.no_landmarks` are genuine footage gaps, not bake failures. The
+script is the deploy gate:
 
 ```bash
 python backend/scripts/verify_live_coverage.py --base-url http://localhost:8000
@@ -154,8 +162,12 @@ docker compose exec postgres psql -U isl_user -d isl_avatar \
 
 ```bash
 git pull
-docker compose up -d --build
+docker compose up -d
 ```
+
+Rebuild only the service whose source or Dockerfile changed:
+`docker compose up -d --build backend` or `... frontend`. A completed bake needs
+no rebuild because `backend/animations` is a runtime bind mount.
 
 The entrypoint applies new migrations before uvicorn starts. Named volumes keep
 the database and index cache. Migrations are forward-only; take a backup before
@@ -194,13 +206,17 @@ need no extra CORS or URL configuration.
 
 ## Before exposing it publicly
 
-This is an academic prototype. The remaining production hardening is
-deliberately out of scope but should not be skipped on the public internet:
+This is an academic prototype. The baseline controls are described in
+[`SECURITY.md`](SECURITY.md): docs off, explicit CORS, body caps, rate limiting,
+API-key-gated read endpoints, WebSocket Origin checks, and loopback-bound
+database/API ports. Before the public internet:
 
-- Change the database password and keep port 5433 closed.
-- Put TLS and authentication in front of the app. The API currently has no
-  auth, no rate limiting, and `allow_origins=["*"]`.
-- Add request-size and rate limits at the reverse proxy.
+- Terminate TLS at nginx or an upstream proxy.
+- Set `API_KEY` and `ALLOWED_ORIGINS`; keep `ENABLE_API_DOCS=0`.
+- Change the database password (rotate an existing volume; see `SECURITY.md`)
+  and keep port 5433 closed.
+- Add a shared rate limiter at the reverse proxy if running more than one
+  backend replica.
 - Back up Postgres and the model directory.
 - Monitor `/api/ready`, not `/api/health`, for load-balancer decisions.
 

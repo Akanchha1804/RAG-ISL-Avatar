@@ -6,10 +6,40 @@ Preserves the cleaned hand frames, original frame indices, and their timing.
 import argparse
 import json
 import math
-import tempfile
+import sys
 from pathlib import Path
 
+# Also make the shared helper importable when a test loads this file directly.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from bake_temp import bake_workspace
+
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def _world_from_extracted(hand, extracted_frame):
+    """Return a raw hand's metric world set when it is the same hand."""
+    raw_hands = (extracted_frame or {}).get("hands") or []
+    raw = next(
+        (h for h in raw_hands if h.get("hand_index") == hand.get("hand_index")),
+        None,
+    )
+    if raw is None:
+        return None
+    world = raw.get("world")
+    if not (world and len(world) >= 21 and all(world[i] for i in range(21))):
+        return None
+    kept = hand.get("landmarks") or []
+    raw_lm = raw.get("landmarks") or []
+    if kept and raw_lm:
+        try:
+            # Refuse to pair a kept hand with a different physical hand if
+            # the extractor's ordering changed between passes.
+            if math.hypot(kept[0]["x"] - raw_lm[0]["x"], kept[0]["y"] - raw_lm[0]["y"]) > 0.12:
+                return None
+        except (KeyError, TypeError):
+            return None
+    return world
 
 
 def merge_pose(hands, extracted):
@@ -19,12 +49,25 @@ def merge_pose(hands, extracted):
         raise ValueError("Source frame rate changed; cannot align frames")
     if hands["video_name"] != extracted["video_name"]:
         raise ValueError("Body and hands must come from the same video")
-    poses = {f["frame_index"]: f.get("pose") for f in extracted["frames"]}
+    extracted_frames = {f["frame_index"]: f for f in extracted["frames"]}
     frames = []
     for frame in hands["frames"]:
-        if frame["frame_index"] not in poses:
+        if frame["frame_index"] not in extracted_frames:
             raise ValueError("A cleaned hand frame has no corresponding source frame")
-        frames.append({**frame, "pose": poses[frame["frame_index"]]})
+        source = extracted_frames[frame["frame_index"]]
+        merged_frame = {**frame, "pose": source.get("pose")}
+        merged_hands = []
+        changed = False
+        for hand in frame.get("hands") or []:
+            if not hand.get("world"):
+                world = _world_from_extracted(hand, source)
+                if world is not None:
+                    hand = {**hand, "world": world}
+                    changed = True
+            merged_hands.append(hand)
+        if changed:
+            merged_frame["hands"] = merged_hands
+        frames.append(merged_frame)
     count = sum(f["pose"] is not None for f in frames)
     if not frames or count / len(frames) < 0.8:
         raise ValueError("Body pose available on fewer than 80% of the kept hand frames")
@@ -60,7 +103,7 @@ def main():
     _, pose_model = make_landmarkers(include_hands=False)
     failures = []
     try:
-        with tempfile.TemporaryDirectory(prefix="isl-gloss-pose-") as temp:
+        with bake_workspace("isl-gloss-pose-") as temp:
             for index, word in enumerate(words):
                 try:
                     entry = mapping[word]

@@ -1,0 +1,14 @@
+# Optional image-only animation fallback.
+#
+# The normal Compose deployment mounts backend/animations read-only at runtime
+# (docker-compose.yml), so this image is not needed for the standard stack.
+# Build it only for a deployment that cannot bind-mount the animation corpus:
+#
+#   docker build -f docker/Dockerfile.animations \
+#     -t islprod-backend:with-animations backend/animations
+#
+# The context intentionally points at backend/animations so the layer contains
+# only the baked JSON, not the rest of the repository.
+FROM islprod-backend:latest
+
+COPY --chown=appuser:appuser . /app/animations/

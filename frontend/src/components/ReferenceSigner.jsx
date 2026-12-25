@@ -2,19 +2,25 @@ import { useEffect, useState } from 'react';
 
 // Source-signer reference panel.
 //
-// Shows the recorded CISLR clips the glosses were learned from, next to the
-// avatar. These are the actual signers, not a rendering of them. They are not
-// frame-synchronised to the avatar: the sentence animation is a concatenation
-// of per-gloss bakes, while these are the original clips.
+// For sentence-level playback the avatar plays one clip baked from an
+// ISL-CSLTR sentence recording, so the panel shows that exact recording
+// (`sentenceSource`). For composed playback the avatar concatenates the baked
+// per-gloss clips, so the panel shows the original CISLR dictionary clips
+// those glosses came from. In both cases the reference footage is the actual
+// signer, not a rendering of them, and it is not frame-synchronised.
 //
-// Each clip is annotated with the measured handshape agreement between the
-// avatar's baked animation for that gloss and this signer's landmarks, so the
-// claim "the avatar signs what this person signed" can be checked per gloss
-// rather than taken on trust.
-export default function ReferenceSigner({ clipPlaylist }) {
-  const clips = Array.isArray(clipPlaylist)
-    ? clipPlaylist.filter((c) => c && c.clip_url)
-    : [];
+// Per-gloss clips are annotated with the measured handshape agreement between
+// the avatar's baked animation for that gloss and this signer's landmarks, so
+// the claim "the avatar signs what this person signed" can be checked per gloss
+// rather than taken on trust. The sentence clip is not scored that way.
+export default function ReferenceSigner({ clipPlaylist, sentenceSource }) {
+  const sentenceClip =
+    sentenceSource && sentenceSource.clip_url ? sentenceSource : null;
+  const clips = sentenceClip
+    ? []
+    : Array.isArray(clipPlaylist)
+      ? clipPlaylist.filter((c) => c && c.clip_url)
+      : [];
   const [fidelity, setFidelity] = useState(null);
 
   useEffect(() => {
@@ -32,7 +38,46 @@ export default function ReferenceSigner({ clipPlaylist }) {
     // Re-fetch only when the set of glosses changes.
   }, [clips.length]);
 
-  if (clips.length === 0) return null;
+  if (!sentenceClip && clips.length === 0) return null;
+
+  const heading = (
+    <h3 className="mb-4 text-center text-xs uppercase tracking-widest text-[#9A9E9C]/70 flex items-center justify-center gap-2">
+      <svg className="w-4 h-4 text-[#7AB8A4]" fill="currentColor" viewBox="0 0 20 20"><path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z"/><path fillRule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clipRule="evenodd"/></svg>
+      Source signer
+    </h3>
+  );
+
+  if (sentenceClip) {
+    return (
+      <div className="mt-6 pt-4 border-t border-[#2C3038]">
+        {heading}
+        <div className="overflow-hidden rounded-xl border border-[#2C3038] bg-[#141619]/80 shadow-[0_4px_16px_rgba(0,0,0,0.3)]">
+          <video
+            src={sentenceClip.clip_url}
+            controls
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            className="w-full rounded-t-xl"
+          />
+          <div className="flex items-baseline justify-between px-3 py-2 bg-[#1E2126]/60 border-t border-[#2C3038]">
+            <span className="font-mono text-xs text-[#E5E3DD]">
+              {sentenceClip.sentence || 'sentence'}
+            </span>
+            <span className="text-[11px] text-[#9A9E9C]/70 px-2 py-0.5 rounded-full bg-[#9A9E9C]/10 border border-[#9A9E9C]/20">
+              sentence footage
+            </span>
+          </div>
+        </div>
+        <p className="mt-3 text-center text-[11px] text-[#9A9E9C]/60">
+          Original sentence recording behind this avatar clip. Not
+          frame-synchronised to the avatar.
+        </p>
+      </div>
+    );
+  }
 
   // The source dataset is MPEG-4 Part 2, which browsers cannot decode. The
   // backend transcodes to H.264 on first request under /clips_web.
@@ -46,10 +91,7 @@ export default function ReferenceSigner({ clipPlaylist }) {
 
   return (
     <div className="mt-6 pt-4 border-t border-[#2C3038]">
-      <h3 className="mb-4 text-center text-xs uppercase tracking-widest text-[#9A9E9C]/70 flex items-center justify-center gap-2">
-        <svg className="w-4 h-4 text-[#7AB8A4]" fill="currentColor" viewBox="0 0 20 20"><path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z"/><path fillRule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clipRule="evenodd"/></svg>
-        Source signer
-      </h3>
+      {heading}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {clips.map((clip, i) => {
           const stat = glossStat(clip.gloss);

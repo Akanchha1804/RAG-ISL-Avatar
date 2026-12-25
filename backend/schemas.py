@@ -1,18 +1,36 @@
+import os
 from typing import List, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from datetime import datetime
+
+from limits import (
+    MAX_GLOSS_CHARS,
+    MAX_GLOSS_TOKENS,
+    MAX_SESSION_ID_CHARS,
+    MAX_TEXT_CHARS,
+)
+
+
+def _bool_env(name: str, default: bool) -> bool:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
 
 
 class TextInput(BaseModel):
-    text: str
+    # Bound at the schema layer so FastAPI rejects huge prompts before any
+    # model or database work. MAX_TEXT_CHARS is shared with the WebSocket path.
+    text: str = Field(min_length=1, max_length=MAX_TEXT_CHARS)
     use_rag: bool = True
     top_k: int = Field(default=5, ge=1, le=20)
     # Demo convenience: deterministic corpus lookup. Evaluation passes False
-    # so a handed-in answer cannot be scored as a translation.
-    allow_exact_match: bool = True
+    # so a handed-in answer cannot be scored as a translation. ALLOW_EXACT_MATCH
+    # lets a deployment make the stricter behaviour the default.
+    allow_exact_match: bool = _bool_env("ALLOW_EXACT_MATCH", True)
     # Browser-tab id from sessionStorage; the pipeline records it on the
     # session and history rows (Slide 15: Postgres stores sessions).
-    session_id: Optional[str] = Field(default=None, max_length=64)
+    session_id: Optional[str] = Field(default=None, max_length=MAX_SESSION_ID_CHARS)
 
 
 class RatingInput(BaseModel):
@@ -74,7 +92,17 @@ class ClipItem(BaseModel):
 
 
 class AnimateRequest(BaseModel):
-    gloss_sequence: List[str]
+    gloss_sequence: List[str] = Field(default_factory=list, max_length=MAX_GLOSS_TOKENS)
+
+    @field_validator("gloss_sequence")
+    @classmethod
+    def _bound_token_length(cls, value: List[str]) -> List[str]:
+        too_long = [token for token in value if len(token) > MAX_GLOSS_CHARS]
+        if too_long:
+            raise ValueError(
+                f"gloss tokens must be at most {MAX_GLOSS_CHARS} characters"
+            )
+        return value
 
 
 class AnimateResponse(BaseModel):

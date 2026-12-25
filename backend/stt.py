@@ -22,6 +22,18 @@ from pathlib import Path
 
 _model = None
 _model_lock = threading.Lock()
+
+
+def _temp_parent() -> str | None:
+    """Honor ISL_TEMP_DIR for local runs; containers keep their own temp."""
+    configured = os.environ.get("ISL_TEMP_DIR")
+    if not configured:
+        return None
+    path = Path(configured).expanduser()
+    path.mkdir(parents=True, exist_ok=True)
+    return str(path)
+
+
 # Multilingual default: "large-v3-turbo" (~800M params, int8 CPU).
 # Benchmarked on Hindi (FLEURS hi_in, clean read speech): mean WER 0.26 vs
 # 0.46 for "small" — small's near-miss garbling broke the hi->en stage.
@@ -159,7 +171,7 @@ def transcribe_bytes(
     if suffix not in {".wav", ".mp3", ".m4a", ".mp4", ".webm", ".ogg", ".flac"}:
         safe_name = "audio.wav"
 
-    tmp_dir = tempfile.mkdtemp()
+    tmp_dir = tempfile.mkdtemp(prefix="isl-stt-", dir=_temp_parent())
     tmp_path = os.path.join(tmp_dir, safe_name)
 
     with open(tmp_path, "wb") as f:

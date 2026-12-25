@@ -11,6 +11,22 @@ echo  ISL Avatar - Demo Launcher
 echo ========================================
 echo.
 
+REM ---- storage preflight ---------------------------------------------------
+REM Warn below 30 GB free on C:, block below 15 GB on C: or 50 GB on D:.
+where powershell >nul 2>&1
+if not errorlevel 1 (
+  if exist "%ROOT%\scripts\storage_guard.ps1" (
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%\scripts\storage_guard.ps1" -Mode preflight
+    if errorlevel 2 (
+      echo.
+      echo [error] Storage preflight blocked startup.
+      echo         Free space on C:/D: and retry. Logs: %ROOT%\.storage-logs
+      echo.
+      goto :end
+    )
+  )
+)
+
 REM ---- prerequisites -------------------------------------------------------
 if not exist "%ROOT%\backend\.venv\Scripts\python.exe" (
   echo [error] backend\.venv not found. Create it once with:
@@ -88,6 +104,8 @@ REM ---- backend -------------------------------------------------------------
 REM Set the backend env here, not inline after `&&`: `set VAR=0 && ...`
 REM stores "0 " (trailing space), and main.py compares against "0" exactly,
 REM so the prefetch would run and block startup for minutes.
+REM Keep local STT/model-download intermediates on D:, not the system drive.
+set "ISL_TEMP_DIR=%ROOT%\.bake-temp"
 set "PYTHONUNBUFFERED=1"
 set "ISL_WARMUP_MODELS=0"
 REM Voice is enabled in the UI, so load Whisper in the background while the

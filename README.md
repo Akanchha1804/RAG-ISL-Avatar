@@ -91,14 +91,14 @@ The long version (and the data-repair story behind the landmarks) is in
 | Works | Not yet |
 |---|---|
 | English + Hindi text; English speech | Languages other than Hindi/English |
-| 101 curated sentences; **101/101 fully covered by recorded motion** | Only **275 of 4,765** glosses (5.8%) have motion |
+| 101 curated sentences; **101/101 fully covered by recorded motion** | 5 of 4,784 dictionary entries have no source landmarks |
 | **Recorded sentence playback** (one source clip) | Composed playback is experimental — isolated clips, not fluent ISL |
-| Experimental per-gloss playback, with named misses | Fingerspelling unknown words — needs signer-verified handshapes |
+| Experimental per-gloss playback, with named misses | Fingerspelling unknown words — source-frame audited, not native-signer verified |
 | NMM (brow raise/furrow) timed per gloss in composed playback | Full ISL grammar/word-order rules — needs signer validation |
 | One-handed sources replay faithfully | Two-handed output for a one-handed source — that would invent signs |
 | Clip crossfades and dropout holds | Reference footage is 10 GB and is not checked in |
 | Web avatar + Unity WebGL | Unity artifact is git-ignored and needs a Unity licence to rebuild; no PlayMode CI |
-| History via Postgres, degrades gracefully without it | No auth or rate limiting in demo scope; no Deaf comprehension study |
+| History via Postgres, degrades gracefully without it | No end-user auth; no Deaf comprehension study |
 
 The coverage table below has the exact numbers and how to reproduce them.
 
@@ -120,9 +120,12 @@ The coverage table below has the exact numbers and how to reproduce them.
 - **Not validated with Deaf signers.** There has been no comprehension study;
   treat the output as a visualisation of retrieved sign footage, not an
   accessibility substitute.
-- **Coverage is partial.** All 101 curated sentences are fully covered by
-  per-gloss motion; a novel sentence may still play only some of its gloss
-  clips when the model emits a sign outside the 275-gloss baked inventory.
+- **Coverage is nearly complete.** All 101 curated sentences are fully covered by
+  per-gloss motion, and 4,779 of 4,784 dictionary entries have a baked clip.
+  The five entries with no usable footage (`brave`, `fir`, `heavier`, `pump`,
+  `waist`) are named in the coverage report and never faked. Tokens outside the
+  dictionary are fingerspelt letter by letter when the reviewed A–Z alphabet is
+  present.
 
 ## Quick start
 
@@ -169,7 +172,7 @@ adapter:
 
 ```text
 http://192.168.1.15:5173      # UI — Vite proxies /api, so this is all you need
-http://192.168.1.15:8000/docs # API docs, direct
+http://192.168.1.15:8000/docs # API docs, only with ENABLE_API_DOCS=1
 ```
 
 Only port 5173 has to be reachable for the app itself; the proxy on the host
@@ -199,8 +202,9 @@ If the second device times out, in this order:
    traffic even when the firewall is open. Use a phone hotspot or a normal home
    network for the demo.
 
-Docker already publishes `5173` and `8000` on all interfaces, so only the
-firewall step applies there.
+Docker publishes the frontend on all interfaces, but binds the backend API and
+Postgres to `127.0.0.1` by default, so only the firewall rule for `5173` is
+needed. Set `BACKEND_BIND=0.0.0.0` if a device must call the API directly.
 
 ```bash
 # Tests — no GPU and no real models required
@@ -220,16 +224,33 @@ metric skips).
 
 ```bash
 cp .env.example .env          # set a real POSTGRES_PASSWORD
-docker compose up -d --build
+docker compose up -d          # start; build only when the image really changed
 # frontend http://localhost:5173, API http://localhost:8000
 ```
+
+Rebuild deliberately, not on every start:
+
+| Change | Command |
+|---|---|
+| Backend Python source | `docker compose up -d --build backend` |
+| Frontend source | `docker compose up -d --build frontend` |
+| `backend/requirements.txt` or `backend/Dockerfile` | `docker compose build backend` then `docker compose up -d` |
+| A bake completed | **No rebuild.** `backend/animations` is already a read-only bind mount. |
+| Troubleshooting only | Add `--no-cache` / `--pull` only with a stated reason and a storage preflight. |
+
+The default backend image deliberately excludes `backend/animations` (4.5 GB of
+JSON) to keep rebuilds small. Use `docker/Dockerfile.animations` only for a
+deployment that cannot mount the corpus. See `Docs/STORAGE.md` for the full
+storage policy and monitoring commands.
 
 The compose stack includes PostgreSQL on host port `5433`, healthchecks, and
 read-only mounts for landmarks, mapping data, gloss ranking, the baked avatar
 clips (`backend/animations`), and the model directory. The backend entrypoint
 applies Alembic migrations before serving, runs as a non-root user, and the
-healthcheck uses the strict `/api/ready` endpoint. Ports are overridable
-through `.env` (`POSTGRES_PORT`, `BACKEND_PORT`, `FRONTEND_PORT`).
+healthcheck uses the strict `/api/ready` endpoint. Ports and binds are
+overridable through `.env` (`POSTGRES_PORT`, `BACKEND_PORT`, `FRONTEND_PORT`,
+`BACKEND_BIND`); see [`.env.example`](.env.example) and
+[`Docs/SECURITY.md`](Docs/SECURITY.md) for the security controls.
 
 The Unity WebGL player is committed under `frontend/public/unity/`, so the
 frontend image contains the primary renderer without a Unity licence. The
@@ -247,6 +268,8 @@ Dockerfile cannot reach `main` unnoticed.
 
 The app expects PostgreSQL at `isl_user` / `isl_password`, database
 `isl_avatar`, on the host port the backend can reach (compose maps `5433`).
+Set `POSTGRES_PASSWORD` in `.env` for a new database; an existing volume keeps
+the password it was initialised with (see `Docs/SECURITY.md` for rotation).
 
 **Without Docker:** a bare local PostgreSQL listens on 5432, so override the
 URL rather than editing the repo:
@@ -326,12 +349,12 @@ cross-origin build can still load clips.
 | `/api/search` | GET | Raw FAISS retrieval (`?q=&top_k=`) |
 | `/api/sentences` | GET | All mapped corpus sentences |
 | `/api/gloss-vocabulary` | GET | CISLR gloss vocabulary (uid/category/duration) |
-| `/api/history` | GET | Paginated translation history (degrades if the DB is down) |
-| `/api/sessions` | GET | Recent interactive sessions + turn counts (degrades if the DB is down) |
+| `/api/history` | GET | Paginated translation history (degrades if the DB is down; `X-API-Key` when configured) |
+| `/api/sessions` | GET | Recent interactive sessions + turn counts (degrades if the DB is down; `X-API-Key`) |
 | `/api/ratings` | POST | Record a reviewer 1–5 fluency rating for a gloss sequence |
-| `/api/ratings/summary` | GET | Stored rating counts and means, split by RAG condition |
-| `/api/evaluation/runs` | GET | Persisted RAG ON/OFF evaluation runs |
-| `/api/health` | GET | Model/DB/path status |
+| `/api/ratings/summary` | GET | Stored rating counts and means, split by RAG condition (`X-API-Key`) |
+| `/api/evaluation/runs` | GET | Persisted RAG ON/OFF evaluation runs (`X-API-Key`) |
+| `/api/health` | GET | Model/DB/mount status |
 | `/api/pipeline/ws` | WS | Full pipeline with stage streaming |
 | `/api/avatar/ws` | WS | Avatar protocol (file URL / landmark update metadata; data via HTTP `/landmarks/...`) |
 | `/landmarks/{file}` | GET | Sentence landmark JSON (corpus sentences) |
@@ -393,18 +416,23 @@ the pipeline can gloss. Numbers come from `backend/eval/results/` and
 |---|---|
 | Curated corpus sentences (what RAG can retrieve) | 101 |
 | Sentences signable end to end with per-gloss clips | **101** (0 partial, 0 none) |
-| Per-gloss landmark clips | 275 |
-| Landmark files total (incl. sentence-level) | 379 |
+| Per-gloss landmark clips | **4,779** |
+| Landmark files total (incl. sentence-level) | 4,879 |
 | Tokens in the 101-sentence corpus with per-token motion | **100%** |
 | Tokens with CISLR reference footage | 93.4% |
 | CISLR gloss vocabulary | 4,765 |
+| Full dictionary entries with a bake | **4,779 of 4,784 (99.9%)** |
 
-So every curated sentence now signs end to end gloss by gloss, but the
-*vocabulary* is still partial: 275 of 4,765 glosses (5.8%) carry motion. Input
-that resolves onto a corpus sentence plays in full; a generated gloss outside
-those tokens is reported as unsupported rather than silently skipped
-(`_playable` in `retrieval.py`), and the result panel says
-`Signed N of M glosses` and names the words with no motion.
+Every dictionary entry with usable footage now has a baked clip. Five entries
+(`brave`, `fir`, `heavier`, `pump`, `waist`) have no usable source landmarks;
+they are reported by name as `no_landmarks`, never filled with a stand-in
+handshape. The 101 curated sentences still sign end to end gloss by gloss.
+Input that resolves onto a corpus sentence plays in full; a token with no bake
+is reported as unsupported rather than silently skipped (`_playable` in
+`retrieval.py`), and the result panel says `Signed N of M glosses` and names
+the words with no motion. Unknown words, names, and abbreviations are
+fingerspelt with the reviewed A–Z clips when the alphabet is complete; see
+[Docs/FINGERSPELLING.md](Docs/FINGERSPELLING.md).
 The composition backlog is `missing_bake_top` in `animation_eval.json`
 (empty for the curated corpus; a novel gloss with no bake appears here).
 `backend/tests/test_coverage_gate.py` fails if any of these numbers drops.
@@ -487,7 +515,7 @@ ISL_MediaPipe/output_landmarks_pose/gloss_*.json   (body pose + signer hands)
 | `/animations/{file}.json` | GET | Baked per-frame bone rotations |
 | `/clips_web/{uid}.mp4` | GET | Source signer clip, transcoded to H.264 on first request |
 | `/api/fidelity` | GET | The measurement below, so the UI can show it per gloss |
-| `/api/coverage` | GET | Canonical glosses the corpus emits vs. bakes the server can serve |
+| `/api/coverage` | GET | Curated corpus + full-dictionary coverage vs. bakes the server can serve |
 
 `backend/animations` is mounted into the backend container, so a new bake is
 playable without rebuilding the image. Every deploy should prove the running
@@ -499,9 +527,10 @@ python backend/scripts/verify_live_coverage.py --base-url http://localhost:8001
 
 It exits non-zero and lists the missing glosses if a canonical corpus token has
 no `anim_gloss_*.json` on the server. This gate covers the 101 curated
-sentences (149 distinct runtime glosses), not open-vocabulary T5 output: a
-generated gloss outside the local 275-gloss footage inventory is reported per
-request in `unsupported_tokens` / `fingerspelling.unavailable`, never faked.
+sentences (149 distinct runtime glosses), not open-vocabulary T5 output:
+generated glosses outside the local footage inventory are reported per request
+in `unsupported_tokens`; unknown words fall back to reviewed fingerspelling,
+never to a fabricated handshape.
 
 The CISLR source clips are MPEG-4 Part 2 (`mp4v`), which browsers cannot
 decode, so `/clips_web` transcodes to H.264 with PyAV/libx264 and caches the

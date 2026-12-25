@@ -287,12 +287,15 @@ def interpolate_gaps(data):
             if prev_hand["hand_index"] != next_hand["hand_index"]:
                 continue
 
-            interp_landmarks = [
-                {
+            def midpoint(p, n):
+                return {
                     "x": (p["x"] + n["x"]) / 2,
                     "y": (p["y"] + n["y"]) / 2,
                     "z": (p["z"] + n["z"]) / 2,
                 }
+
+            interp_landmarks = [
+                midpoint(p, n)
                 for p, n in zip(prev_hand["landmarks"], next_hand["landmarks"])
             ]
 
@@ -300,6 +303,18 @@ def interpolate_gaps(data):
                 "hand_index": prev_hand["hand_index"],
                 "landmarks": interp_landmarks,
             }
+            prev_world = prev_hand.get("world")
+            next_world = next_hand.get("world")
+            if (
+                prev_world
+                and next_world
+                and len(prev_world) == len(next_world) == 21
+                and all(prev_world)
+                and all(next_world)
+            ):
+                hand_info["world"] = [
+                    midpoint(p, n) for p, n in zip(prev_world, next_world)
+                ]
             if "handedness" in prev_hand:
                 hand_info["handedness"] = prev_hand["handedness"]
             if "handedness_score" in prev_hand:

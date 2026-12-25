@@ -62,21 +62,21 @@ orders agree.
 
 `backend/eval/audit_landmark_accuracy.py` over the cleaned files.
 
-### Per-gloss clips (`output_landmarks_pose/gloss_*.json`, 275 clips)
+### Per-gloss clips (`output_landmarks_pose/gloss_*.json`, 4,879 clips)
 
 | Measure | Value |
 |---|---|
-| Frames | 13,815 |
-| Frames with at least one hand | 13,439 (97.3%) |
-| Frames with a 33-point pose | 13,815 (100%) |
-| One hand / two hands / none | 9,072 / 4,367 / 376 |
-| Interior gaps | 89 clips, longest 0.40 s |
-| Handedness label agrees with nearer pose wrist | 97.5% of 17,806 instances |
+| Frames | 394,635 |
+| Frames with at least one hand | 378,064 (95.8%) |
+| Frames with a 33-point pose | 394,635 (100%) |
+| One hand / two hands / none | 164,235 / 213,829 / 16,571 |
+| Clips with an interior empty run | 2,423, longest 0.48 s |
+| Handedness label agrees with nearer pose wrist | 96.3% of 591,893 instances |
 | Clips whose label flips mid-clip | 0 |
 | Frames with two hands sharing a label | 0 |
-| Hand wrist vs nearest pose wrist | median 0.058 shoulder widths, p90 0.123 |
-| Within 0.1 / 0.2 shoulder widths | 82.2% / 97.8% |
-| Jitter (second difference) | median 0.0221 sw, p90 0.106, p99 0.334 |
+| Hand wrist vs nearest pose wrist | median 0.063 shoulder widths, p90 0.130, p95 0.164 |
+| Within 0.1 / 0.2 shoulder widths | 79.1% / 97.3% |
+| Jitter (second difference) | median 0.0271 sw, p90 0.113, p99 0.351 |
 
 ### Sentence clips (`output_landmarks/*_landmarks.json`, 102 clips)
 
@@ -94,16 +94,17 @@ applicable.
 
 ### How to read these numbers
 
-- **97.5% label agreement** means the tracker's handedness label points at
+- **96.3% label agreement** means the tracker's handedness label points at
   the nearer pose wrist. It is a cross-model check, not ground truth: the
   pose model can be wrong too. The retargeters already ignore the label and
   resolve the signing side from the pose wrists, so a residual disagreement
   does not move an arm.
 - **Hand-vs-pose wrist distance** is likewise consistency evidence. The
-  worst clips (`number`, `want`, `understand`, `sad`, `sleep`) put a hand
-  near the face or chest, where the pose wrist lags the hand. Visual overlays
-  of those frames show the hand landmarks on the hand and the pose wrist
-  trailing it; the hand data is the better of the two there, not the worse.
+  worst clips (`exhaust_pump`, `settle`, `secondary`, `renewal`, `bear`) put a
+  hand near the face or chest, or partly out of frame, where the pose wrist
+  lags the hand. Visual overlays of those frames show the hand landmarks on
+  the hand and the pose wrist trailing it; the hand data is the better of the
+  two there, not the worse.
 - **Jitter** is the second difference of every landmark over consecutive
   frames, normalised by shoulder width. Smooth signing still has curvature,
   so the p99 (0.33 sw) is motion, not noise. The median (0.023 sw) says a
@@ -121,10 +122,10 @@ applicable.
   16 mm in aligned 3D shape on labelled close-up data; fingertips are the
   weakest joints, which matches the separate finding that finger MCP curls
   are the hardest channels to retarget.
-- On the corpus, extraction found a hand in 95-98% of frames, produced no
+- On the corpus, extraction found a hand in 95.8% of frames, produced no
   label flips or duplicate-label frames after cleaning, and its wrist sits
   within 0.2 shoulder widths of the independently estimated pose wrist in
-  98% of instances.
+  97.3% of instances.
 - The avatar bake consumes joint angles from these landmarks; the measured
   avatar-vs-signer handshape MAE of 2.53 degrees in `EVALUATION.md` is the
   downstream consequence, not a separate accuracy claim.

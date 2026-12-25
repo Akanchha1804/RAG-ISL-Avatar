@@ -19,6 +19,7 @@ public static class SignBake
     const string OutRoot = "backend/animations";
     const string PoseFolder = "ISL_MediaPipe/output_landmarks_pose";
     const string HandFolder = "ISL_MediaPipe/output_landmarks";
+    const string FingerspellPoseFolder = "ISL_MediaPipe/output_landmarks_pose_fingerspell";
 
     [MenuItem("Tools/ISL/Bake Sign Animations")]
     public static void BakeAll() => BakeClips(null);
@@ -35,6 +36,115 @@ public static class SignBake
         BakeClips(selected);
     }
 
+    // The alphabet has its own source folder and its own output prefix. It must
+    // never be baked from the word-sign tree: the only single-letter gloss in
+    // that tree is the pronoun I, which is not the letter I.
+    [MenuItem("Tools/ISL/Bake Fingerspelling Animations")]
+    public static void BakeFingerspelling() => BakeFingerspellingClips(null);
+
+    public static void BakeFingerspellingSelected()
+    {
+        var names = Environment.GetEnvironmentVariable("ISL_BAKE_FINGERSPELL");
+        if (string.IsNullOrWhiteSpace(names))
+            throw new ArgumentException("ISL_BAKE_FINGERSPELL must name the clips to rebuild");
+        var selected = new HashSet<string>(names.Split(',').Select(n => n.Trim()), StringComparer.OrdinalIgnoreCase);
+        BakeFingerspellingClips(selected);
+    }
+
+    static void BakeFingerspellingClips(HashSet<string> selected)
+    {
+        var root = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+        var outDir = Path.Combine(root, OutRoot);
+        Directory.CreateDirectory(outDir);
+        var poseDir = Path.Combine(root, FingerspellPoseFolder);
+        if (!Directory.Exists(poseDir))
+        {
+            Debug.LogError("[SignBake] missing fingerspelling source folder: " + poseDir);
+            return;
+        }
+
+        foreach (var pattern in new[] { "fingerspell_*.json.tmp", "anim_fingerspell_*.json.tmp" })
+        {
+            foreach (var staging in Directory.GetFiles(outDir, pattern))
+            {
+                try { File.Delete(staging); } catch (IOException) { }
+            }
+        }
+
+        var instance = UnityEngine.Object.FindFirstObjectByType<Vrm10Instance>();
+        if (!instance)
+        {
+            var vrmAsset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/model_isl.vrm");
+            if (!vrmAsset)
+            {
+                Debug.LogError("[SignBake] no Vrm10Instance and Assets/model_isl.vrm not found");
+                return;
+            }
+            var go = GameObject.Instantiate(vrmAsset);
+            go.name = "ISL Avatar";
+            instance = go.GetComponent<Vrm10Instance>();
+            if (!instance) instance = go.GetComponentInChildren<Vrm10Instance>();
+            if (!instance)
+            {
+                Debug.LogError("[SignBake] loaded VRM but no Vrm10Instance component");
+                return;
+            }
+        }
+
+        var animator = instance.GetComponent<Animator>();
+        var animatorWasEnabled = animator != null && animator.enabled;
+        if (animator != null) animator.enabled = false;
+
+        var skinned = instance.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+        var offscreenBefore = new bool[skinned.Length];
+        for (var i = 0; i < skinned.Length; i++) offscreenBefore[i] = skinned[i].updateWhenOffscreen;
+
+        var baked = 0;
+        var failed = 0;
+        var written = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var aborted = false;
+
+        try
+        {
+            foreach (var file in Directory.GetFiles(poseDir, "fingerspell_*.json").OrderBy(f => f))
+            {
+                var name = Path.GetFileNameWithoutExtension(file);
+                // Only fingerspell_a .. fingerspell_z. A metadata sidecar must
+                // not be mistaken for a clip.
+                if (name.Length != 13
+                    || !name.StartsWith("fingerspell_", StringComparison.OrdinalIgnoreCase)
+                    || name[12] < 'a' || name[12] > 'z')
+                    continue;
+                if (selected != null && !selected.Contains(name)) continue;
+                if (!HasFreeSpace(outDir, out var spaceError))
+                {
+                    Debug.LogError("[SignBake] stop before " + file + ": " + spaceError);
+                    aborted = true;
+                    break;
+                }
+                // The alphabet uses its own file name so the manifest can
+                // require fingerspell_<letter>.json exactly, independently of
+                // every anim_gloss_* word clip.
+                BakeClip(instance, file, outDir, skinned, written, ref baked, ref failed,
+                         outputName: name);
+            }
+        }
+        finally
+        {
+            for (var i = 0; i < skinned.Length; i++) skinned[i].updateWhenOffscreen = offscreenBefore[i];
+            if (animator != null) animator.enabled = animatorWasEnabled;
+
+            var rigTmp = new SignRig(instance);
+            rigTmp.RestoreRest();
+            PrefabHygiene.StripBoneRotations(instance.gameObject);
+            SceneView.RepaintAll();
+            EditorApplication.QueuePlayerLoopUpdate();
+        }
+
+        Debug.Log("[SignBake] baked " + baked + " fingerspelling animations, "
+                  + failed + " failed" + (aborted ? " (stopped early)" : "") + " -> " + outDir);
+    }
+
     static bool IsClip(string file)
     {
         var name = Path.GetFileNameWithoutExtension(file);
@@ -48,13 +158,13 @@ public static class SignBake
         var outDir = Path.Combine(root, OutRoot);
         Directory.CreateDirectory(outDir);
 
-        // Preserve separately reviewed alphabet clips: BakeAll only rebuilds
-        // word/sentence animations and cannot recreate fingerspelling assets.
-        if (selected == null)
-        foreach (var f in Directory.GetFiles(outDir, "*.json"))
+        // Never delete valid outputs at the start of a bake. A cancelled or
+        // failed run must leave the previous corpus intact; only our own
+        // staging files are safe to remove here. Stale final outputs are
+        // pruned after a completely successful full bake, below.
+        foreach (var staging in Directory.GetFiles(outDir, "anim_*.json.tmp"))
         {
-            if (Path.GetFileName(f).StartsWith("fingerspell_", StringComparison.OrdinalIgnoreCase)) continue;
-            File.Delete(f);
+            try { File.Delete(staging); } catch (IOException) { }
         }
 
         var instance = UnityEngine.Object.FindFirstObjectByType<Vrm10Instance>();
@@ -88,55 +198,102 @@ public static class SignBake
 
         var baked = 0;
         var failed = 0;
-
-        // --- 1) Sentence clips with body pose (accurate arms) ---
+        var written = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var aborted = false;
         var poseDir = Path.Combine(root, PoseFolder);
-        if (Directory.Exists(poseDir))
-        {
-            foreach (var file in Directory.GetFiles(poseDir, "*.json").Where(IsClip).OrderBy(f => f))
-            {
-                if (selected != null && !selected.Contains(Path.GetFileNameWithoutExtension(file))) continue;
-                var ok = BakeClip(instance, file, outDir, skinned, ref baked, ref failed);
-                if (!ok) failed++;
-            }
-        }
-
-        // --- 2) Remaining clips from the hand folder (no pose, IK arms) ---
-        // Includes sentence clips without pose and per-gloss clips (gloss_*.json).
         var handDir = Path.Combine(root, HandFolder);
-        if (Directory.Exists(handDir))
-        {
-            var poseNames = new HashSet<string>();
-            if (Directory.Exists(poseDir))
-                foreach (var f in Directory.GetFiles(poseDir, "*.json")) poseNames.Add(Path.GetFileNameWithoutExtension(f));
+        var sourcesComplete = Directory.Exists(poseDir) && Directory.Exists(handDir);
 
-            foreach (var file in Directory.GetFiles(handDir, "*.json").OrderBy(f => f))
+        try
+        {
+            // --- 1) Sentence clips with body pose (accurate arms) ---
+            if (Directory.Exists(poseDir))
             {
-                var name = Path.GetFileNameWithoutExtension(file);
-                if (selected != null && !selected.Contains(name)) continue;
-                if (poseNames.Contains(name)) continue; // already baked from pose folder
-                // Only sentence clips (*_landmarks.json) and gloss clips (gloss_*.json).
-                if (!name.EndsWith("_landmarks", StringComparison.OrdinalIgnoreCase)
-                    && !name.StartsWith("gloss_", StringComparison.OrdinalIgnoreCase)) continue;
-                BakeClip(instance, file, outDir, skinned, ref baked, ref failed);
+                foreach (var file in Directory.GetFiles(poseDir, "*.json").Where(IsClip).OrderBy(f => f))
+                {
+                    if (selected != null && !selected.Contains(Path.GetFileNameWithoutExtension(file))) continue;
+                    if (!HasFreeSpace(outDir, out var poseSpaceError))
+                    {
+                        Debug.LogError("[SignBake] stop before " + file + ": " + poseSpaceError);
+                        aborted = true;
+                        break;
+                    }
+                    BakeClip(instance, file, outDir, skinned, written, ref baked, ref failed);
+                }
+            }
+
+            // --- 2) Remaining clips from the hand folder (no pose, IK arms) ---
+            // Includes sentence clips without pose and per-gloss clips (gloss_*.json).
+            if (!aborted)
+            {
+                if (Directory.Exists(handDir))
+                {
+                    var poseNames = new HashSet<string>();
+                    if (Directory.Exists(poseDir))
+                        foreach (var f in Directory.GetFiles(poseDir, "*.json")) poseNames.Add(Path.GetFileNameWithoutExtension(f));
+
+                    foreach (var file in Directory.GetFiles(handDir, "*.json").OrderBy(f => f))
+                    {
+                        var name = Path.GetFileNameWithoutExtension(file);
+                        if (selected != null && !selected.Contains(name)) continue;
+                        if (poseNames.Contains(name)) continue; // already baked from pose folder
+                        // Only sentence clips (*_landmarks.json) and gloss clips (gloss_*.json).
+                        if (!name.EndsWith("_landmarks", StringComparison.OrdinalIgnoreCase)
+                            && !name.StartsWith("gloss_", StringComparison.OrdinalIgnoreCase)) continue;
+                        if (!HasFreeSpace(outDir, out var handSpaceError))
+                        {
+                            Debug.LogError("[SignBake] stop before " + file + ": " + handSpaceError);
+                            aborted = true;
+                            break;
+                        }
+                        BakeClip(instance, file, outDir, skinned, written, ref baked, ref failed);
+                    }
+                }
             }
         }
+        finally
+        {
+            for (var i = 0; i < skinned.Length; i++) skinned[i].updateWhenOffscreen = offscreenBefore[i];
+            if (animator != null) animator.enabled = animatorWasEnabled;
 
-        for (var i = 0; i < skinned.Length; i++) skinned[i].updateWhenOffscreen = offscreenBefore[i];
-        if (animator != null) animator.enabled = animatorWasEnabled;
+            // Restore the rest pose even if a clip threw or disk-space monitoring
+            // stopped the run, so the scene is never left in a baked state.
+            var rigTmp = new SignRig(instance);
+            rigTmp.RestoreRest();
+            PrefabHygiene.StripBoneRotations(instance.gameObject);
+            SceneView.RepaintAll();
+            EditorApplication.QueuePlayerLoopUpdate();
+        }
 
-        // Restore rest pose and leave the scene clean.
-        var rigTmp = new SignRig(instance);
-        rigTmp.RestoreRest();
-        PrefabHygiene.StripBoneRotations(instance.gameObject);
-        SceneView.RepaintAll();
-        EditorApplication.QueuePlayerLoopUpdate();
+        // Only a complete, successful full bake may remove outputs that no
+        // longer have a source clip. Partial, failed, or cancelled runs keep
+        // every previous valid animation. Require both source folders and at
+        // least one successful clip so an empty or misconfigured source tree
+        // can never wipe the corpus.
+        if (selected == null && !aborted && failed == 0 && baked > 0 && sourcesComplete)
+        {
+            foreach (var file in Directory.GetFiles(outDir, "anim_*.json"))
+            {
+                // anim_rest.json comes from backend/make_idle_pose.py, not from
+                // a landmark/gloss source, so it is not stale bake output.
+                var fileName = Path.GetFileName(file);
+                if (string.Equals(fileName, "anim_rest.json", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                // The alphabet is a separate source tree. A full word-sign bake
+                // must not delete letters it does not produce.
+                if (fileName.StartsWith("anim_fingerspell_", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (written.Contains(fileName)) continue;
+                try { File.Delete(file); } catch (IOException) { }
+            }
+        }
 
         Debug.Log("[SignBake] baked " + baked + " animations, " + failed + " failed -> " + outDir);
     }
 
     static bool BakeClip(Vrm10Instance instance, string clipPath, string outDir,
-                         SkinnedMeshRenderer[] skinned, ref int baked, ref int failed)
+                         SkinnedMeshRenderer[] skinned, HashSet<string> written,
+                         ref int baked, ref int failed, string outputName = null)
     {
         string error;
         var clip = SignClip.Load(clipPath, out error);
@@ -148,58 +305,157 @@ public static class SignBake
         }
 
         var rig = new SignRig(instance);
-        rig.Calibrate(clip);
-        if (rig.Left == null || rig.Right == null)
+        try
         {
-            Debug.LogWarning("[SignBake] skip " + clipPath + ": hands missing");
+            rig.Calibrate(clip);
+            if (rig.Left == null || rig.Right == null)
+            {
+                Debug.LogWarning("[SignBake] skip " + clipPath + ": hands missing");
+                failed++;
+                return false;
+            }
+
+            // Bridge detector dropouts before a single frame is retargeted: the
+            // calibration above must see only measured hands, but the pose loop must
+            // not see the hand freeze and snap. See SignRetarget.FillHandGaps.
+            SignRig.FillHandGaps(clip, out var leftHasHand, out var rightHasHand);
+
+            var sentenceName = Path.GetFileNameWithoutExtension(clipPath);
+            if (sentenceName.EndsWith("_landmarks", StringComparison.OrdinalIgnoreCase))
+                sentenceName = sentenceName.Substring(0, sentenceName.Length - "_landmarks".Length);
+
+            var framesOut = new List<FramePose>();
+            for (var i = 0; i < clip.frames.Length; i++)
+            {
+                rig.Apply(clip.frames[i], clip);
+                framesOut.Add(MakeFramePose(i, rig));
+            }
+
+            // A hand that was gone long enough that bridging would be invention comes
+            // back to a pose it has not had for a while, so it would land on the new
+            // orientation in a single frame. Ease it in instead: 200 ms is short
+            // enough that the hand still reads as arriving, and long enough that it
+            // is a movement rather than a pop. Same for the arm, which was being
+            // placed from the body pose while the hand was away.
+            var ramp = Mathf.Max(1, Mathf.RoundToInt(0.2f * (clip.fps > 0f ? clip.fps : 25f)));
+            EaseHandReentry(framesOut, leftHasHand, "Left", ramp);
+            EaseHandReentry(framesOut, rightHasHand, "Right", ramp);
+
+            var payload = new AnimationPayload
+            {
+                sentence = sentenceName,
+                fps = clip.fps > 0f ? clip.fps : 25f,
+                frameCount = clip.frames.Length,
+                duration = clip.frames.Length / (clip.fps > 0f ? clip.fps : 25f),
+                hasPose = clip.has_pose,
+                frames = framesOut.ToArray()
+            };
+
+            var json = JsonUtility.ToJson(payload, true);
+            var fileName = string.IsNullOrEmpty(outputName)
+                ? "anim_" + sentenceName + ".json"
+                : outputName + ".json";
+            var outPath = Path.Combine(outDir, fileName);
+            WriteJsonAtomic(outPath, json);
+            written.Add(Path.GetFileName(outPath));
+
+            baked++;
+            Debug.Log("[SignBake] " + sentenceName + "  " + clip.frames.Length + " frames"
+                      + (clip.has_pose ? " [pose]" : " [ik]"));
+            return true;
+        }
+        catch (Exception ex)
+        {
+            // One bad clip must not abort the batch or leave a half-written file.
+            Debug.LogError("[SignBake] failed " + clipPath + ": " + ex.Message);
             failed++;
             return false;
         }
-
-        // Bridge detector dropouts before a single frame is retargeted: the
-        // calibration above must see only measured hands, but the pose loop must
-        // not see the hand freeze and snap. See SignRetarget.FillHandGaps.
-        SignRig.FillHandGaps(clip, out var leftHasHand, out var rightHasHand);
-
-        var sentenceName = Path.GetFileNameWithoutExtension(clipPath);
-        if (sentenceName.EndsWith("_landmarks", StringComparison.OrdinalIgnoreCase))
-            sentenceName = sentenceName.Substring(0, sentenceName.Length - "_landmarks".Length);
-
-        var framesOut = new List<FramePose>();
-        for (var i = 0; i < clip.frames.Length; i++)
+        finally
         {
-            rig.Apply(clip.frames[i], clip);
-            framesOut.Add(MakeFramePose(i, rig));
+            rig.RestoreRest();
+        }
+    }
+
+    static void WriteJsonAtomic(string outPath, string json)
+    {
+        var tmpPath = outPath + ".tmp";
+        var bytes = System.Text.Encoding.UTF8.GetBytes(json);
+        try
+        {
+            File.WriteAllBytes(tmpPath, bytes);
+            if (File.Exists(outPath))
+            {
+                try
+                {
+                    File.Replace(tmpPath, outPath, null);
+                }
+                catch (IOException)
+                {
+                    // Some filesystems do not support Replace; still never
+                    // expose a partially written final file.
+                    File.Copy(tmpPath, outPath, true);
+                    File.Delete(tmpPath);
+                }
+            }
+            else
+            {
+                File.Move(tmpPath, outPath);
+            }
+        }
+        catch
+        {
+            try { if (File.Exists(tmpPath)) File.Delete(tmpPath); } catch (IOException) { }
+            throw;
+        }
+    }
+
+    static bool HasFreeSpace(string outDir, out string error)
+    {
+        // A monitor writes this flag when a hard floor is crossed. Stop
+        // scheduling new clips instead of being killed in the middle of one.
+        var projectRoot = Path.GetFullPath(Path.Combine(outDir, "..", ".."));
+        var stopFlag = Path.Combine(projectRoot, ".storage-logs", "STOP");
+        if (File.Exists(stopFlag))
+        {
+            error = "storage stop flag present: " + stopFlag;
+            return false;
         }
 
-        // A hand that was gone long enough that bridging would be invention comes
-        // back to a pose it has not had for a while, so it would land on the new
-        // orientation in a single frame. Ease it in instead: 200 ms is short
-        // enough that the hand still reads as arriving, and long enough that it
-        // is a movement rather than a pop. Same for the arm, which was being
-        // placed from the body pose while the hand was away.
-        var ramp = Mathf.Max(1, Mathf.RoundToInt(0.2f * (clip.fps > 0f ? clip.fps : 25f)));
-        EaseHandReentry(framesOut, leftHasHand, "Left", ramp);
-        EaseHandReentry(framesOut, rightHasHand, "Right", ramp);
+        var projectDrive = Path.GetPathRoot(Path.GetFullPath(outDir));
+        var userDrive = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+        var checks = new List<(string Root, double Floor)>();
+        if (!string.IsNullOrEmpty(projectDrive)) checks.Add((projectDrive, 50.0));
+        if (!string.IsNullOrEmpty(userDrive)
+            && !checks.Any(c => string.Equals(c.Root, userDrive, StringComparison.OrdinalIgnoreCase)))
+            checks.Add((userDrive, 15.0));
 
-        var payload = new AnimationPayload
+        foreach (var check in checks)
         {
-            sentence = sentenceName,
-            fps = clip.fps > 0f ? clip.fps : 25f,
-            frameCount = clip.frames.Length,
-            duration = clip.frames.Length / (clip.fps > 0f ? clip.fps : 25f),
-            hasPose = clip.has_pose,
-            frames = framesOut.ToArray()
-        };
+            try
+            {
+                var drive = new DriveInfo(check.Root);
+                if (!drive.IsReady)
+                {
+                    error = check.Root + " is not ready";
+                    return false;
+                }
+                var freeGb = drive.AvailableFreeSpace / (1024.0 * 1024.0 * 1024.0);
+                if (freeGb < check.Floor)
+                {
+                    error = string.Format("{0} has {1:F1} GB free; need at least {2:F0} GB",
+                        check.Root, freeGb, check.Floor);
+                    return false;
+                }
+            }
+            catch (Exception ex)
+            {
+                error = check.Root + ": " + ex.Message;
+                return false;
+            }
+        }
 
-        var json = JsonUtility.ToJson(payload, true);
-        var outPath = Path.Combine(outDir, "anim_" + sentenceName + ".json");
-        File.WriteAllBytes(outPath, System.Text.Encoding.UTF8.GetBytes(json));
-
-        rig.RestoreRest();
-        baked++;
-        Debug.Log("[SignBake] " + sentenceName + "  " + clip.frames.Length + " frames"
-                  + (clip.has_pose ? " [pose]" : " [ik]"));
+        error = null;
         return true;
     }
 
@@ -248,30 +504,48 @@ public static class SignBake
     }
 
     // Ease one side back in wherever it reappears after an unbridgeable gap.
-    // The pose it comes back to is a real detection, so only the frames leading
-    // up to it are blended - the end state is untouched and no measured motion
-    // is replaced.
+    // The frames leading up to the reappearance have no hand detection for
+    // this side (the hand bones hold their last local pose there), so those are
+    // the only frames that may be blended. The reappearance frame itself is a
+    // measurement and every measured frame after it is left untouched.
+    //
+    // Only the hand and finger locals are eased. Those frames' arms already
+    // come from the body pose, and pulling the arm toward the next frame would
+    // take it off the measured arm path. Blending local rotations against a
+    // fixed earlier pose was also what produced >150 deg single-frame hand
+    // snaps: the parent arm rotates between the two frames, so the same local
+    // slerp follows a different world arc every frame. Spreading the held-to-
+    // measured delta evenly over the gap frames plus the arrival step keeps
+    // each local step at 1/(ramp+1) of the pop and lands exactly on the
+    // measured reappearance pose.
     static void EaseHandReentry(List<FramePose> frames, bool[] has, string side, int ramp)
     {
-        if (frames == null || has == null) return;
+        if (frames == null || has == null || ramp < 1) return;
         for (var i = 1; i < has.Length && i < frames.Count; i++)
         {
             if (!has[i] || has[i - 1]) continue;
-            var hold = frames[i - 1];
-            for (var k = 0; k < ramp && i + k < frames.Count; k++)
+            var target = frames[i];
+            var start = Mathf.Max(0, i - ramp);
+            var span = i - start + 1;
+            for (var k = start; k < i; k++)
             {
-                var t = (k + 1f) / (ramp + 1f);
-                var target = frames[i + k];
-                foreach (var bone in target.bones)
+                // Never blend a measured frame, even if ramp exceeds the
+                // unbridgeable gap at a high frame rate.
+                if (has[k]) continue;
+                var t = (k - start + 1f) / span;
+                var pose = frames[k];
+                foreach (var bone in pose.bones)
                 {
                     if (bone == null || !bone.name.StartsWith(side, StringComparison.Ordinal)) continue;
-                    var from = FindBone(hold.bones, bone.name);
-                    if (from == null) continue;
+                    // UpperArm / LowerArm stay on the body pose.
+                    if (bone.name.EndsWith("Arm", StringComparison.Ordinal)) continue;
+                    var to = FindBone(target.bones, bone.name);
+                    if (to == null) continue;
                     // The stored components are already in the VRM frame. Slerp
                     // is an isometry there, and Quaternion.Slerp takes the short
                     // arc, so no frame conversion is needed for a blend.
-                    var a = new Quaternion(from.rotation.x, from.rotation.y, from.rotation.z, from.rotation.w);
-                    var b = new Quaternion(bone.rotation.x, bone.rotation.y, bone.rotation.z, bone.rotation.w);
+                    var a = new Quaternion(bone.rotation.x, bone.rotation.y, bone.rotation.z, bone.rotation.w);
+                    var b = new Quaternion(to.rotation.x, to.rotation.y, to.rotation.z, to.rotation.w);
                     bone.rotation = new QuaternionRotation(Quaternion.Slerp(a, b, t));
                 }
             }

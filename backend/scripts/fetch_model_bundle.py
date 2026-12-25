@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
 import shutil
 import sys
 import tarfile
@@ -27,6 +28,21 @@ import tempfile
 import urllib.request
 import zipfile
 from pathlib import Path
+
+
+def _temp_root() -> Path:
+    """Keep the downloaded archive on the project drive, not the system drive."""
+    configured = os.environ.get("ISL_TEMP_DIR")
+    if configured:
+        root = Path(configured).expanduser()
+    else:
+        base = Path(__file__).resolve().parents[2]
+        # Inside the container the script sits at /app/scripts, so the second
+        # parent is the filesystem root; use the container's writable temp.
+        root = (Path(tempfile.gettempdir()) / "isl-bake-temp"
+                if base.parent == base else base / ".bake-temp")
+    root.mkdir(parents=True, exist_ok=True)
+    return root
 
 
 def sha256_file(path: Path) -> str:
@@ -82,7 +98,7 @@ def main() -> int:
 
     args.dest.mkdir(parents=True, exist_ok=True)
 
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(prefix="isl-model-", dir=_temp_root()) as tmp:
         tmp_path = Path(tmp)
         archive = tmp_path / "bundle"
         print(f"[models] downloading {args.url}")

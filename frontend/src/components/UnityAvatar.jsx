@@ -80,7 +80,10 @@ export default function UnityAvatar({ result, hasResult = false }) {
 
   return (
     <div className="flex w-full flex-col items-center gap-3">
-      <div className="relative aspect-[4/3] w-full max-w-[480px] overflow-hidden rounded-xl border border-[#2C3038] bg-[#141619]/80 shadow-[0_4px_24px_rgba(0,0,0,0.3)]">
+      {/* Portrait viewport: the same vertical camera framing at 3:4 gives the
+          hands ~1.8x more pixels than the old 4:3 letterbox, which is what the
+          sign is actually made of. */}
+      <div className="relative aspect-[3/4] w-full max-w-[480px] overflow-hidden rounded-xl border border-[#2C3038] bg-[#141619]/80 shadow-[0_4px_24px_rgba(0,0,0,0.3)]">
         <iframe
           ref={frameRef}
           src={UNITY_PLAYER_URL}

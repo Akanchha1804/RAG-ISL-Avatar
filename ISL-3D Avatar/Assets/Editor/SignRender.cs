@@ -26,6 +26,46 @@ public static class SignRender
         Run("help_me_landmarks.json", OutFolder);
     }
 
+    // Batch QA for the reviewed alphabet. ISL_RENDER_LETTERS selects the
+    // letters (default: the ones with the largest measured wrist angle).
+    [MenuItem("Tools/ISL/Render Alphabet QA")]
+    public static void RenderAlphabetQa()
+    {
+        var letters = Environment.GetEnvironmentVariable("ISL_RENDER_LETTERS") ?? "UOBKT";
+        foreach (var letter in letters)
+        {
+            if (letter < 'A' || letter > 'Z') continue;
+            Run("fingerspell_" + char.ToLowerInvariant(letter) + ".json",
+                Path.Combine(OutFolder, "letter_" + letter));
+        }
+    }
+
+    // Headless render of any clips, for comparing a bake against its source
+    // footage. ISL_RENDER_CLIP accepts one or more clip names (comma
+    // separated) or full paths: landmark files are retargeted and rendered,
+    // and baked animations (anim_*.json from backend/animations) are rendered
+    // from their stored bone rotations, the way the browser plays them.
+    // ISL_RENDER_OUT overrides the output folder and is only used when a
+    // single clip is named.
+    //   Unity -batchmode -quit -executeMethod SignRender.RenderCli
+    public static void RenderCli()
+    {
+        string clips = Environment.GetEnvironmentVariable("ISL_RENDER_CLIP");
+        if (string.IsNullOrWhiteSpace(clips)) clips = "help_me_landmarks.json";
+        string folderOverride = Environment.GetEnvironmentVariable("ISL_RENDER_OUT");
+        var names = clips.Split(',', StringSplitOptions.RemoveEmptyEntries);
+        foreach (var raw in names)
+        {
+            string clip = raw.Trim();
+            if (clip.Length == 0) continue;
+            string folder = names.Length == 1 && !string.IsNullOrWhiteSpace(folderOverride)
+                ? folderOverride
+                : Path.Combine(OutFolder, Path.GetFileNameWithoutExtension(clip));
+            Run(clip, folder);
+        }
+        if (Application.isBatchMode) EditorApplication.Exit(0);
+    }
+
     [InitializeOnLoadMethod]
     static void AutoRun()
     {
@@ -34,142 +74,265 @@ public static class SignRender
 
     static void Run(string clipName, string folder)
     {
+        Vrm10Instance createdInstance = null;
         try
         {
             var instance = UnityEngine.Object.FindFirstObjectByType<Vrm10Instance>();
+            if (!instance)
+            {
+                // Batchmode opens no scene. Load the same VRM the bake uses and
+                // destroy it again below, so the project is not modified.
+                var vrmAsset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/model_isl.vrm");
+                if (vrmAsset)
+                {
+                    var go = GameObject.Instantiate(vrmAsset);
+                    go.name = "ISL Avatar (render)";
+                    instance = go.GetComponent<Vrm10Instance>();
+                    if (!instance) instance = go.GetComponentInChildren<Vrm10Instance>();
+                    createdInstance = instance;
+                }
+            }
             if (!instance) { Debug.LogError("[SignRender] no Vrm10Instance"); return; }
+
+            var rig = new SignRig(instance);
+            if (rig.Left == null || rig.Right == null) { Debug.LogError("[SignRender] hands missing"); return; }
+
+            // Baked clips (backend/animations/anim_*.json) hold the bone rotations
+            // the browser plays, so they are rendered as stored. That checks the
+            // clip that actually ships instead of a fresh retarget of its source.
+            var bakedPath = ResolveBaked(clipName);
+            if (bakedPath != null)
+            {
+                var baked = JsonUtility.FromJson<SignWebPlayer.BakedClip>(File.ReadAllText(bakedPath));
+                if (baked?.frames == null || baked.frames.Length == 0)
+                {
+                    Debug.LogError("[SignRender] no frames in baked clip: " + bakedPath);
+                    return;
+                }
+                var map = BakedBoneMap(rig);
+                Debug.Log("[SignRender] baked " + bakedPath + " (" + baked.frames.Length + " frames)");
+                ShowClip(instance, rig, baked.frames.Length, folder, i => ApplyBaked(baked.frames[i], map));
+                return;
+            }
 
             string error;
             var clip = SignClip.Load(clipName, out error);
             if (clip == null) { Debug.LogError("[SignRender] " + error); return; }
 
-            var rig = new SignRig(instance);
             rig.Calibrate(clip);
-            if (rig.Left == null || rig.Right == null) { Debug.LogError("[SignRender] hands missing"); return; }
-
-            Directory.CreateDirectory(folder);
-            foreach (var f in Directory.GetFiles(folder, "*.png")) File.Delete(f);
-
-            // The Animator keeps its clip pose on the model and re-applies it
-            // when the camera renders in edit mode, which is why an earlier
-            // version of this tool produced 20 identical images. Turning it off
-            // for the duration leaves only the retargeted pose.
-            var animator = instance.GetComponent<Animator>();
-            var animatorWasEnabled = animator != null && animator.enabled;
-            if (animator != null) animator.enabled = false;
-
-            // Skinned meshes in edit mode are only re-skinned when the renderer
-            // decides it is visible, and that decision is made from bounds that are
-            // themselves computed from the previous skinning pass. Capturing from a
-            // camera that is not the scene view therefore tends to freeze the mesh
-            // at whatever pose it had when the tool started: bones move (they can be
-            // logged) while every rendered frame shows the same body. Forcing
-            // updateWhenOffscreen for the capture makes the skinning run every render.
-            var skinned = instance.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-            var offscreenBefore = new bool[skinned.Length];
-            var originals = new Mesh[skinned.Length];
-            var baked = new Mesh[skinned.Length];
-            var twinFilter = new MeshFilter[skinned.Length];
-            var twinRender = new MeshRenderer[skinned.Length];
-            for (var i = 0; i < skinned.Length; i++)
-            {
-                offscreenBefore[i] = skinned[i].updateWhenOffscreen;
-                skinned[i].updateWhenOffscreen = true;
-                originals[i] = skinned[i].sharedMesh;
-                baked[i] = new Mesh { hideFlags = HideFlags.HideAndDontSave };
-
-                // Assigning the baked mesh back to the SkinnedMeshRenderer does
-                // not work: the renderer keeps its bone array and skins the
-                // already-posed mesh a second time, so every captured frame came
-                // out byte-identical. A plain MeshRenderer has no skinning, so it
-                // draws exactly the geometry that was baked.
-                var go = new GameObject("bake_" + i) { hideFlags = HideFlags.HideAndDontSave };
-                go.transform.SetParent(skinned[i].transform, false);
-                twinFilter[i] = go.AddComponent<MeshFilter>();
-                twinRender[i] = go.AddComponent<MeshRenderer>();
-                twinRender[i].sharedMaterials = skinned[i].sharedMaterials;
-                twinRender[i].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                twinRender[i].receiveShadows = false;
-                go.SetActive(false);
-            }
-
-            // Frame the avatar from the front, using the rig's own idea of which
-            // way it is facing rather than assuming world axes.
-            var space = rig.Space;
-            var focus = space.origin + Vector3.up * (0.02f);
-            var camGo = new GameObject("SignRenderCamera") { hideFlags = HideFlags.HideAndDontSave };
-            var cam = camGo.AddComponent<Camera>();
-            cam.hideFlags = HideFlags.HideAndDontSave;
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.09f, 0.10f, 0.12f);
-            cam.fieldOfView = 34f;
-            cam.nearClipPlane = 0.05f;
-            cam.farClipPlane = 30f;
-            cam.enabled = false;
-            cam.transform.position = focus + space.forward * 2.30f + Vector3.up * 0.03f;
-            cam.transform.LookAt(focus);
-
-            var rt = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
-            rt.Create();
-            var tex = new Texture2D(Width, Height, TextureFormat.RGB24, false);
-            cam.targetTexture = rt;
-
-            var written = new List<string>();
-            for (var i = 0; i < clip.frames.Length; i++)
-            {
-                rig.Apply(clip.frames[i], clip);
-                BakeInto(skinned, baked, originals, twinFilter, twinRender);
-                cam.Render();
-                ShowSkinned(skinned, twinRender);
-
-                var previous = RenderTexture.active;
-                RenderTexture.active = rt;
-                tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
-                tex.Apply();
-                RenderTexture.active = previous;
-
-                var path = Path.Combine(folder, "f" + i.ToString("D2") + ".png");
-                File.WriteAllBytes(path, tex.EncodeToPNG());
-                written.Add(path);
-
-                Debug.Log("[SignRender] frame " + i
-                          + "  L " + Mm(rig.Left.Hand.position) + "  R " + Mm(rig.Right.Hand.position));
-            }
-
-            for (var i = 0; i < skinned.Length; i++) skinned[i].updateWhenOffscreen = offscreenBefore[i];
-
-            cam.targetTexture = null;
-            rt.Release();
-            UnityEngine.Object.DestroyImmediate(rt);
-            UnityEngine.Object.DestroyImmediate(tex);
-            UnityEngine.Object.DestroyImmediate(camGo);
-
-            rig.RestoreRest();
-            if (animator != null) animator.enabled = animatorWasEnabled;
-            SceneView.RepaintAll();
-            EditorApplication.QueuePlayerLoopUpdate();
-
-            Debug.Log("[SignRender] wrote " + written.Count + " frames to " + folder);
-
-            if (animator != null) animator.enabled = false;
-            RenderHands(rig, clip, Path.Combine(folder, "hands"), skinned, baked, originals,
-                        twinFilter, twinRender);
-            if (animator != null) animator.enabled = animatorWasEnabled;
-
-            for (var i = 0; i < skinned.Length; i++)
-            {
-                if (skinned[i] && originals[i] != null) skinned[i].sharedMesh = originals[i];
-                if (baked[i]) UnityEngine.Object.DestroyImmediate(baked[i]);
-                if (twinRender[i]) UnityEngine.Object.DestroyImmediate(twinRender[i].gameObject);
-            }
-            rig.RestoreRest();
-            PrefabHygiene.StripBoneRotations(instance.gameObject);
-            SceneView.RepaintAll();
-            EditorApplication.QueuePlayerLoopUpdate();
+            ShowClip(instance, rig, clip.frames.Length, folder, i => rig.Apply(clip.frames[i], clip));
         }
         catch (Exception ex)
         {
             Debug.LogError("[SignRender] " + ex);
+        }
+        finally
+        {
+            if (createdInstance)
+                UnityEngine.Object.DestroyImmediate(createdInstance.gameObject);
+        }
+    }
+
+    static void ShowClip(Vrm10Instance instance, SignRig rig, int frameCount, string folder,
+                         Action<int> apply)
+    {
+        Directory.CreateDirectory(folder);
+        foreach (var f in Directory.GetFiles(folder, "*.png")) File.Delete(f);
+
+        // The Animator keeps its clip pose on the model and re-applies it
+        // when the camera renders in edit mode, which is why an earlier
+        // version of this tool produced 20 identical images. Turning it off
+        // for the duration leaves only the retargeted pose.
+        var animator = instance.GetComponent<Animator>();
+        var animatorWasEnabled = animator != null && animator.enabled;
+        if (animator != null) animator.enabled = false;
+
+        // Skinned meshes in edit mode are only re-skinned when the renderer
+        // decides it is visible, and that decision is made from bounds that are
+        // themselves computed from the previous skinning pass. Capturing from a
+        // camera that is not the scene view therefore tends to freeze the mesh
+        // at whatever pose it had when the tool started: bones move (they can be
+        // logged) while every rendered frame shows the same body. Forcing
+        // updateWhenOffscreen for the capture makes the skinning run every render.
+        var skinned = instance.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+        var offscreenBefore = new bool[skinned.Length];
+        var originals = new Mesh[skinned.Length];
+        var baked = new Mesh[skinned.Length];
+        var twinFilter = new MeshFilter[skinned.Length];
+        var twinRender = new MeshRenderer[skinned.Length];
+        for (var i = 0; i < skinned.Length; i++)
+        {
+            offscreenBefore[i] = skinned[i].updateWhenOffscreen;
+            skinned[i].updateWhenOffscreen = true;
+            originals[i] = skinned[i].sharedMesh;
+            baked[i] = new Mesh { hideFlags = HideFlags.HideAndDontSave };
+
+            // Assigning the baked mesh back to the SkinnedMeshRenderer does
+            // not work: the renderer keeps its bone array and skins the
+            // already-posed mesh a second time, so every captured frame came
+            // out byte-identical. A plain MeshRenderer has no skinning, so it
+            // draws exactly the geometry that was baked.
+            var go = new GameObject("bake_" + i) { hideFlags = HideFlags.HideAndDontSave };
+            go.transform.SetParent(skinned[i].transform, false);
+            twinFilter[i] = go.AddComponent<MeshFilter>();
+            twinRender[i] = go.AddComponent<MeshRenderer>();
+            twinRender[i].sharedMaterials = skinned[i].sharedMaterials;
+            twinRender[i].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            twinRender[i].receiveShadows = false;
+            go.SetActive(false);
+        }
+
+        // Frame the avatar from the front, using the rig's own idea of which
+        // way it is facing rather than assuming world axes.
+        var space = rig.Space;
+        var focus = space.origin + Vector3.up * (0.02f);
+        var camGo = new GameObject("SignRenderCamera") { hideFlags = HideFlags.HideAndDontSave };
+        var cam = camGo.AddComponent<Camera>();
+        cam.hideFlags = HideFlags.HideAndDontSave;
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color(0.09f, 0.10f, 0.12f);
+        cam.fieldOfView = 34f;
+        cam.nearClipPlane = 0.05f;
+        cam.farClipPlane = 30f;
+        cam.enabled = false;
+        cam.transform.position = focus + space.forward * 2.30f + Vector3.up * 0.03f;
+        cam.transform.LookAt(focus);
+
+        var rt = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
+        rt.Create();
+        var tex = new Texture2D(Width, Height, TextureFormat.RGB24, false);
+        cam.targetTexture = rt;
+
+        // Batch mode's first camera render can run before the avatar's
+        // materials finish compiling/texture setup, which tinted frame 0 green
+        // in the QA captures. Warm the renderer on frame 0 and throw the
+        // result away so every written frame uses the compiled materials.
+        if (frameCount > 0)
+        {
+            apply(0);
+            BakeInto(skinned, baked, originals, twinFilter, twinRender);
+            cam.Render();
+            ShowSkinned(skinned, twinRender);
+        }
+
+        var written = new List<string>();
+        for (var i = 0; i < frameCount; i++)
+        {
+            apply(i);
+            BakeInto(skinned, baked, originals, twinFilter, twinRender);
+            cam.Render();
+            ShowSkinned(skinned, twinRender);
+
+            var previous = RenderTexture.active;
+            RenderTexture.active = rt;
+            tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
+            tex.Apply();
+            RenderTexture.active = previous;
+
+            var path = Path.Combine(folder, "f" + i.ToString("D2") + ".png");
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            written.Add(path);
+
+            Debug.Log("[SignRender] frame " + i
+                      + "  L " + Mm(rig.Left.Hand.position) + "  R " + Mm(rig.Right.Hand.position));
+        }
+
+        for (var i = 0; i < skinned.Length; i++) skinned[i].updateWhenOffscreen = offscreenBefore[i];
+
+        cam.targetTexture = null;
+        rt.Release();
+        UnityEngine.Object.DestroyImmediate(rt);
+        UnityEngine.Object.DestroyImmediate(tex);
+        UnityEngine.Object.DestroyImmediate(camGo);
+
+        rig.RestoreRest();
+        if (animator != null) animator.enabled = animatorWasEnabled;
+        SceneView.RepaintAll();
+        EditorApplication.QueuePlayerLoopUpdate();
+
+        Debug.Log("[SignRender] wrote " + written.Count + " frames to " + folder);
+
+        if (animator != null) animator.enabled = false;
+        RenderHands(rig, frameCount, apply, Path.Combine(folder, "hands"), skinned, baked, originals,
+                    twinFilter, twinRender);
+        if (animator != null) animator.enabled = animatorWasEnabled;
+
+        for (var i = 0; i < skinned.Length; i++)
+        {
+            if (skinned[i] && originals[i] != null) skinned[i].sharedMesh = originals[i];
+            if (baked[i]) UnityEngine.Object.DestroyImmediate(baked[i]);
+            if (twinRender[i]) UnityEngine.Object.DestroyImmediate(twinRender[i].gameObject);
+        }
+        rig.RestoreRest();
+        PrefabHygiene.StripBoneRotations(instance.gameObject);
+        SceneView.RepaintAll();
+        EditorApplication.QueuePlayerLoopUpdate();
+    }
+
+    // Baked clip for a name or path: backend/animations/anim_*.json, or a direct
+    // path to a JSON whose frames store bones instead of landmarks.
+    static string ResolveBaked(string fileOrPath)
+    {
+        if (string.IsNullOrEmpty(fileOrPath)) return null;
+        if (File.Exists(fileOrPath))
+            return IsBaked(fileOrPath) ? fileOrPath : null;
+        var name = Path.GetFileName(fileOrPath);
+        if (!name.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) name += ".json";
+        var root = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+        var inAnimations = Path.Combine(root, "backend", "animations", name);
+        return File.Exists(inAnimations) ? inAnimations : null;
+    }
+
+    static bool IsBaked(string path)
+    {
+        var text = File.ReadAllText(path);
+        return text.Contains("\"frameCount\"") && text.Contains("\"bones\"");
+    }
+
+    // Same bone names and frame convention as SignWebPlayer, which is what the
+    // browser runs. The bake stores VRM-frame quaternions (x, -y, -z, w), so
+    // applying them straight back to the Unity bones uses the same formula.
+    static Dictionary<string, Transform> BakedBoneMap(SignRig rig)
+    {
+        var map = new Dictionary<string, Transform>();
+        MapSide(map, "Left", rig.Left);
+        MapSide(map, "Right", rig.Right);
+        return map;
+    }
+
+    static void MapSide(Dictionary<string, Transform> map, string side, HandRig hand)
+    {
+        if (hand == null) return;
+        Map(map, side + "UpperArm", hand.UpperArm);
+        Map(map, side + "LowerArm", hand.LowerArm);
+        Map(map, side + "Hand", hand.Hand);
+        MapChain(map, side + "Thumb", hand.Thumb);
+        MapChain(map, side + "Index", hand.Index);
+        MapChain(map, side + "Middle", hand.Middle);
+        MapChain(map, side + "Ring", hand.Ring);
+        MapChain(map, side + "Little", hand.Little);
+    }
+
+    static void Map(Dictionary<string, Transform> map, string name, Transform bone)
+    {
+        if (bone != null) map[name] = bone;
+    }
+
+    static void MapChain(Dictionary<string, Transform> map, string prefix, Transform[] chain)
+    {
+        if (chain == null) return;
+        for (var i = 0; i < chain.Length; i++) Map(map, prefix + (i + 1), chain[i]);
+    }
+
+    static void ApplyBaked(SignWebPlayer.BakedFrame frame, Dictionary<string, Transform> bones)
+    {
+        if (frame?.bones == null) return;
+        foreach (var entry in frame.bones)
+        {
+            if (entry == null || string.IsNullOrEmpty(entry.name)) continue;
+            if (!bones.TryGetValue(entry.name, out var bone) || bone == null) continue;
+            var r = entry.rotation;
+            bone.localRotation = new Quaternion(r.x, -r.y, -r.z, r.w);
         }
     }
 
@@ -207,7 +370,7 @@ public static class SignRender
 
     // Close-ups of each hand, so the handshape can actually be seen. The camera
     // sits 0.55 m in front of the hand along the avatar's facing direction.
-    static void RenderHands(SignRig rig, SignClipData clip, string folder,
+    static void RenderHands(SignRig rig, int frameCount, Action<int> apply, string folder,
                                      SkinnedMeshRenderer[] skinned, Mesh[] baked, Mesh[] originals,
                                      MeshFilter[] filters, MeshRenderer[] twins)
     {
@@ -231,9 +394,9 @@ public static class SignRender
         cam.targetTexture = rt;
 
         var written = 0;
-        for (var i = 0; i < clip.frames.Length; i++)
+        for (var i = 0; i < frameCount; i++)
         {
-            rig.Apply(clip.frames[i], clip);
+            apply(i);
             BakeInto(skinned, baked, originals, filters, twins);
             foreach (var isLeft in new[] { true, false })
             {

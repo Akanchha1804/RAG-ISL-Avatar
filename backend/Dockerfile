@@ -31,12 +31,21 @@ ENV HF_HOME=/opt/hf-cache \
 RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')" \
     && python -c "from transformers import AutoTokenizer, AutoModelForSeq2SeqLM; n='Helsinki-NLP/opus-mt-hi-en'; AutoTokenizer.from_pretrained(n); AutoModelForSeq2SeqLM.from_pretrained(n)"
 
-COPY backend/ .
+# Create the runtime user and writable directories before copying the source.
+# COPY --chown then owns the app tree directly; a recursive chown after the
+# copy would create a second full-size layer on every source change.
+RUN useradd --create-home --uid 1000 appuser \
+    && install -d -o appuser -g appuser \
+       /data/ISL_MediaPipe/output_landmarks /app/landmarks /app/index \
+       /app/models/isl_gloss_t5 /app/animations /app/clips_web \
+    && chown -R appuser:appuser /opt/hf-cache
+
+COPY --chown=appuser:appuser backend/ .
 
 # The VRM avatar lives outside backend/, so the repo layout paths.py resolves
 # first is absent here; carry a copy at the backend-local fallback path or
 # /avatar/model.vrm 404s and the web viewport renders no avatar.
-COPY ["ISL-3D Avatar/Assets/model_isl.vrm", "./avatar/model_isl.vrm"]
+COPY --chown=appuser:appuser ["ISL-3D Avatar/Assets/model_isl.vrm", "./avatar/model_isl.vrm"]
 
 # paths.py: DATA_DIR/ISL_MediaPipe/... primary; BACKEND_DIR/* fallback when DATA_DIR unset
 # Compose sets DATA_DIR=/data and mounts landmarks/mapping there.
@@ -44,16 +53,11 @@ ENV DATA_DIR=/data \
     PYTHONUNBUFFERED=1 \
     ISL_WARMUP_MODELS=1
 
-# Migrations run as the app user, so the writable cache/model dirs must be
-# owned by it. /data is mounted read-only.
-RUN useradd --create-home --uid 1000 appuser \
-    && mkdir -p /data/ISL_MediaPipe/output_landmarks /app/landmarks /app/index /app/models/isl_gloss_t5 \
-    && chown -R appuser:appuser /app /opt/hf-cache \
-    && chmod +x /app/docker-entrypoint.sh
+RUN chmod +x /app/docker-entrypoint.sh
 
 USER appuser
 
 EXPOSE 8000
 
 ENTRYPOINT ["/app/docker-entrypoint.sh"]
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--no-server-header", "--ws-max-size", "16777216", "--ws-ping-interval", "20", "--ws-ping-timeout", "20"]

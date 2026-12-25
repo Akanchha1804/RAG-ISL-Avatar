@@ -78,6 +78,7 @@ public static class SignClip
     public static readonly string[] FoldersRelativeToProject =
     {
         "ISL_MediaPipe/output_landmarks_pose",
+        "ISL_MediaPipe/output_landmarks_pose_fingerspell",
         "ISL_MediaPipe/output_landmarks",
     };
 

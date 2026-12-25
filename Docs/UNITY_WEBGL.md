@@ -70,7 +70,7 @@ last `Signing: <gloss>` stayed on screen while the sentence restarted) and a sig
 played on the wrong arm when the label flipped mid-clip.
 
 - `ISL_MediaPipe/scripts/add_gloss_pose.py --all --skip-existing` now merges body pose
-  into all 275 ready gloss clips (`output_landmarks_pose/gloss_*.json`), keeping the
+  into every ready gloss clip (`output_landmarks_pose/gloss_*.json`, 4,779 today), keeping the
   cleaned handshape and frame timing.
 - `SignBake` prefers the pose clip by filename, so every `anim_gloss_*.json` carries
   `hasPose: true` and the same frame count as its source.
@@ -78,6 +78,17 @@ played on the wrong arm when the label flipped mid-clip.
   and places the idle arm from the signer's own shoulder/elbow/wrist. If the world pose
   is below its visibility gate, it falls back to the image-plane IK (the same fallback
   the signing hand uses) instead of leaving the idle arm in the T-pose.
+- If the pose wrist itself is outside the source frame (cropped at the edge, common for
+  a hanging support arm in CISLR's portrait crop), the pixel is an extrapolated guess,
+  not a measurement. `PoseArmOnly` parks that arm in the relaxed hands-at-sides stance
+  from `anim_rest.json` (`RestArm`) rather than swinging it outward with an open palm;
+  an in-frame wrist takes over again on the next frame. `WristInFrame` uses the exact
+  frame bounds, and `RestArm` leaves the hand in its rest relation to the forearm so the
+  fingers point down and the palm faces the thigh (rebuilding the palm frame with a world
+  `LookRotation` rolled the hand 180 degrees, palm outward). This is a rest fallback, not
+  a made-up sign. Existing baked clips keep the old behaviour until they are rebaked
+  individually; `gloss_congratulations` and `do_not_worry` (stabilised before its
+  2026-12-23 rebake) were validated with it.
 - The host sends `loop: false`; the player stops after one pass and emits `done`, so
   `Signing:` clears. `UnityAvatar` exposes a **Replay** button, and re-translating the
   same sentence replays it because `result` is a dependency of the send effect.
@@ -121,6 +132,27 @@ avatar sat in a half-raised, asymmetric stance.
   jeans; keeping them at the shoulder's own x hid the hands inside the mesh.
 - This is a data-only change: both renderers read the same JSON, so neither the C# player
   nor the Unity WebGL artifact was rebuilt.
+
+### Source-signer panel matches what is playing (2026-12-22)
+
+Sentence-level playback (`animation_url`, one clip baked from an ISL-CSLTR sentence
+recording) and composed playback (`animation_clips`, per-gloss CISLR dictionary clips) use
+different footage. The SOURCE SIGNER panel previously always listed the per-gloss CISLR
+clips, which for a sentence like `do not worry` showed unrelated WORRY/NOT dictionary
+takes next to the avatar playing `MVI_6633.MP4`.
+
+- `/api/translate` and the WebSocket payload now carry
+  `animation.sentence_source = {sentence, clip_url, landmark_file}` when a sentence clip
+  is played. The backend picks the recording from the baked pose landmark's `video_name`
+  (falling back to `sentence_mapping.json` only when it matches the landmark file), so a
+  stale mapping entry cannot point at another take.
+- `GET /sentence_clips/{sentence}/{filename}` serves that original MP4 from
+  `Videos_Sentence_Level`, restricted to one directory level and `.mp4`. Vite and nginx
+  both proxy `/sentence_clips/`.
+- `ReferenceSigner` shows one `sentence footage` card for sentence playback (no
+  per-gloss match badges) and keeps the per-gloss cards with avatar-match badges for
+  composed playback. The panel remains reference footage, not a frame-synchronised
+  mirror.
 
 
 ## Design
@@ -208,6 +240,27 @@ Unity licence. Rebuilding replaces the same folder; commit the new build when
 the player or avatar code changes. The Burst debug folder
 (`*_BurstDebugInformation_DoNotShip/`) is ignored and must not be shipped.
 
+### Render quality
+
+The first artifacts shipped with the project's default WebGL quality level,
+which is `Mobile` (`m_PerPlatformDefaultQuality.WebGL: 0`). That pipeline
+rendered at `m_RenderScale: 0.8` with MSAA 1x, so the 478 px viewport was
+drawn at about 382 px and upscaled, which read as a blurry avatar. The
+2026-12-15 build fixes that:
+
+- `Mobile_RPAsset` render scale is 1.0 (the PC asset was already 1.0).
+- Both URP assets use 4x MSAA.
+- The viewport is portrait (3:4) instead of 4:3, so the unchanged vertical
+  camera framing puts the hands on roughly 1.8x more pixels (478x638 instead
+  of 478x358 in a 480 px column).
+- The Unity canvas sizes its backing store to CSS pixels times
+  `devicePixelRatio` (measured 598x798 for a 478x638 CSS canvas at 125%).
+
+If the avatar looks soft again, check the URP asset's **Render Scale** and
+**MSAA** first, then confirm the built player is the current artifact: the
+build writes `frontend/public/unity`, and the frontend image has to be
+rebuilt for a deployment to serve it.
+
 ## Adding a gloss animation
 
 The source-signer panel can show a CISLR clip for any sign in the 4,765-word
@@ -216,8 +269,8 @@ two are different assets: a source video is reference footage, not an avatar
 animation. When they diverge the result panel reports the missing sign instead
 of faking it.
 
-To make a new gloss signable, run the same three offline passes the 275
-existing glosses use (all are resume-safe):
+To make a new gloss signable, run the same three offline passes the existing
+glosses use (all are resume-safe):
 
 ```powershell
 # 1. Append the word to gloss_targets.txt, then extract landmarks from its
@@ -263,6 +316,118 @@ It exits non-zero and lists missing glosses. This is not the same check as the
 test suite: the suite reads the working tree, while `/api/coverage` reads the
 backend container's `/app/animations`.
 
+### Stabilise before baking
+
+Two tracker artefacts survive extraction and are visible on the avatar:
+
+- a one-frame pose spike, where a wrist or elbow jumps to another part of the
+  body and returns. On `congratulations` take 5 the pose wrist moves 0.26 of
+  the frame height at frame 44, then goes back;
+- hand-shape flop inside a held sign. A blurred or loosely curled hand is read
+  as a different configuration almost every frame, so the fingers splay and
+  close at 25 fps while the signer is still.
+
+`stabilize_landmarks.py` removes both before the bake, using only frames from
+the clip itself (no invented or placeholder poses):
+
+- **Pose:** a centred 3-frame median on every pose point.
+- **Hand identity:** hands are assigned to the physical side by the nearest
+  pose wrist (`picked_hands` / `resolve_side`), not the detector's handedness
+  label, which swaps during occlusion.
+- **Image landmarks:** contiguous hand runs keep their own frames; still hands
+  get a centred 5-frame median, moving hands a centred 3-frame median on
+  interior frames only. Run ends and real transitions stay measured.
+- **Metric `world` hand shape:** each frame is decomposed in its palm frame.
+  Wrapped finger flexions are unwrapped within tolerance, cumulative flexion is
+  clamped by anatomical increments, non-thumb abduction is limited to one
+  bounded angle, and segment lengths are gated against per-clip q75 references
+  (`0.6–1.6` for fingers, `0.55–1.7` for the thumb). A strict observation gate
+  also rejects collapsed palm scale (`< 0.8`) and non-thumb raw abduction
+  (`> 25°`). Invalid spans are bridged from the clip's own valid frames in
+  angle space; when a still hold has too few valid finger observations, its
+  handshape is recovered as the consensus of reliable observations in the
+  incoming lookback window plus the hold (exit frames excluded). Reliable
+  in-hold finger motion is left alone.
+
+`build_curated_clips.py` runs the stabilizer automatically on every clip it
+regenerates. Existing files can be processed in place:
+
+```powershell
+cd ISL_MediaPipe
+.\.venv312\Scripts\python.exe stabilize_landmarks.py --dir output_landmarks_pose
+.\.venv312\Scripts\python.exe stabilize_landmarks.py --dir output_landmarks_pose --apply
+```
+
+Measured 2026-12-22 on the V3 `congratulations` bake (41 frames): mean
+per-frame bone rotation step 1.81°, p95 10.05°, max 66.4°; against the source
+metric hand over 44 hand-frames, palm-forward mean 1.8° (p95 7.1°) and
+palm-normal mean 2.4° (p95 15.2°). The held thumbs-up is coherent and the open
+exit frames (36–40) are preserved. All 26 other curated clips were regenerated
+and rebaked with V3; none regressed on the p95/max step check, and the mean
+step dropped outright on most clips (for example `happen` 4.7° → 1.7°,
+`suffer` 8.1° → 3.0°, `a lot` 8.9° → 4.8°, `care` 8.0° → 4.4° after the
+gap-world fix below, `dare` 8.5° → 5.8°). `backend/tests/test_landmark_stabilizer.py`
+pins the behaviour (13 tests: spike removal, hold flattening, real movement
+preserved, no median across a detection gap, strict gate rejection and
+still-span consensus).
+
+The curated pipeline also runs `clean_landmarks.clean_dataset` on the final
+clip so the regenerated hand files pass the corpus hygiene audit. When a pose
+is present, duplicate-hand selection and the one-hand-per-frame rule pick the
+detection nearest its pose wrist (mirroring `SignRetarget.ResolveSide` /
+`BestHand`) instead of relying on detector confidence or wrist continuity;
+this keeps the real signing hand in strongly single-handed clips such as
+`congratulations` while still removing the hallucinated second detections.
+
+### Metric hand world and arm placement
+
+- `extract_pose_hands.process_video` now carries the metric `world` landmark
+  set into cleaned and gap-interpolated hand frames
+  (`batch_process.interpolate_gaps` interpolates `world` when both endpoints
+  have it).
+  `build_curated_clips.py` uses one hands+pose pass and `merge_pose`, and
+  `add_gloss_pose.merge_pose` also carries a matching hand's `world` from an
+  extraction frame when the kept hand frame lacks one. Nine curated clips with
+  isolated one-frame hand gaps were regenerated and rebaked after this fix,
+  removing the last missing-world frames and lowering their mean steps further
+  (for example `number` 6.5° → 2.6°, `enjoy` 3.4° → 2.0°, `feel` 2.4° → 1.6°).
+- `SignRetarget` consumes the cleaned `world` hand landmarks through the
+  signer's palm frame to the avatar's palm frame, with per-finger joint clamps
+  and palm-normal continuity, instead of the image-only depth fallback.
+- The idle/support arm pole is taken from `pose.world` shoulder and elbow
+  offsets (`Space.ArmOffset(elbow - shoulder)`), so resting elbows tuck against
+  the torso rather than floating outward. On `hi_how_are_you` the rendered
+  frame checks show the support arm resting at the side and no hand teleports;
+  the raw `hands` labels still swap on occluded frames, which
+  `picked_hands`/`SignRetarget` resolve by pose wrist.
+- All 27 curated gloss clips (`congratulations` plus the 26 regenerated) now
+  have `world` landmarks on every hand frame, pass the landmark hygiene audit
+  in both `output_landmarks` and `output_landmarks_pose`, and were rebaked.
+  The remaining legacy dictionary clips in
+  `output_landmarks_pose/gloss_*.json` were produced before the metric-world
+  pipeline and keep the image-landmark fallback until they are reprocessed
+  from their source videos.
+
+### Sentence clips: use the native-resolution take
+
+The shipped sentence clips were originally extracted from the 240x320 MP4s in
+`Videos_Sentence_Level/<sentence>/`. The corpus also carries 1920x1080 takes for
+nearly every sentence, and the early 240x320 clips had no metric `world` hand
+landmarks, so their finger directions fell back to the image-only z that
+`SignRetarget` documents as about a third of the true depth.
+
+Measured over the corpus, the 240x320 takes have a ~24 px palm and a median
+finger-angle noise of 70°; the 1080p takes have 60–115 px palms and 2–6° noise.
+Prefer a 1080p take whenever the folder has one, and pick it on measurements
+(palm size, hand coverage, finger noise, wrist travel), not on filename. All
+101 shipped sentence pose clips have since been reprocessed from 1080p takes
+and stabilised; every hand frame carries metric `world` landmarks (verified
+2026-12-22: 101 files, 11,397 hand frames, 0 missing).
+
+In-process batch jobs must create fresh landmarkers per video: the VIDEO-mode
+timestamps restart at zero for each file, and a shared landmarker raises
+`Input timestamp must be monotonically increasing`.
+
 ### Words without a CISLR dictionary video
 
 Some curated signs live only next to an ISL-CSLTR sentence video
@@ -279,8 +444,11 @@ cd ISL_MediaPipe
 
 The script records the source clip stem as the mapping `uid` and
 `source: isl_csltr`, so the source panel and the bake cannot point at
-different takes. Frame-only signs are sparse keyframes, so they are written at
-8 fps to stay readable; they are real corpus footage, not interpolated motion.
+different takes. It runs a single hands+pose extraction pass, so each kept hand
+keeps its metric `world` landmarks, then merges body anchors and stabilises the
+clip before writing both the hand-only and pose files. Frame-only signs are
+sparse keyframes, so they are written at 8 fps to stay readable; they are real
+corpus footage, not interpolated motion.
 
 ## Acceptance checks
 
@@ -358,4 +526,4 @@ cd backend
 .venv\Scripts\python.exe eval\run_retrieval_eval.py
 ```
 
-Backend suite at the time of writing: **264 passed, 0 failed** (2026-12-06; includes the evaluation-persistence, session, rating, gloss-coverage, landmark-hygiene, landmark-accuracy, sentence-clip-quality, body-placement and idle-pose tests). Frontend: **41 passed** (8 files).
+Backend suite at the time of writing: **319 passed, 0 failed** (2026-12-22; includes the evaluation-persistence, session, rating, gloss-coverage, landmark-hygiene, landmark-accuracy, sentence-clip-quality, body-placement and idle-pose tests). Frontend: **41 passed** (8 files).

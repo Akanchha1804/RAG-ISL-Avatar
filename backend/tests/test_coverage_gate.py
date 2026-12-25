@@ -33,7 +33,7 @@ FLOORS = {
     "clip_hit_rate": 0.93,
     "per_token_landmark_hit_rate": 1.0,
     "refs.fully_animated": 101,
-    "vocabulary.animated_glosses": 275,
+    "vocabulary.animated_glosses": 4759,
     "vocabulary.size": 4765,
 }
 

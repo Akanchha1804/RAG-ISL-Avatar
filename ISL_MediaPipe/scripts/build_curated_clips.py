@@ -14,10 +14,14 @@ import argparse
 import json
 import re
 import sys
-import tempfile
 from pathlib import Path
 
 import cv2
+
+# Also make the shared helper importable when this file is loaded as a module.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from bake_temp import bake_workspace
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_DIR))
@@ -128,46 +132,59 @@ def main() -> int:
     wanted = [w.strip().lower() for w in args.only.split(",") if w.strip()]
     keys = [k for k in SOURCES if not wanted or k in wanted]
 
-    import batch_process as B
     from batch_process import clean_frames, interpolate_gaps
     from add_gloss_pose import merge_pose
+    from clean_landmarks import clean_dataset
     from extract_pose_hands import make_landmarkers, process_video as extract_pose
+    from stabilize_landmarks import stabilize
 
+    # One hands+pose pass gives the body anchors and the metric hand world set
+    # together, so every kept hand detection keeps its 3D handshape.
     hand_model, pose_model = make_landmarkers()
-    hand_for_pose, pose_for_pose = make_landmarkers()
     mapping = json.loads(MAPPING.read_text(encoding="utf-8")) if MAPPING.exists() else {}
     OUT_HANDS.mkdir(exist_ok=True)
     OUT_POSE.mkdir(exist_ok=True)
-    hand_ts = pose_ts = 0
+    ts_offset = 0
     failures = []
 
     try:
-        with tempfile.TemporaryDirectory(prefix="isl-curated-") as temp:
-            temp_dir = Path(temp)
+        with bake_workspace("isl-curated-") as temp_dir:
             for index, key in enumerate(keys, start=1):
                 name = f"gloss_{slug(key)}.json"
                 try:
                     video = resolve(key, temp_dir)
                     if not video.exists():
                         raise FileNotFoundError(f"source missing: {video}")
-                    data, found, hand_ts = B.process_video(video, hand_model, hand_ts)
                     raw_path = extract_pose(
-                        video, hand_for_pose, pose_for_pose, temp_dir,
-                        output_name=f"raw_{index}.json", timestamp_offset=pose_ts,
+                        video, hand_model, pose_model, temp_dir,
+                        output_name=f"raw_{index}.json", timestamp_offset=ts_offset,
                     )
-                    pose_ts += 10_000_000
-                    if data is None:
-                        raise ValueError("hand pass failed")
-                    data, _start, _end = clean_frames(data)
+                    ts_offset += 10_000_000
+                    raw = json.loads(raw_path.read_text(encoding="utf-8"))
+                    found = sum(1 for f in raw["frames"] if f.get("hands"))
+                    data, _start, _end = clean_frames(raw)
                     data = interpolate_gaps(data)
-                    merged = merge_pose(data, json.loads(raw_path.read_text(encoding="utf-8")))
+                    clean_dataset(data)
+                    merged = merge_pose(data, raw)
+                    stabilize(merged)
+                    # The image-landmark median can move two detections of the
+                    # same hand within the hygiene merge distance, so run the
+                    # repair pass once more on the final clip.
+                    clean_dataset(merged)
                     hands_after = sum(1 for f in merged["frames"] if f["hands"])
                     total = len(merged["frames"]) or 1
                     rate = hands_after / total
                     minimum = 3 if SOURCES[key][0] == "frames" else 5
                     if hands_after < minimum or rate < 0.10:
                         raise ValueError(f"too little motion ({hands_after}/{total})")
-                    (OUT_HANDS / name).write_text(json.dumps(data), encoding="utf-8")
+                    hands_only = {
+                        **merged,
+                        "frames": [
+                            {k: v for k, v in f.items() if k != "pose"}
+                            for f in merged["frames"]
+                        ],
+                    }
+                    (OUT_HANDS / name).write_text(json.dumps(hands_only), encoding="utf-8")
                     (OUT_POSE / name).write_text(json.dumps(merged), encoding="utf-8")
                     mapping[key] = {
                         "status": "ready",
@@ -181,7 +198,7 @@ def main() -> int:
                         "detection_rate": round(rate, 4),
                         "pose_frames": merged.get("pose_frames", 0),
                     }
-                    print(f"[{index}/{len(keys)}] {key}: {found}/{data['processed_frames']} "
+                    print(f"[{index}/{len(keys)}] {key}: {found}/{raw['processed_frames']} "
                           f"hands, {len(merged['frames'])} kept -> {name}")
                 except Exception as exc:  # keep going; report at the end
                     failures.append((key, str(exc)))
@@ -189,8 +206,6 @@ def main() -> int:
     finally:
         hand_model.close()
         pose_model.close()
-        hand_for_pose.close()
-        pose_for_pose.close()
 
     MAPPING.write_text(json.dumps(mapping, indent=2), encoding="utf-8")
     print(f"\ndone={len(keys) - len(failures)} failed={len(failures)} mapping={MAPPING}")

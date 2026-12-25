@@ -129,6 +129,35 @@ def test_stage_generate_never_drops_a_baked_sign(monkeypatch):
     assert not gaps, f"sentences with a sign the avatar cannot play: {gaps}"
 
 
+def test_coverage_reports_full_dictionary(monkeypatch, tmp_path):
+    """The endpoint must cover CISLR, not only the 101 curated sentences."""
+    import animation_resolver
+
+    monkeypatch.setattr(main, "ANIMATIONS_DIR", tmp_path)
+    monkeypatch.setattr(main, "load_mapping", lambda: {})
+    monkeypatch.setattr(
+        animation_resolver,
+        "load_gloss_landmarks",
+        lambda: {
+            "namaste": {"status": "ready", "file": "gloss_namaste.json"},
+            "x-ray": {"status": "ready", "file": "gloss_x_ray_hyphen.json"},
+            "brave": {"status": "no_landmarks"},
+        },
+    )
+    (tmp_path / "anim_gloss_namaste.json").write_text("{}", encoding="utf-8")
+
+    coverage = main.gloss_bake_coverage()
+    dictionary = coverage["dictionary"]
+    assert coverage["scope"] == "curated_corpus"
+    assert coverage["animations_dir"] == tmp_path.name
+    assert dictionary["scope"] == "full_dictionary"
+    assert dictionary["entries"] == 3
+    assert dictionary["ready"] == 2
+    assert dictionary["baked"] == 1
+    assert dictionary["no_landmarks"] == ["brave"]
+    assert dictionary["missing_bakes"] == ["x-ray"]
+
+
 def test_corpus_only_gloss_resolves_its_landmark_clip(monkeypatch):
     """A baked ISL-CSLTR sign has no CISLR row but must still be playable."""
     import animation_resolver

@@ -40,6 +40,8 @@ export default function TextInput({ onTranslate, loading }) {
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Type in English, or Hindi in Devanagari (e.g. सुप्रभात)..."
+          maxLength={2000}
+          aria-label="Text to translate"
           className="w-full h-24 p-4 border border-[#2C3038] rounded-xl resize-none bg-[#141619]/80 text-[#E5E3DD] placeholder:text-[#9A9E9C] focus:outline-none focus:ring-2 focus:ring-[#7AB8A4]/50 focus:border-[#7AB8A4] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
           disabled={loading}
         />

@@ -33,6 +33,30 @@ public static class SignValidate
         Run("help_me_landmarks.json");
     }
 
+    // Batch report for the reviewed alphabet. Each letter is measured with the
+    // same body/handshape checks as a word sign; no clip is skipped silently.
+    [MenuItem("Tools/ISL/Validate Fingerspelling")]
+    public static void ValidateFingerspelling()
+    {
+        var sb = new StringBuilder();
+        foreach (var letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+        {
+            sb.AppendLine("================================================================");
+            sb.AppendLine("LETTER " + letter);
+            sb.AppendLine("================================================================");
+            try
+            {
+                Body(sb, "fingerspell_" + char.ToLowerInvariant(letter) + ".json");
+            }
+            catch (Exception ex)
+            {
+                sb.AppendLine("FAILED: " + ex);
+            }
+        }
+        File.WriteAllText(ReportPath, sb.ToString());
+        Debug.Log("[SignValidate] fingerspelling report -> " + ReportPath);
+    }
+
     [InitializeOnLoadMethod]
     static void AutoRun()
     {
@@ -68,6 +92,19 @@ public static class SignValidate
     static void Body(StringBuilder sb, string clipName)
     {
         var instance = UnityEngine.Object.FindFirstObjectByType<Vrm10Instance>();
+        if (!instance)
+        {
+            // Batch validation has no open scene. Load the same VRM the bake
+            // uses, without touching the scene asset.
+            var vrmAsset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/model_isl.vrm");
+            if (vrmAsset)
+            {
+                var go = GameObject.Instantiate(vrmAsset);
+                go.name = "ISL Avatar (validation)";
+                instance = go.GetComponent<Vrm10Instance>();
+                if (!instance) instance = go.GetComponentInChildren<Vrm10Instance>();
+            }
+        }
         if (!instance)
         {
             sb.AppendLine("no Vrm10Instance in the scene");

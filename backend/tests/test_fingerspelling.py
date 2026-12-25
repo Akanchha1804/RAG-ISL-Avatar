@@ -1,11 +1,15 @@
 """Synthetic poses test routing only; they are NOT ISL alphabet assets."""
 import json
+import pathlib
 
 import pytest
 
 import animation_resolver
 import fingerspelling
 import main
+
+SHIPPED_ANIMATIONS = pathlib.Path(__file__).resolve().parents[1] / "animations"
+LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 
 def alphabet(tmp_path, monkeypatch, letters="AB"):
@@ -55,6 +59,60 @@ def test_word_i_cannot_be_reused_as_letter_i(tmp_path, monkeypatch):
     manifest["letters"]["I"]["file"] = "anim_gloss_i.json"
     path.write_text(json.dumps(manifest))
     assert fingerspelling.reviewed_alphabet(tmp_path) == {}
+
+
+def test_missing_letter_blocks_only_words_that_need_it(tmp_path, monkeypatch):
+    alphabet(tmp_path, monkeypatch, LETTERS)
+    assert set(fingerspelling.reviewed_alphabet(tmp_path)) == set(LETTERS)
+    (tmp_path / "fingerspell_m.json").unlink()
+
+    loaded = fingerspelling.reviewed_alphabet(tmp_path)
+    assert set(loaded) == set(LETTERS) - {"M"}
+
+    clips, failure = fingerspelling.spell_word("MOM", loaded)
+    assert clips == []
+    assert failure["reason"] == "missing_reviewed_letters"
+    assert failure["missing_letters"] == ["M"]
+
+    clips, failure = fingerspelling.spell_word("ABBA", loaded)
+    assert failure is None
+    assert [clip["letter"] for clip in clips] == list("ABBA")
+
+
+def test_shipped_manifest_names_all_26_letters_and_uses_its_own_files(tmp_path, monkeypatch):
+    shipped = json.loads(fingerspelling.MANIFEST_PATH.read_text(encoding="utf-8"))
+    assert set(shipped["letters"]) == set(LETTERS)
+    clip = {"fps": 25, "frameCount": 2,
+            "frames": [{"bones": [{"name": "LeftHand",
+                                   "rotation": {"x": 0, "y": 0, "z": 0, "w": 1}}]}] * 2}
+    for letter, entry in shipped["letters"].items():
+        assert entry["file"] == f"fingerspell_{letter.lower()}.json"
+        (tmp_path / entry["file"]).write_text(json.dumps(clip), encoding="utf-8")
+    loaded = fingerspelling.reviewed_alphabet(tmp_path)
+    assert set(loaded) == set(LETTERS)
+    assert loaded["A"] == "/animations/fingerspell_a.json"
+
+
+def test_manifest_records_islrtc_source_and_is_honest_about_review():
+    shipped = json.loads(fingerspelling.MANIFEST_PATH.read_text(encoding="utf-8"))
+    assert shipped["source"]["publisher"].startswith("Indian Sign Language Research")
+    assert "VdwKSyza5oI" in shipped["source"]["url"]
+    assert shipped["source"]["licence_url"] == "https://islrtc.nic.in/faq/"
+    assert "Indian Sign Language Research and Training Centre" in shipped["source"]["attribution"]
+    assert shipped["review"]["native_signer_validation"] is False
+    assert shipped["review"]["reviewed_by"]
+
+
+@pytest.mark.skipif(
+    not all((SHIPPED_ANIMATIONS / f"fingerspell_{letter.lower()}.json").is_file()
+            for letter in LETTERS),
+    reason="reviewed alphabet bakes are not present in this checkout",
+)
+def test_reviewed_alphabet_loads_every_baked_letter():
+    loaded = fingerspelling.reviewed_alphabet(SHIPPED_ANIMATIONS)
+    assert set(loaded) == set(LETTERS)
+    assert all(url.startswith("/animations/fingerspell_") for url in loaded.values())
+    assert loaded["I"] == "/animations/fingerspell_i.json"
 
 
 def test_baked_signs_win_unknown_words_spell_and_known_unbaked_words_wait(tmp_path, monkeypatch):

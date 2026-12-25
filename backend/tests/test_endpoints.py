@@ -104,8 +104,10 @@ def test_health_endpoint_rich(client):
     assert body["database_error"] or body["database"] == "connected"
     assert body["sentence_mappings"] == 3
     assert body["landmark_files"] >= 1
-    assert "paths" in body
-    assert body["paths"]["data_dir"].endswith("data")
+    assert body["landmarks_mounted"] is True
+    assert "animations_mounted" in body
+    # Absolute deployment paths must not be disclosed by a public diagnostic.
+    assert "paths" not in body
     assert "faiss_index" in body
     # T5 weights are not in the repo
     assert body["t5_model"] in ("loaded", "not loaded")

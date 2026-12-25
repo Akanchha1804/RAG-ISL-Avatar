@@ -309,6 +309,7 @@ public class SignRig
     // before a single frame can be placed.
     public void Calibrate(SignClipData clip)
     {
+        AssignHandSides(clip);
         FrameCount = clip.frames.Length;
         Fps = clip.fps > 0f ? clip.fps : 25f;
         PoseArmFrames = 0;
@@ -316,6 +317,13 @@ public class SignRig
         // Palm-normal continuity is per clip, never across clips.
         if (Left != null) Left.ForgetPalmSign();
         if (Right != null) Right.ForgetPalmSign();
+        // Start both hands in the relaxed, softly curled idle handshape. A
+        // hand the detector never sees (or has not seen yet) is still driven
+        // by the body pose arm, and without this it kept the VRM T-pose's
+        // straight fingers - a flat blade at the end of the forearm. Measured
+        // frames overwrite this completely; it is only the fallback hand.
+        ApplyRelaxedHand(Left);
+        ApplyRelaxedHand(Right);
 
         var sum = Vector2.zero;
         var count = 0;
@@ -469,6 +477,455 @@ public class SignRig
         Space.meanGoalDistance = closest;
     }
 
+    // Temporal physical-side resolution. A hand detection is one object for as
+    // long as its wrist track is continuous, and two detections visible in the
+    // same frame are the two different hands. Linking detections into tracks
+    // and resolving each track from its accumulated pose-wrist evidence stops
+    // a wrong pose wrist on one or two frames from handing a resting hand to
+    // the other arm (the help_me frame-61..65 handoff) before the real hand of
+    // that arm appears. A finite same-frame conflict cost lets a confident
+    // moving hand settle a weak stationary palm without letting one bad frame
+    // flip a long measured track. The resolved side is written to sideHint so
+    // every later ResolveSide/BestHand call in the same bake uses it.
+    const int TrackMaxGap = 2;
+    const float TrackDistBase = 0.06f;
+    const float TrackDistStep = 0.06f;
+    const float TrackLabelWeight = 0.01f;
+    const float TrackConflictPenalty = 0.25f;
+    const int TrackSolverPasses = 16;
+    // A different hand appearing at a nearby resting spot after a swap can
+    // have almost identical wrist coordinates. A visible jump to the opposite
+    // pose-resolved side starts a new track; a small pose-wrist wobble on the
+    // same still hand (well under this distance) stays linked and is settled
+    // by the track's accumulated evidence instead.
+    const float TrackSideSplitDist = 0.03f;
+    // A real handoff can slip past TrackSideSplitDist when one hand leaves a
+    // spot and the other arrives almost on the same wrist coordinates. Only
+    // split a sustained tail when both the established prefix and the tail
+    // have strong pose-wrist and detector-label agreement; short pose wobble
+    // or a detector label that disagrees with pose stays one track.
+    const int TrackHandoffMinVotes = 8;
+    const float TrackHandoffMinPrefixMargin = 0.15f;
+    const float TrackHandoffMinLabelConsensus = 0.9f;
+
+    class HandTrack
+    {
+        public readonly List<int> frames = new List<int>();
+        public readonly List<int> handIndices = new List<int>();
+        public int lastFrame;
+        public Vector2 lastWrist;
+        public string lastPoseSide;
+        public string lastLabel;
+        public float costLeft;
+        public float costRight;
+        public int poseVotes;
+        public int labelsLeft;
+        public int labelsRight;
+    }
+
+    struct TrackCandidate
+    {
+        public float dist;
+        public int hand;
+        public int track;
+    }
+
+    static bool PoseHasWrists(PoseFrameData pose)
+    {
+        return pose?.landmarks != null && pose.landmarks.Length > 16
+            && pose.landmarks[15] != null && pose.landmarks[16] != null;
+    }
+
+    // Pure pose-wrist side with the same gate as ResolveSide, or null when the
+    // wrists are absent, too far, or too close to tell apart.
+    static string PoseSide(HandFrame hand, PoseFrameData pose)
+    {
+        float dl, dr;
+        if (!PoseDistances(hand, pose, out dl, out dr)) return null;
+        return dl < dr ? "Left" : "Right";
+    }
+
+    static bool PoseDistances(HandFrame hand, PoseFrameData pose, out float dl, out float dr)
+    {
+        dl = dr = 0f;
+        if (hand?.landmarks == null || hand.landmarks.Length < 1) return false;
+        if (!PoseHasWrists(pose)) return false;
+        var wrist = hand.landmarks[0];
+        var left = pose.landmarks[15];
+        var right = pose.landmarks[16];
+        dl = Mathf.Sqrt(Sq(wrist.x - left.x) + Sq(wrist.y - left.y));
+        dr = Mathf.Sqrt(Sq(wrist.x - right.x) + Sq(wrist.y - right.y));
+        if (Mathf.Min(dl, dr) > 0.15f) return false;
+        if (Mathf.Abs(dl - dr) < 0.015f) return false;
+        return true;
+    }
+
+    static Vector2 WristOf(HandFrame hand)
+    {
+        return new Vector2(hand.landmarks[0].x, hand.landmarks[0].y);
+    }
+
+    static string TrackRunningSide(HandTrack track)
+    {
+        var left = track.costLeft + TrackLabelWeight * track.labelsRight;
+        var right = track.costRight + TrackLabelWeight * track.labelsLeft;
+        if (Mathf.Abs(left - right) <= 1e-9f) return null;
+        return left < right ? "Left" : "Right";
+    }
+
+    static void AddToTrack(HandTrack track, int fi, int hi, HandFrame hand, PoseFrameData pose)
+    {
+        track.frames.Add(fi);
+        track.handIndices.Add(hi);
+        track.lastFrame = fi;
+        track.lastWrist = WristOf(hand);
+        track.lastPoseSide = PoseSide(hand, pose);
+        track.lastLabel = hand.handedness;
+        float dl, dr;
+        if (PoseDistances(hand, pose, out dl, out dr))
+        {
+            track.costLeft += dl;
+            track.costRight += dr;
+            track.poseVotes++;
+        }
+        if (hand.handedness == "Left") track.labelsLeft++;
+        else if (hand.handedness == "Right") track.labelsRight++;
+    }
+
+    static void SplitHandoffTails(List<HandTrack> tracks, int[][] owner,
+        List<HandFrame>[] handsByFrame, PoseFrame[] frames)
+    {
+        var baseCount = tracks.Count;
+        if (baseCount == 0) return;
+        var sidesBefore = new string[baseCount];
+        var sideLookup = new List<string>(baseCount + 4);
+        for (var ti = 0; ti < baseCount; ti++)
+        {
+            sidesBefore[ti] = TrackRunningSide(tracks[ti]);
+            sideLookup.Add(sidesBefore[ti]);
+        }
+        for (var ti = 0; ti < baseCount; ti++)
+        {
+            var track = tracks[ti];
+            var count = track.frames.Count;
+            if (count < TrackHandoffMinVotes + 1) continue;
+            var baseSide = sidesBefore[ti];
+            if (baseSide == null) continue;
+            var opposite = baseSide == "Left" ? "Right" : "Left";
+            var suffixStart = -1;
+            var votes = 0;
+            for (var idx = count - 1; idx >= 0; idx--)
+            {
+                var fi = track.frames[idx];
+                var hi = track.handIndices[idx];
+                var side = PoseSide(handsByFrame[fi][hi], frames[fi].pose);
+                if (side == baseSide) break;
+                if (side == opposite)
+                {
+                    votes++;
+                    suffixStart = idx;
+                }
+            }
+            if (suffixStart <= 0 || votes < TrackHandoffMinVotes) continue;
+
+            var prefixSupport = 0;
+            var prefixMargin = 0f;
+            var prefixLeft = 0;
+            var prefixRight = 0;
+            for (var idx = 0; idx < suffixStart; idx++)
+            {
+                var fi = track.frames[idx];
+                var hi = track.handIndices[idx];
+                var hand = handsByFrame[fi][hi];
+                if (hand.handedness == "Left") prefixLeft++;
+                else if (hand.handedness == "Right") prefixRight++;
+                float dl, dr;
+                if (!PoseDistances(hand, frames[fi].pose, out dl, out dr)) continue;
+                var side = dl < dr ? "Left" : "Right";
+                if (side == baseSide)
+                {
+                    prefixSupport++;
+                    prefixMargin += Mathf.Abs(dl - dr);
+                }
+            }
+            if (prefixSupport == 0) continue;
+            if (prefixMargin / prefixSupport < TrackHandoffMinPrefixMargin) continue;
+            var baseLabels = baseSide == "Left" ? prefixLeft : prefixRight;
+            var oppositeLabels = baseSide == "Left" ? prefixRight : prefixLeft;
+            if (baseLabels <= oppositeLabels) continue;
+
+            var suffixLeft = 0;
+            var suffixRight = 0;
+            for (var idx = suffixStart; idx < count; idx++)
+            {
+                var fi = track.frames[idx];
+                var hi = track.handIndices[idx];
+                var label = handsByFrame[fi][hi].handedness;
+                if (label == "Left") suffixLeft++;
+                else if (label == "Right") suffixRight++;
+            }
+            var labelled = suffixLeft + suffixRight;
+            if (labelled == 0) continue;
+            var oppositeRaw = opposite == "Left" ? suffixLeft : suffixRight;
+            if ((float)oppositeRaw / labelled < TrackHandoffMinLabelConsensus) continue;
+
+            var overlapTotal = 0;
+            var overlapSame = 0;
+            for (var idx = suffixStart; idx < count; idx++)
+            {
+                var fi = track.frames[idx];
+                var hands = handsByFrame[fi];
+                if (hands.Count != 2) continue;
+                var hi = track.handIndices[idx];
+                var otherHi = 1 - hi;
+                if (otherHi < 0 || otherHi >= hands.Count) continue;
+                var otherTi = owner[fi][otherHi];
+                if (otherTi < 0 || otherTi == ti || otherTi >= sideLookup.Count) continue;
+                var otherSide = sideLookup[otherTi];
+                if (otherSide == null) continue;
+                overlapTotal++;
+                if (otherSide == opposite) overlapSame++;
+            }
+            if (overlapTotal > 0 && overlapSame * 2 >= overlapTotal) continue;
+
+            var prefix = new HandTrack();
+            for (var idx = 0; idx < suffixStart; idx++)
+            {
+                var fi = track.frames[idx];
+                var hi = track.handIndices[idx];
+                AddToTrack(prefix, fi, hi, handsByFrame[fi][hi], frames[fi].pose);
+            }
+            var suffix = new HandTrack();
+            for (var idx = suffixStart; idx < count; idx++)
+            {
+                var fi = track.frames[idx];
+                var hi = track.handIndices[idx];
+                AddToTrack(suffix, fi, hi, handsByFrame[fi][hi], frames[fi].pose);
+            }
+            tracks[ti] = prefix;
+            var newTi = tracks.Count;
+            for (var idx = suffixStart; idx < count; idx++)
+            {
+                owner[track.frames[idx]][track.handIndices[idx]] = newTi;
+            }
+            tracks.Add(suffix);
+            sideLookup.Add(opposite);
+        }
+    }
+
+    public static void AssignHandSides(SignClipData clip)
+    {
+        if (clip?.frames == null || clip.frames.Length == 0) return;
+        var frames = clip.frames;
+        bool posePresent = false;
+        for (var i = 0; i < frames.Length; i++)
+        {
+            if (PoseHasWrists(frames[i].pose)) { posePresent = true; break; }
+        }
+        if (!posePresent) return;
+
+        var handsByFrame = new List<HandFrame>[frames.Length];
+        for (var i = 0; i < frames.Length; i++)
+        {
+            var valid = new List<HandFrame>();
+            if (frames[i].hands != null)
+            {
+                foreach (var hand in frames[i].hands)
+                {
+                    if (hand?.landmarks == null || hand.landmarks.Length < 21) continue;
+                    if (hand.landmarks[0] == null) continue;
+                    hand.sideHint = null;
+                    valid.Add(hand);
+                }
+            }
+            handsByFrame[i] = valid;
+        }
+
+        var tracks = new List<HandTrack>();
+        var active = new List<int>();
+        var owner = new int[frames.Length][];
+        for (var fi = 0; fi < frames.Length; fi++)
+        {
+            var hands = handsByFrame[fi];
+            owner[fi] = new int[hands.Count];
+            for (var hi = 0; hi < owner[fi].Length; hi++) owner[fi][hi] = -1;
+
+            active.RemoveAll(ti => fi - tracks[ti].lastFrame - 1 > TrackMaxGap);
+            var candidates = new List<TrackCandidate>();
+            for (var hi = 0; hi < hands.Count; hi++)
+            {
+                var hand = hands[hi];
+                var wrist = WristOf(hand);
+                var label = hand.handedness;
+                var side = PoseSide(hand, frames[fi].pose);
+                for (var ai = 0; ai < active.Count; ai++)
+                {
+                    var ti = active[ai];
+                    var track = tracks[ti];
+                    var gap = fi - track.lastFrame - 1;
+                    if (gap < 0 || gap > TrackMaxGap) continue;
+                    var limit = TrackDistBase + TrackDistStep * gap;
+                    var dist = Vector2.Distance(wrist, track.lastWrist);
+                    if (dist > limit) continue;
+                    if (gap > 0)
+                    {
+                        bool samePose = side != null && side == track.lastPoseSide;
+                        bool sameLabel = (label == "Left" || label == "Right")
+                            && label == track.lastLabel;
+                        if (!samePose && !sameLabel) continue;
+                    }
+                    var settled = TrackRunningSide(track);
+                    if (side != null && settled != null && side != settled
+                        && dist > TrackSideSplitDist) continue;
+                    candidates.Add(new TrackCandidate { dist = dist, hand = hi, track = ti });
+                }
+            }
+            candidates.Sort((a, b) =>
+            {
+                var cmp = a.dist.CompareTo(b.dist);
+                if (cmp != 0) return cmp;
+                cmp = a.hand.CompareTo(b.hand);
+                return cmp != 0 ? cmp : a.track.CompareTo(b.track);
+            });
+            var usedHands = new HashSet<int>();
+            var usedTracks = new HashSet<int>();
+            foreach (var candidate in candidates)
+            {
+                if (usedHands.Contains(candidate.hand) || usedTracks.Contains(candidate.track))
+                    continue;
+                var track = tracks[candidate.track];
+                var hand = hands[candidate.hand];
+                AddToTrack(track, fi, candidate.hand, hand, frames[fi].pose);
+                usedHands.Add(candidate.hand);
+                usedTracks.Add(candidate.track);
+                owner[fi][candidate.hand] = candidate.track;
+            }
+            for (var hi = 0; hi < hands.Count; hi++)
+            {
+                if (usedHands.Contains(hi)) continue;
+                var hand = hands[hi];
+                var ti = tracks.Count;
+                var track = new HandTrack();
+                AddToTrack(track, fi, hi, hand, frames[fi].pose);
+                tracks.Add(track);
+                owner[fi][hi] = ti;
+                active.Add(ti);
+            }
+        }
+        if (tracks.Count == 0) return;
+
+        // A clear handoff tail can have slipped into the previous hand's track
+        // because both wrists sat within TrackSideSplitDist; split those before
+        // counting overlaps and solving sides.
+        SplitHandoffTails(tracks, owner, handsByFrame, frames);
+
+        // Pose-wrist costs and detector-label counts were accumulated while
+        // linking, matching the Python tracker's running-side gate.
+
+        // Count overlapping two-hand frames per track pair. Two tracks seen
+        // together pay a finite conflict cost when assigned the same side.
+        var edgeCounts = new Dictionary<int, int>[tracks.Count];
+        for (var i = 0; i < edgeCounts.Length; i++) edgeCounts[i] = new Dictionary<int, int>();
+        for (var fi = 0; fi < frames.Length; fi++)
+        {
+            if (handsByFrame[fi].Count != 2) continue;
+            var a = owner[fi][0];
+            var b = owner[fi][1];
+            if (a < 0 || b < 0 || a == b) continue;
+            int count;
+            edgeCounts[a].TryGetValue(b, out count);
+            edgeCounts[a][b] = count + 1;
+            edgeCounts[b].TryGetValue(a, out count);
+            edgeCounts[b][a] = count + 1;
+        }
+        var neighbours = new List<int>[tracks.Count];
+        var overlaps = new List<int>[tracks.Count];
+        for (var i = 0; i < tracks.Count; i++)
+        {
+            neighbours[i] = new List<int>(edgeCounts[i].Keys);
+            overlaps[i] = new List<int>();
+            foreach (var entry in neighbours[i])
+            {
+                overlaps[i].Add(edgeCounts[i][entry]);
+            }
+        }
+
+        var unaryLeft = new float[tracks.Count];
+        var unaryRight = new float[tracks.Count];
+        var tied = new bool[tracks.Count];
+        var sides = new string[tracks.Count];
+        for (var ti = 0; ti < tracks.Count; ti++)
+        {
+            var track = tracks[ti];
+            unaryLeft[ti] = track.costLeft + TrackLabelWeight * track.labelsRight;
+            unaryRight[ti] = track.costRight + TrackLabelWeight * track.labelsLeft;
+            tied[ti] = Mathf.Abs(unaryLeft[ti] - unaryRight[ti]) <= 1e-9f;
+            if (!tied[ti])
+                sides[ti] = unaryLeft[ti] < unaryRight[ti] ? "Left" : "Right";
+        }
+
+        System.Func<int, string, float> energy = (ti, side) =>
+        {
+            var total = side == "Left" ? unaryLeft[ti] : unaryRight[ti];
+            var list = neighbours[ti];
+            var weights = overlaps[ti];
+            for (var k = 0; k < list.Count; k++)
+            {
+                if (sides[list[k]] == side)
+                    total += TrackConflictPenalty * weights[k];
+            }
+            return total;
+        };
+
+        // Deterministic coordinate descent. A track only moves when its total
+        // cost (measurement plus conflicts) strictly improves, so an already
+        // clean clip is a fixed point and the pass is idempotent.
+        for (var pass = 0; pass < TrackSolverPasses; pass++)
+        {
+            var changed = false;
+            for (var ti = 0; ti < tracks.Count; ti++)
+            {
+                if (tied[ti]) continue;
+                var current = sides[ti];
+                var left = energy(ti, "Left");
+                var right = energy(ti, "Right");
+                string want;
+                if (left < right - 1e-9f) want = "Left";
+                else if (right < left - 1e-9f) want = "Right";
+                else want = current;
+                if (want != null && want != current)
+                {
+                    sides[ti] = want;
+                    changed = true;
+                }
+            }
+            if (!changed) break;
+        }
+
+        // Tracks with no preference at all adopt the opposite of a settled
+        // neighbour when one exists; otherwise they stay null and later
+        // ResolveSide/BestHand calls fall back to per-frame resolution.
+        for (var ti = 0; ti < tracks.Count; ti++)
+        {
+            if (!tied[ti]) continue;
+            var left = energy(ti, "Left");
+            var right = energy(ti, "Right");
+            if (left < right - 1e-9f) sides[ti] = "Left";
+            else if (right < left - 1e-9f) sides[ti] = "Right";
+        }
+
+        for (var ti = 0; ti < tracks.Count; ti++)
+        {
+            var side = sides[ti];
+            if (side == null) continue;
+            var track = tracks[ti];
+            for (var e = 0; e < track.frames.Count; e++)
+            {
+                handsByFrame[track.frames[e]][track.handIndices[e]].sideHint = side;
+            }
+        }
+    }
+
     // Which arm a detected hand belongs to. The detector's own label is wrong
     // about one hand in four on this corpus, but the body pose knows where each
     // wrist is, so the nearest pose wrist decides - and the label is kept when
@@ -563,6 +1020,7 @@ public class SignRig
         leftPresent = null;
         rightPresent = null;
         if (clip?.frames == null || clip.frames.Length == 0) return;
+        AssignHandSides(clip);
         var frames = clip.frames;
 
         foreach (var side in new[] { "Left", "Right" })
@@ -615,15 +1073,21 @@ public class SignRig
                     // missing frames: a one-frame gap must land on the midpoint.
                     var span = j - (i - 1);
                     for (var k = i; k < j; k++)
-                        slot[k] = BlendHand(slot[i - 1], slot[j], (float)(k - (i - 1)) / span, side);
+                        slot[k] = BlendHand(slot[i - 1], slot[j],
+                                            (float)(k - (i - 1)) / span, side,
+                                            clip.width, clip.height);
                 }
                 i = j;
             }
 
             if (first <= MaxGapFill)
-                for (var k = 0; k < first; k++) slot[k] = BlendHand(slot[first], slot[first], 1f, side);
+                for (var k = 0; k < first; k++)
+                    slot[k] = BlendHand(slot[first], slot[first], 1f, side,
+                                        clip.width, clip.height);
             if (slot.Length - 1 - last <= MaxGapFill)
-                for (var k = last + 1; k < slot.Length; k++) slot[k] = BlendHand(slot[last], slot[last], 1f, side);
+                for (var k = last + 1; k < slot.Length; k++)
+                    slot[k] = BlendHand(slot[last], slot[last], 1f, side,
+                                        clip.width, clip.height);
 
             // Write back: one hand per side per frame, ours winning.
             for (var i = 0; i < frames.Length; i++)
@@ -650,7 +1114,17 @@ public class SignRig
         }
     }
 
-    static HandFrame BlendHand(HandFrame a, HandFrame b, float t, string side)
+    static readonly int[][] HandChains =
+    {
+        new[] { 0, 1, 2, 3, 4 },
+        new[] { 0, 5, 6, 7, 8 },
+        new[] { 0, 9, 10, 11, 12 },
+        new[] { 0, 13, 14, 15, 16 },
+        new[] { 0, 17, 18, 19, 20 },
+    };
+
+    static HandFrame BlendHand(HandFrame a, HandFrame b, float t, string side,
+                               float width, float height)
     {
         return new HandFrame
         {
@@ -658,12 +1132,175 @@ public class SignRig
             handedness = string.IsNullOrEmpty(a.handedness) ? side : a.handedness,
             handedness_score = a.handedness_score,
             sideHint = side,
-            landmarks = BlendPoints(a.landmarks, b.landmarks, t),
+            landmarks = BlendHandLandmarks(a.landmarks, b.landmarks, t,
+                                           Mathf.Max(1f, width), Mathf.Max(1f, height)),
             // Blend the metric set only when both ends have it. Mixing a metric
             // frame with an image one would swap the source mid-gap, which moves
             // the hand further than the gap did.
-            world = a.world != null && b.world != null ? BlendPoints(a.world, b.world, t) : null,
+            world = a.world != null && b.world != null
+                ? BlendHandLandmarks(a.world, b.world, t, 1f, 1f)
+                : null,
         };
+    }
+
+    // Shape-preserving bridge between two measured hand poses. Lerping the raw
+    // landmark coordinates moves every joint along a straight chord: when the
+    // hand turns or the fingers curl from one detection to the next, the chords
+    // shrink and pass through zero, so a phalanx points backwards for a frame
+    // and its baked bone snaps 180 degrees. Instead, interpolate the palm
+    // frame's orientation along the shortest arc, each finger's bend angle
+    // from its parent segment (never beyond either measured endpoint), and
+    // each segment's measured length, then rebuild the landmarks. That keeps a
+    // bridge inside the measured handshapes' pose space without folding a
+    // finger back on itself or inventing a different sign.
+    static LandmarkPoint[] BlendHandLandmarks(LandmarkPoint[] a, LandmarkPoint[] b,
+                                              float t, float width, float height)
+    {
+        if (a == null || b == null) return a ?? b;
+        var n = Mathf.Min(a.Length, b.Length);
+        if (n < 21) return BlendPoints(a, b, t);
+        var va = new Vector3[21];
+        var vb = new Vector3[21];
+        for (var i = 0; i < 21; i++)
+        {
+            if (a[i] == null || b[i] == null) return BlendPoints(a, b, t);
+            va[i] = new Vector3(a[i].x * width, a[i].y * height, a[i].z * width);
+            vb[i] = new Vector3(b[i].x * width, b[i].y * height, b[i].z * width);
+        }
+        var shape = BlendHandShape(va, vb, t);
+        if (shape == null) return BlendPoints(a, b, t);
+
+        var outp = new LandmarkPoint[n];
+        for (var i = 0; i < 21; i++)
+        {
+            outp[i] = new LandmarkPoint
+            {
+                x = shape[i].x / width,
+                y = shape[i].y / height,
+                z = shape[i].z / width,
+                visibility = Mathf.Lerp(a[i].visibility, b[i].visibility, t),
+                presence = Mathf.Lerp(a[i].presence, b[i].presence, t),
+            };
+        }
+        for (var i = 21; i < n; i++)
+        {
+            var pa = a[i];
+            var pb = b[i];
+            if (pa == null || pb == null) { outp[i] = pa ?? pb; continue; }
+            outp[i] = new LandmarkPoint
+            {
+                x = Mathf.Lerp(pa.x, pb.x, t),
+                y = Mathf.Lerp(pa.y, pb.y, t),
+                z = Mathf.Lerp(pa.z, pb.z, t),
+                visibility = Mathf.Lerp(pa.visibility, pb.visibility, t),
+                presence = Mathf.Lerp(pa.presence, pb.presence, t),
+            };
+        }
+        return outp;
+    }
+
+    static Vector3[] BlendHandShape(Vector3[] a, Vector3[] b, float t)
+    {
+        if (t <= 0f) return (Vector3[])a.Clone();
+        if (t >= 1f) return (Vector3[])b.Clone();
+        PalmFrame(a[0], a[5], a[9], a[13], a[17], out var fa, out var na, out _);
+        PalmFrame(b[0], b[5], b[9], b[13], b[17], out var fb, out var nb, out _);
+        if (float.IsNaN(fa.x) || float.IsNaN(fb.x)) return null;
+
+        var qa = Quaternion.LookRotation(fa, na);
+        var qb = Quaternion.LookRotation(fb, nb);
+        var qbBlend = Quaternion.Dot(qa, qb) < 0f
+            ? new Quaternion(-qb.x, -qb.y, -qb.z, -qb.w) : qb;
+        var q = Quaternion.Slerp(qa, qbBlend, t);
+        var ia = Quaternion.Inverse(qa);
+        var ib = Quaternion.Inverse(qb);
+        var la = new Vector3[21];
+        var lb = new Vector3[21];
+        for (var i = 0; i < 21; i++)
+        {
+            la[i] = ia * (a[i] - a[0]);
+            lb[i] = ib * (b[i] - b[0]);
+        }
+
+        var wrist = Vector3.Lerp(a[0], b[0], t);
+        var outp = new Vector3[21];
+        outp[0] = wrist;
+        foreach (var chain in HandChains)
+        {
+            var pos = Vector3.zero;
+            var da0 = la[chain[1]] - la[chain[0]];
+            var db0 = lb[chain[1]] - lb[chain[0]];
+            var prevA = da0.sqrMagnitude > 1e-12f ? da0.normalized : Vector3.forward;
+            var prevB = db0.sqrMagnitude > 1e-12f ? db0.normalized : Vector3.forward;
+            var prev = SlerpDirection(prevA, prevB, t);
+            pos += prev * Mathf.Lerp(da0.magnitude, db0.magnitude, t);
+            outp[chain[1]] = wrist + q * pos;
+            for (var k = 1; k < chain.Length - 1; k++)
+            {
+                var aIdx = chain[k];
+                var bIdx = chain[k + 1];
+                var da = la[bIdx] - la[aIdx];
+                var db = lb[bIdx] - lb[aIdx];
+                var dirA = da.sqrMagnitude > 1e-12f ? da.normalized : prevA;
+                var dirB = db.sqrMagnitude > 1e-12f ? db.normalized : prevB;
+                var axisA = BendAxis(prevA, dirA, out var angleA);
+                var axisB = BendAxis(prevB, dirB, out var angleB);
+                Vector3 axis;
+                if (axisA == Vector3.zero && axisB == Vector3.zero) axis = FallbackAxis(prev);
+                else if (axisA == Vector3.zero) axis = axisB;
+                else if (axisB == Vector3.zero) axis = axisA;
+                else axis = SlerpDirection(axisA, axisB, t);
+                axis = axis - prev * Vector3.Dot(axis, prev);
+                if (axis.sqrMagnitude < 1e-8f) axis = FallbackAxis(prev);
+                else axis.Normalize();
+                var angle = Mathf.Lerp(angleA, angleB, t) * Mathf.Rad2Deg;
+                var dir = Quaternion.AngleAxis(angle, axis) * prev;
+                pos += dir * Mathf.Lerp(da.magnitude, db.magnitude, t);
+                outp[bIdx] = wrist + q * pos;
+                prevA = dirA;
+                prevB = dirB;
+                prev = dir;
+            }
+        }
+        return outp;
+    }
+
+    static Vector3 BendAxis(Vector3 parentDir, Vector3 dir, out float angle)
+    {
+        angle = Mathf.Acos(Mathf.Clamp(Vector3.Dot(parentDir, dir), -1f, 1f));
+        var axis = Vector3.Cross(parentDir, dir);
+        var mag = axis.magnitude;
+        if (mag < 1e-5f) return Vector3.zero;
+        return axis / mag;
+    }
+
+    static Vector3 FallbackAxis(Vector3 dir)
+    {
+        var axis = Vector3.Cross(dir, Vector3.right);
+        if (axis.sqrMagnitude < 1e-6f) axis = Vector3.Cross(dir, Vector3.up);
+        return axis.normalized;
+    }
+
+    static Vector3 SlerpDirection(Vector3 a, Vector3 b, float t)
+    {
+        var la = a.magnitude;
+        var lb = b.magnitude;
+        if (la < 1e-8f) return lb > 1e-8f ? b / lb : Vector3.up;
+        if (lb < 1e-8f) return a / la;
+        var ua = a / la;
+        var ub = b / lb;
+        var dot = Mathf.Clamp(Vector3.Dot(ua, ub), -1f, 1f);
+        if (dot > 0.9995f) return Vector3.Lerp(ua, ub, t).normalized;
+        if (dot < -0.9995f)
+        {
+            var axis = Vector3.Cross(ua, Mathf.Abs(ua.x) < 0.9f ? Vector3.right : Vector3.up);
+            if (axis.sqrMagnitude < 1e-8f) axis = Vector3.Cross(ua, Vector3.forward);
+            return Quaternion.AngleAxis(180f * t, axis.normalized) * ua;
+        }
+        var theta = Mathf.Acos(dot);
+        var sin = Mathf.Sin(theta);
+        return (ua * (Mathf.Sin((1f - t) * theta) / sin)
+              + ub * (Mathf.Sin(t * theta) / sin)).normalized;
     }
 
     static LandmarkPoint[] BlendPoints(LandmarkPoint[] a, LandmarkPoint[] b, float t)
@@ -745,6 +1382,21 @@ public class SignRig
         if (rig == null || pose?.landmarks == null || pose.landmarks.Length < 17) return;
         var wrist = pose.landmarks[rig.Left ? 15 : 16];
         if (wrist == null) return;
+
+        // A wrist outside the source frame is an extrapolated guess, not a
+        // measurement: MediaPipe keeps a plausible-looking pose below or past
+        // the crop. Normalising the rest arm from that guess (anchored at the
+        // midline, with the avatar's narrower shoulders) swung a hanging arm
+        // 30-45 degrees out to the side in a stiff open palm. Park an unseen
+        // arm in the same relaxed stance as anim_rest.json instead: it is a
+        // rest fallback, not an invented sign, and a wrist that re-enters the
+        // frame takes over again on the next frame.
+        if (!WristInFrame(wrist))
+        {
+            RestArm(rig);
+            return;
+        }
+
         var px = new Vector2(wrist.x * clip.width, wrist.y * clip.height);
 
         // The world pose carries a per-joint visibility, and the idle arm's
@@ -766,6 +1418,87 @@ public class SignRig
         var outward = rig.Left ? -Space.right : Space.right;
         var pole = (Vector3.down * 0.6f + outward * 0.8f).normalized;
         ArmIK.Solve(rig.UpperArm, rig.LowerArm, rig.Hand, goal, pole);
+    }
+
+    static bool WristInFrame(LandmarkPoint wrist)
+    {
+        if (wrist == null) return false;
+        if (float.IsNaN(wrist.x) || float.IsNaN(wrist.y)) return false;
+        return wrist.x >= 0f && wrist.x <= 1f
+            && wrist.y >= 0f && wrist.y <= 1f;
+    }
+
+    // Relaxed arm hanging beside the thigh, matching the idle stance solved
+    // by backend/make_idle_pose.py: wrist just below the hip and a little in
+    // front, elbow bending slightly back and out, fingers down with the palm
+    // towards the thigh. Used only when the source hides an idle wrist.
+    void RestArm(HandRig rig)
+    {
+        if (!rig.UpperArm || !rig.LowerArm || !rig.Hand) return;
+        var shoulder = rig.UpperArm.position;
+        var outward = rig.Left ? -Space.right : Space.right;
+        var reach = rig.Reach > 1e-3f ? rig.Reach : 0.496f;
+        var goal = shoulder
+                 + Vector3.down * (reach * 0.958f)
+                 + outward * (reach * 0.212f)
+                 + Space.forward * (reach * 0.060f);
+        var pole = (-Space.forward + outward * 0.25f).normalized;
+        ArmIK.Solve(rig.UpperArm, rig.LowerArm, rig.Hand, goal, pole);
+
+        // A relaxed hand follows the solved forearm instead of keeping the
+        // last sign shape or the straight T-pose blade.
+        ApplyRelaxedHand(rig);
+        rig.Hand.rotation = ClampWrist(rig, rig.Hand.rotation);
+    }
+
+    // Relaxed hand local rotations from backend/make_idle_pose.py's
+    // anim_rest.json (converted from the baked VRM frame to Unity local,
+    // x, -y, -z, w). The idle hand has the four fingers evenly curled 14/20/10
+    // degrees and the palm facing the body; reusing these local rotations on
+    // any forearm makes an unmeasured hand curl naturally instead of staying
+    // a straight T-pose blade. Measured frames still replace every value.
+    static Quaternion RelaxedJoint(bool left, string joint)
+    {
+        Quaternion q;
+        switch (joint)
+        {
+            case "Hand": q = new Quaternion(0.039619452f, -0.176062554f, 0.134742599f, 0.974308323f); break;
+            case "Index1": q = new Quaternion(0.037596981f, -0.009631946f, 0.115924963f, 0.992499418f); break;
+            case "Index2": q = new Quaternion(0.056873377f, -0.010192090f, 0.178320657f, 0.982274546f); break;
+            case "Index3": q = new Quaternion(0.029039999f, 0.001694575f, 0.085085452f, 0.995948931f); break;
+            case "Middle1": q = new Quaternion(0.040304874f, -0.001356014f, 0.115003544f, 0.992546152f); break;
+            case "Middle2": q = new Quaternion(0.057429274f, -0.001932146f, 0.163865295f, 0.984807753f); break;
+            case "Middle3": q = new Quaternion(0.028824322f, -0.000969763f, 0.082245617f, 0.996194698f); break;
+            case "Ring1": q = new Quaternion(0.040304874f, -0.001356014f, 0.115003544f, 0.992546152f); break;
+            case "Ring2": q = new Quaternion(0.057429274f, -0.001932146f, 0.163865295f, 0.984807753f); break;
+            case "Ring3": q = new Quaternion(0.029756567f, -0.012543768f, 0.088103987f, 0.995587710f); break;
+            case "Little1": q = new Quaternion(0.042905027f, -0.001873525f, 0.114051679f, 0.992546152f); break;
+            case "Little2": q = new Quaternion(0.061134158f, -0.002669532f, 0.162509009f, 0.984807753f); break;
+            case "Little3": q = new Quaternion(0.029908026f, 0.008471796f, 0.074114307f, 0.996765172f); break;
+            case "Thumb1": q = new Quaternion(0.703166061f, 0.246799311f, -0.243979713f, 0.620581574f); break;
+            case "Thumb2": q = new Quaternion(-0.000059869f, -0.002794441f, 0.022355300f, 0.999746182f); break;
+            case "Thumb3": q = new Quaternion(0.000382159f, 0.008001689f, -0.040174627f, 0.999160561f); break;
+            default: return Quaternion.identity;
+        }
+        return left ? q : new Quaternion(q.x, -q.y, -q.z, q.w);
+    }
+
+    static void ApplyRelaxedHand(HandRig rig)
+    {
+        if (rig == null || !rig.Hand) return;
+        rig.Hand.localRotation = RelaxedJoint(rig.Left, "Hand");
+        ApplyRelaxedChain(rig.Thumb, rig.Left, "Thumb");
+        ApplyRelaxedChain(rig.Index, rig.Left, "Index");
+        ApplyRelaxedChain(rig.Middle, rig.Left, "Middle");
+        ApplyRelaxedChain(rig.Ring, rig.Left, "Ring");
+        ApplyRelaxedChain(rig.Little, rig.Left, "Little");
+    }
+
+    static void ApplyRelaxedChain(Transform[] chain, bool left, string prefix)
+    {
+        if (chain == null) return;
+        for (var i = 0; i < chain.Length; i++)
+            if (chain[i]) chain[i].localRotation = RelaxedJoint(left, prefix + (i + 1));
     }
 
     // The 21 hand joints the retarget uses for orientation: the metric 3D set
@@ -842,7 +1575,8 @@ public class SignRig
         // lets a sustained reversal through) is 2.61 deg without a visual gain.
         // So a reversal is treated as a mirror, not as a turnover.
         var carry = HandRig.PalmSignContinuity && rig.LastPalmNormal.HasValue;
-        if (carry && Vector3.Dot(nSigner, rig.LastPalmNormal.Value) < 0f)
+        var flipped = carry && Vector3.Dot(nSigner, rig.LastPalmNormal.Value) < 0f;
+        if (flipped)
         {
             nSigner = -nSigner;
             sSigner = -sSigner;
@@ -908,8 +1642,8 @@ public class SignRig
         var delta = Quaternion.LookRotation(fWorld, palmUp)
                   * Quaternion.Inverse(Quaternion.LookRotation(rig.RestForward, rig.RestNormal));
         var handRotation = delta * rig.RestHandRotation;
-        rig.Hand.rotation = ClampWrist(rig, handRotation);
-
+        var handFinal = ClampWrist(rig, handRotation);
+        rig.Hand.rotation = handFinal;
         // --- fingers: transfer each direction through the palm frame --------
         AimChain(rig.Thumb, rig.ThumbAxis, h3, 1, fSigner, nSigner, sSigner, fWorld, nWorld, sWorld);
         AimChain(rig.Index, rig.IndexAxis, h3, 5, fSigner, nSigner, sSigner, fWorld, nWorld, sWorld);
@@ -922,88 +1656,62 @@ public class SignRig
     // was, relative to the body's midline, and bend the elbow toward the
     // signer's own elbow.
     //
-    // Anchoring to the MIDLINE rather than to this arm's shoulder joint is what
-    // makes the hands sit on the body the way the signer's did. MediaPipe's
-    // shoulder landmarks sit on the outside of the signer's shoulders, 343 mm
-    // apart on this corpus, while this avatar's shoulder joints are only 208 mm
-    // apart - about 65 mm inboard each side, against a shoulder mesh that is
-    // 400 mm across. Adding the signer's offset to the avatar's joint before
-    // posing therefore pushed every hand 65 mm outboard of where it belonged,
-    // relative to the body. That was previously masked with a lateral shrink
-    // (shoulder joints 208/343 = 0.61), which also squashed the arms' lateral
-    // spread: both elbows came out ~85 mm inside the signer's and the forearms
-    // tucked into the torso, which is what made the arms read as short. Anchored
-    // at the midpoint, the hand lands where the signer held it relative to their
-    // body, and the arms keep their full spread.
+    // The body pose is a metric 3D chain: shoulder, elbow and wrist in metres,
+    // with fixed limb lengths. Using its 3D offsets for the wrist and elbow
+    // keeps the whole arm in one consistent space. Pixel lateral/vertical
+    // offsets were tried and rejected: the hands sign in front of the body,
+    // closer to the camera than the shoulders, so the shoulder-spacing
+    // metres-per-pixel magnifies them by 15-60% (worst on hi_how_are_you,
+    // where it was 1.3x). That pushed both hands outside the torso silhouette
+    // and, even with depth invented separately, forced the elbows out to the
+    // side and back like wings. Pixel wrists also had to have depth invented
+    // from a prior, which put the hands either too close or too far in front of
+    // the chest and snapped whenever the prior changed.
     //
-    // Lateral and vertical offset come from the wrist *pixel* against the
-    // shoulder-midpoint pixel, scaled by the body's metres-per-pixel. Pose world
-    // landmarks are metric, but their y is systematically flattened, so two
-    // wrists a full hand apart on screen came out 17 mm apart in world and the
-    // hands landed at the same height.
-    //
-    // Depth cannot be read from pixels at all. Reconstructing it as the third
-    // side of a triangle from the pose's shoulder->wrist distance failed on
-    // other clips: the pixel scale and the pose's own limb lengths disagree by a
-    // few per cent, and whenever the screen-plane offset came out slightly
-    // larger than that distance the square root clamped to zero, dropping the
-    // hands into the torso. What transfers cleanly is the *angle* the pose puts
-    // the arm at: atan(|z| / |xy|) is a ratio, so no absolute scale enters. The
-    // pose's own z is flattened, which is why the measured angle is capped at 60
-    // degrees rather than trusted to 90.
+    // The offsets are anchored to the shoulder midpoint rather than this arm's
+    // joint, because the avatar's shoulder joints sit 104 mm from the midline
+    // against the signer's 166 mm while its shoulder mesh is full human width.
+    // Anchoring at the joint would push every hand 62 mm outboard relative to
+    // the body; midline anchoring matches where the signer held the hand
+    // against their torso.
     bool TryArmFromPose(HandRig rig, PoseFrameData pose, SignClipData clip, Vector2 wristPx)
     {
         if (!rig.UpperArm || !rig.LowerArm || !rig.Hand) return false;
         if (!SignerArm(pose, rig.Left, out var shoulder, out var elbow, out var wrist)) return false;
         if (pose.landmarks == null || pose.landmarks.Length < 17 || clip == null) return false;
-        if (!SignerShoulderMid(pose, rig.Left, out var mid, out var midPx, clip)) return false;
+        if (!SignerShoulderMid(pose, rig.Left, out var mid, out _, clip)) return false;
 
-        var mpp = Space.bodyMetresPerPixel;
-        if (mpp <= 0f) mpp = Space.metresPerPixel;
+        // Reject a corrupted pose frame rather than throwing the arm somewhere
+        // absurd: the three joints should span roughly a human arm, and the
+        // wrist should not be tens of centimetres off the end of the forearm.
+        var upper = elbow - shoulder;
+        var lower = wrist - elbow;
+        if (upper.sqrMagnitude < 1e-4f || lower.sqrMagnitude < 1e-4f) return false;
+        var span = shoulder - mid;
+        if (float.IsNaN(span.x) || float.IsNaN(span.y) || float.IsNaN(span.z)) return false;
 
-        // Signer's metres, image axes: x right, y down.
-        var dx = (wristPx.x - midPx.x) * mpp;
-        var dy = (wristPx.y - midPx.y) * mpp;
-        var planar = Mathf.Sqrt(dx * dx + dy * dy);
-
-        // Two independent lower bounds on the depth, and the larger wins.
-        //
-        // The triangle uses the pose's midline->wrist distance, which is the
-        // most accurate when the pose is right: depth = sqrt(d^2 - planar^2).
-        // Its failure mode is that d comes out a few per cent short on some
-        // frames (pose x/y is only accurate to a couple of centimetres), the
-        // square root clamps to zero, and the hand drops into the torso - which
-        // is what happened on untouched clips.
-        //
-        // The angle estimate comes from the same pose's out-of-plane direction,
-        // atan(|z| / |xy|). It cannot collapse, but its z is shallow, so it
-        // under-reads and is capped at 60 degrees. It is therefore only a floor,
-        // used when the triangle has nothing to say.
-        var arm = wrist - mid;
-        var distance = arm.magnitude;
-        var fromTriangle = Mathf.Sqrt(Mathf.Max(0f, distance * distance - planar * planar));
-
-        var armPlanar = Mathf.Sqrt(arm.x * arm.x + arm.y * arm.y);
-        var angle = armPlanar > 1e-4f ? Mathf.Atan2(Mathf.Abs(arm.z), armPlanar) : 0f;
-        angle = Mathf.Min(angle, 60f * Mathf.Deg2Rad);
-        var fromAngle = planar * Mathf.Tan(angle);
-
-        var depth = Mathf.Max(fromTriangle, fromAngle);
-        if (arm.z < 0f) depth = -depth;
-
-        var offset = new Vector3(dx, dy, depth);
-        if (offset.sqrMagnitude < 1e-8f) return false;
-
-        var goal = Space.shoulderMid + Space.ArmOffset(offset);
+        var goal = Space.shoulderMid + Space.ArmOffset(wrist - mid);
         goal = KeepOutOfTorso(goal);
 
-        // Keep a visible bend instead of locking the elbow straight when the
-        // signer's arm is comparatively shorter than this avatar's.
         var limit = rig.Reach * MaxReachFraction;
-        var toGoal = goal - rig.UpperArm.position;
-        if (toGoal.magnitude > limit) goal = rig.UpperArm.position + toGoal.normalized * limit;
+        var shoulderJoint = rig.UpperArm.position;
+        var toGoal = goal - shoulderJoint;
+        if (toGoal.magnitude > limit) goal = shoulderJoint + toGoal.normalized * limit;
 
-        var pole = Space.ArmOffset(elbow - mid);
+        // Elbow direction from the measured elbow, relative to this arm's own
+        // shoulder joint - the same origin ArmIK's bend plane uses. Using the
+        // body midline instead added the signer's shoulder offset (166 mm) to
+        // the elbow's lateral direction, so the avatar's elbows (whose joints
+        // sit only 104 mm out) flared a further 62 mm sideways: the chicken-wing
+        // silhouette on frames 60-100 of hi_how_are_you, and "hands on hips" on
+        // pose-only frames. The shoulder-relative vector keeps the elbow under
+        // the shoulder, where the signer held it.
+        var pole = Space.ArmOffset(elbow - shoulder);
+        if (pole.sqrMagnitude < 1e-5f)
+        {
+            var outward = rig.Left ? -Space.right : Space.right;
+            pole = (Space.up * -0.55f + outward * 0.55f + Space.forward * 0.12f).normalized;
+        }
         ArmIK.Solve(rig.UpperArm, rig.LowerArm, rig.Hand, goal, pole);
         return true;
     }
@@ -1197,9 +1905,57 @@ public class SignRig
         }
     }
 
-    // Never let a wrist goal sit inside the torso capsule. Push it out
-    // radially from the body centre so the hands sign in front, not through,
-    // the avatar's chest.
+    // Body front profile in the avatar's own space, measured from the mesh
+    // cross-sections (relY is height relative to Space.origin; W is the body
+    // half-width and F is the front surface z offset from Space.origin).
+    // The old capsule was a 16 cm cylinder from chest to hip and missed both
+    // the wide pelvis and the narrow chest, so folded lap hands ended up
+    // inside the trousers and fingers showed through the mesh.
+    static readonly float[] BodyProfileY =
+    {
+        -0.65f, -0.55f, -0.45f, -0.40f, -0.35f, -0.315f, -0.268f, -0.218f,
+        -0.168f, -0.118f, -0.068f, -0.018f, 0.032f, 0.082f, 0.132f, 0.207f,
+        0.257f, 0.307f, 0.357f, 0.407f, 0.457f
+    };
+    static readonly float[] BodyProfileW =
+    {
+        0.17f, 0.181f, 0.182f, 0.181f, 0.182f, 0.166f, 0.145f, 0.132f,
+        0.108f, 0.117f, 0.128f, 0.132f, 0.16f, 0.18f, 0.20f, 0.09f,
+        0.09f, 0.111f, 0.114f, 0.113f, 0.10f
+    };
+    static readonly float[] BodyProfileF =
+    {
+        0.095f, 0.110f, 0.114f, 0.121f, 0.129f, 0.129f, 0.130f, 0.131f,
+        0.133f, 0.145f, 0.153f, 0.148f, 0.117f, 0.076f, 0.043f, 0.025f,
+        0.00f, 0.024f, 0.05f, 0.083f, 0.066f
+    };
+
+    static void BodyProfile(float relY, out float width, out float front)
+    {
+        if (relY <= BodyProfileY[0])
+        {
+            width = BodyProfileW[0];
+            front = BodyProfileF[0];
+            return;
+        }
+        for (var i = 1; i < BodyProfileY.Length; i++)
+        {
+            if (relY > BodyProfileY[i]) continue;
+            var t = (relY - BodyProfileY[i - 1])
+                  / Mathf.Max(1e-5f, BodyProfileY[i] - BodyProfileY[i - 1]);
+            width = Mathf.Lerp(BodyProfileW[i - 1], BodyProfileW[i], t);
+            front = Mathf.Lerp(BodyProfileF[i - 1], BodyProfileF[i], t);
+            return;
+        }
+        width = BodyProfileW[BodyProfileW.Length - 1];
+        front = BodyProfileF[BodyProfileF.Length - 1];
+    }
+
+    // Never let a wrist goal sit inside the torso, pelvis, thighs or head.
+    // Push it forward onto the body's front surface (plus hand thickness) so
+    // the hands sign in front of the body, not through it. A point behind the
+    // body is still pushed radially by the old capsule so a hand behind the
+    // back is not teleported to the front.
     Vector3 KeepOutOfTorso(Vector3 goal)
     {
         var torsoCenter = Space.origin + Vector3.up * 0.05f;
@@ -1215,6 +1971,24 @@ public class SignRig
         {
             var pushDir = planarDist > 1e-4f ? planar / planarDist : Vector2.right;
             goal = torsoCenter + new Vector3(pushDir.x * torsoRadius, toGoal.y, pushDir.y * torsoRadius);
+        }
+
+        var rel = goal - Space.origin;
+        var relY = Vector3.Dot(rel, Space.up);
+        var lx = Vector3.Dot(rel, Space.right);
+        var lz = Vector3.Dot(rel, Space.forward);
+        BodyProfile(relY, out var width, out var front);
+        if (width <= 1e-4f) return goal;
+        var u = Mathf.Clamp01(Mathf.Abs(lx) / width);
+        // Superellipse cross-section: broad and boxy like the mesh, not a
+        // thin cylinder that cuts through the hip corners.
+        var shape = Mathf.Pow(Mathf.Max(0f, 1f - u * u * u), 1f / 3f);
+        var clearance = 0.065f;
+        var minForward = front * shape + clearance;
+        if (lz >= -0.08f && lz < minForward)
+        {
+            var deltaForward = minForward - lz;
+            goal += Space.forward * deltaForward;
         }
         return goal;
     }

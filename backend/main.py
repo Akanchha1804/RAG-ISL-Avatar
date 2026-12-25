@@ -32,16 +32,34 @@ import threading
 import re
 from pathlib import Path
 from typing import Optional
+from urllib.parse import quote
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, File, UploadFile, HTTPException, Query, WebSocket, WebSocketDisconnect, BackgroundTasks
+from fastapi import FastAPI, File, UploadFile, HTTPException, Query, WebSocket, WebSocketDisconnect, BackgroundTasks, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
 
 from database import engine, Base, AsyncSessionLocal
 from crud import log_translation_background
+from limits import (
+    MAX_AUDIO_BYTES,
+    MAX_AUDIO_B64_CHARS,
+    MAX_SESSION_ID_CHARS,
+    MAX_TEXT_CHARS,
+    MAX_WS_CONNECTIONS,
+)
 from paths import get_paths
+from security import (
+    RateLimitMiddleware,
+    RequestSizeLimitMiddleware,
+    SecurityHeadersMiddleware,
+    cors_settings,
+    docs_enabled,
+    origin_allowed,
+    require_admin_key,
+    startup_warnings,
+)
 from schemas import (
     TextInput,
     RatingInput,
@@ -73,6 +91,21 @@ VRM_MODEL_PATH = _paths.vrm_model
 # Served to the three.js web player at runtime. Bake with
 # Tools > ISL > Bake Sign Animations in the Unity Editor.
 ANIMATIONS_DIR = BACKEND_DIR / "animations"
+
+# Pose landmarks carry the source `video_name` for each sentence clip, and the
+# original ISL-CSLTR sentence videos let the UI show the actual footage behind
+# a sentence-level bake instead of unrelated per-gloss dictionary clips. Both
+# are optional (the source corpus is not shipped in the backend image).
+POSE_LANDMARKS_DIR = DATA_DIR / "ISL_MediaPipe" / "output_landmarks_pose"
+ISL_SENTENCE_VIDEOS_DIR = (
+    DATA_DIR
+    / "Dataset"
+    / "data"
+    / "isl_csltr"
+    / "ISL_CSLRT_Corpus"
+    / "ISL_CSLRT_Corpus"
+    / "Videos_Sentence_Level"
+)
 
 # Measured handshape agreement between each baked gloss animation and its
 # source signer, produced by eval/compare_avatar_vs_signer.py. Served so the UI
@@ -164,6 +197,9 @@ async def lifespan(app: FastAPI):
 
         stt_warmup_task = asyncio.create_task(warm_stt())
 
+    for warning in startup_warnings():
+        print(f"[Startup][Security] {warning}")
+
     yield
 
     if stt_warmup_task is not None:
@@ -173,29 +209,37 @@ async def lifespan(app: FastAPI):
 # APP SETUP
 # =====================================================
 
+_docs_on = docs_enabled()
 app = FastAPI(
     title="ISL Avatar Backend",
     description="RAG-Augmented Text-to-ISL Avatar Generator API",
     version="2.0.0",
     lifespan=lifespan,
+    # Interactive docs are a development tool. They expose the full route and
+    # schema surface, so they are off unless ENABLE_API_DOCS=1.
+    docs_url="/docs" if _docs_on else None,
+    redoc_url=None,
+    openapi_url="/openapi.json" if _docs_on else None,
 )
 
-_allowed_origins = [
-    origin.strip()
-    for origin in os.environ.get("ALLOWED_ORIGINS", "*").split(",")
-    if origin.strip()
-]
-
+_cors = cors_settings()
+# Innermost first: request-size -> rate limit -> security headers -> CORS.
+# CORS is added last so the browser can read 413/429 responses too.
+app.add_middleware(RequestSizeLimitMiddleware)
+app.add_middleware(RateLimitMiddleware)
+app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(
     CORSMiddleware,
     # Same-origin deployments (nginx/Vite proxy) do not need CORS at all.
-    # Set ALLOWED_ORIGINS=https://your-frontend.example in production instead
-    # of leaving the development wildcard in place. No cookies or HTTP auth are
-    # used, so credentials stay disabled.
-    allow_origins=_allowed_origins,
+    # The default accepts localhost development servers only; a public
+    # deployment sets ALLOWED_ORIGINS=https://your-frontend.example. No cookies
+    # or HTTP auth are used by the public routes, so credentials stay disabled.
+    allow_origins=_cors["allow_origins"],
+    allow_origin_regex=_cors["allow_origin_regex"],
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "X-API-Key"],
+    max_age=600,
 )
 
 if LANDMARKS_DIR.exists():
@@ -274,6 +318,33 @@ def _transcode_h264(src: Path, dst: Path) -> None:
                 tmp.unlink()
             except OSError:
                 pass
+
+
+@app.get("/sentence_clips/{sentence}/{filename}")
+def get_sentence_clip(sentence: str, filename: str):
+    """Serve an original ISL-CSLTR sentence recording for the reference panel.
+
+    Sentence-level avatar playback comes from ISL-CSLTR pose, not from the
+    per-gloss CISLR dictionary clips. Paths are restricted to one directory
+    level under the sentence-video root and .mp4 files only.
+    """
+    safe_sentence = sentence.strip()
+    if (
+        not safe_sentence
+        or Path(safe_sentence).name != safe_sentence
+        or Path(filename).name != filename
+        or not filename.lower().endswith(".mp4")
+    ):
+        raise HTTPException(status_code=404, detail="clip not found")
+    base = ISL_SENTENCE_VIDEOS_DIR.resolve()
+    src = (base / safe_sentence / filename).resolve()
+    if base not in src.parents or not src.is_file():
+        raise HTTPException(status_code=404, detail="clip not found")
+    return FileResponse(
+        src,
+        media_type="video/mp4",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
 
 
 @app.get("/clips_web/{filename}")
@@ -627,6 +698,21 @@ async def _run_sync(fn, *args):
     return await asyncio.get_running_loop().run_in_executor(None, fn, *args)
 
 
+async def _read_upload_capped(file: UploadFile) -> bytes:
+    """Read an upload without buffering more than MAX_AUDIO_BYTES.
+
+    Nginx caps the whole multipart body at 25 MB; this is the application
+    backstop for direct-to-uvicorn deployments and chunked uploads.
+    """
+    content = await file.read(MAX_AUDIO_BYTES + 1)
+    if len(content) > MAX_AUDIO_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Audio upload exceeds {MAX_AUDIO_BYTES // (1024 * 1024)} MB",
+        )
+    return content
+
+
 def translation_log_kwargs(result, input_text, session_id=None):
     """Fields shared by the REST background write and the WebSocket write."""
     stt = result.get("stt") or {}
@@ -966,6 +1052,48 @@ def sentence_clip_name(sentence: str) -> str | None:
     return f"anim_{sentence.lower().replace(' ', '_')}.json"
 
 
+def sentence_source_video(sentence: str, landmark_file: str) -> tuple[str, str] | None:
+    """Return (sentence folder, video filename) for a sentence's source footage.
+
+    The baked pose landmarks record the exact `video_name` they were extracted
+    from; sentence_mapping.json's `video_used` can be stale and is only a last
+    resort. Returns None when the source corpus is not mounted.
+    """
+    if not sentence or not landmark_file:
+        return None
+    safe_sentence = sentence.strip()
+    if not safe_sentence or Path(safe_sentence).name != safe_sentence:
+        return None
+    folder = ISL_SENTENCE_VIDEOS_DIR / safe_sentence
+    if not folder.is_dir():
+        return None
+
+    safe_landmark = Path(landmark_file).name
+    candidates: list[str] = []
+    for directory in (POSE_LANDMARKS_DIR, LANDMARKS_DIR):
+        path = directory / safe_landmark
+        if not path.is_file():
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        name = data.get("video_name") if isinstance(data, dict) else None
+        if isinstance(name, str) and name.strip():
+            candidates.append(Path(name.strip()).name)
+
+    entry = load_mapping().get(safe_sentence) or load_mapping().get(safe_sentence.lower())
+    if isinstance(entry, dict) and entry.get("landmark_file") == safe_landmark:
+        name = entry.get("video_used")
+        if isinstance(name, str) and name.strip():
+            candidates.append(Path(name.strip()).name)
+
+    for name in candidates:
+        if (folder / name).is_file():
+            return safe_sentence, name
+    return None
+
+
 def sentence_clip_usable(sentence: str, gloss_sequence: list) -> bool:
     """Whether the baked sentence clip can stand in for the whole sentence.
 
@@ -1006,6 +1134,19 @@ def sentence_hit_from_generated(
         )
         if not sentence_clip_usable(sentence, glosses):
             return None
+        # A one-word input is a dictionary word, not a phrase: when the
+        # dictionary has a baked citation clip for that gloss, play it
+        # instead of the sentence take. The sentence corpus holds one take
+        # per signer and a single take can be a different sign altogether -
+        # "congratulations" take 4 raises an index finger and take 5 wipes a
+        # flat hand, while the ISLRTC dictionary clip is the held thumbs-up.
+        clean_sentence = (sentence or "").strip()
+        if (
+            len(clean_sentence.split()) == 1
+            and len(glosses) == 1
+            and baked_gloss_animation_clips(glosses)
+        ):
+            return None
         return {
             "sentence": sentence,
             "landmark_file": generated.get("landmark_file"),
@@ -1019,32 +1160,97 @@ def gloss_animation_name(token: str) -> str:
     return f"anim_gloss_{'_'.join(token.lower().split())}.json"
 
 
+def baked_animation_name(token: str) -> Optional[str]:
+    """File name of the bake for a gloss, derived from its landmark clip.
+
+    Landmark files sanitise punctuation and repeated spaces ("x-ray" ->
+    gloss_x_ray.json), so deriving the bake name from the raw token misses
+    those clips. The baker always writes anim_<landmark file>, which is the
+    only name that stays in step with the landmark inventory.
+    """
+    from animation_resolver import resolve_gloss_token
+
+    entry = resolve_gloss_token(token)
+    url = (entry or {}).get("landmark_clip_url") or ""
+    if url:
+        name = "anim_" + url.rsplit("/", 1)[-1]
+        if (ANIMATIONS_DIR / name).is_file():
+            return name
+    name = gloss_animation_name(token)
+    return name if (ANIMATIONS_DIR / name).is_file() else None
+
+
 def baked_gloss_animation_clips(gloss_sequence: list) -> list[dict]:
     """Baked avatar clips for a canonical gloss sequence, in signing order.
 
     The Unity bake writes one anim_gloss_<gloss>.json per gloss landmark
-    clip (275 glosses), so a novel sentence can be signed gloss by gloss
-    instead of showing nothing. Tokens without a bake are skipped; the
-    returned list keeps the gloss text so the UI can say exactly which
-    glosses were signed.
+    clip, so a novel sentence can be signed gloss by gloss instead of
+    showing nothing. Tokens without a bake are skipped; the returned list
+    keeps the gloss text so the UI can say exactly which glosses were
+    signed.
     """
     clips: list[dict] = []
     for token in gloss_sequence or []:
         if not isinstance(token, str) or not token.strip():
             continue
-        name = gloss_animation_name(token)
-        if (ANIMATIONS_DIR / name).is_file():
+        name = baked_animation_name(token)
+        if name:
             clips.append({"gloss": token, "url": f"/animations/{name}"})
     return clips
 
 
+def dictionary_bake_coverage() -> dict:
+    """Coverage for the whole CISLR dictionary, not just curated sentences.
+
+    `gloss_landmarks.json` is the authoritative gloss -> landmark inventory
+    (4,784 rows at the time of writing). A ready row is playable only when
+    the baker wrote `anim_<landmark file>`. Rows marked `no_landmarks` are
+    reported by name because they are genuine footage gaps, not bake bugs.
+    """
+    from animation_resolver import load_gloss_landmarks
+
+    entries = load_gloss_landmarks()
+    ready: dict[str, dict] = {}
+    no_landmarks: list[str] = []
+    for key, entry in entries.items():
+        if (
+            isinstance(entry, dict)
+            and entry.get("status") == "ready"
+            and entry.get("file")
+        ):
+            ready[key] = entry
+        else:
+            no_landmarks.append(key)
+
+    bake_names = (
+        {path.name for path in ANIMATIONS_DIR.glob("anim_gloss_*.json")}
+        if ANIMATIONS_DIR.exists()
+        else set()
+    )
+    missing = [
+        key
+        for key, entry in ready.items()
+        if f"anim_{Path(entry['file']).stem}.json" not in bake_names
+    ]
+    return {
+        "scope": "full_dictionary",
+        "entries": len(entries),
+        "ready": len(ready),
+        "baked": len(ready) - len(missing),
+        "no_landmarks": sorted(no_landmarks),
+        "missing_bakes": sorted(missing),
+    }
+
+
 def gloss_bake_coverage() -> dict:
-    """Every canonical gloss the curated corpus can emit, with bake status.
+    """Baked-clip coverage: curated corpus first, whole dictionary alongside.
 
     A bake can exist on disk and still be useless if the runtime emits a
-    different token. This mirrors the direct-lookup canonicalisation
-    (canonicalize + _normalise_gloss) so the report matches the playlist the
-    player will actually request.
+    different token. The corpus block mirrors the direct-lookup
+    canonicalisation (canonicalize + _normalise_gloss) so the report matches
+    the playlist the player will actually request. The dictionary block
+    proves whether every sign in CISLR has a bake, including the five rows
+    with no usable footage.
     """
     from isl_grammar import canonicalize, split_gloss_tokens
 
@@ -1057,21 +1263,22 @@ def gloss_bake_coverage() -> dict:
         sequence, _dropped = canonicalize(gloss_to_sequence(entry.get("glosses", "")))
         sequence = split_gloss_tokens(_normalise_gloss(" ".join(sequence), sentence))
         tokens.extend(sequence)
-        missing = [
-            token
-            for token in sequence
-            if not (ANIMATIONS_DIR / gloss_animation_name(token)).is_file()
-        ]
+        missing = [token for token in sequence if baked_animation_name(token) is None]
         if missing:
             missing_by_sentence[sentence] = missing
 
     unique = set(tokens)
     missing = sorted({token for values in missing_by_sentence.values() for token in values})
     bake_files = (
-        len(list(ANIMATIONS_DIR.glob("anim_gloss_*.json"))) if ANIMATIONS_DIR.exists() else 0
+        len({path.name for path in ANIMATIONS_DIR.glob("anim_gloss_*.json")})
+        if ANIMATIONS_DIR.exists()
+        else 0
     )
     return {
-        "animations_dir": str(ANIMATIONS_DIR),
+        # Basename only: absolute paths are deployment detail and were
+        # previously disclosed by /api/health and this endpoint.
+        "animations_dir": ANIMATIONS_DIR.name,
+        "scope": "curated_corpus",
         "sentences": len(mapping),
         "canonical_tokens": len(tokens),
         "unique_glosses": len(unique),
@@ -1079,6 +1286,7 @@ def gloss_bake_coverage() -> dict:
         "missing_glosses": missing,
         "sentences_with_missing": missing_by_sentence,
         "bake_files": bake_files,
+        "dictionary": dictionary_bake_coverage(),
     }
 
 
@@ -1100,6 +1308,24 @@ def attach_baked_animation(result: dict, generated: dict) -> None:
         name = sentence_clip_name(sentence_hit.get("sentence"))
         if name and (ANIMATIONS_DIR / name).is_file():
             result["animation_url"] = f"/animations/{name}"
+            source = sentence_source_video(
+                sentence_hit.get("sentence") or "",
+                sentence_hit.get("landmark_file") or "",
+            )
+            if source:
+                folder, filename = source
+                animation = result.get("animation")
+                if not isinstance(animation, dict):
+                    animation = {}
+                    result["animation"] = animation
+                animation["sentence_source"] = {
+                    "sentence": sentence_hit.get("sentence"),
+                    "clip_url": (
+                        f"/sentence_clips/{quote(folder, safe='')}/"
+                        f"{quote(filename, safe='')}"
+                    ),
+                    "landmark_file": sentence_hit.get("landmark_file"),
+                }
             return
 
     from animation_resolver import resolve_gloss_token
@@ -1240,13 +1466,29 @@ class ConnectionManager:
         self.frontend_connections: list[WebSocket] = []
         self.avatar_connections: list[WebSocket] = []
 
-    async def connect_frontend(self, websocket: WebSocket):
-        await websocket.accept()
-        self.frontend_connections.append(websocket)
+    @staticmethod
+    async def _accept(websocket: WebSocket, connections: list[WebSocket]) -> bool:
+        """Accept a socket only from an allowed Origin and under the cap.
 
-    async def connect_avatar(self, websocket: WebSocket):
+        Browsers always send Origin, so a page on another site cannot open a
+        socket to this API. Native clients (Unity) send none and remain
+        supported. Rejections use 1008 (policy) or 1013 (try again later).
+        """
+        if not origin_allowed(websocket.headers.get("origin")):
+            await websocket.close(code=1008)
+            return False
+        if len(connections) >= MAX_WS_CONNECTIONS:
+            await websocket.close(code=1013)
+            return False
         await websocket.accept()
-        self.avatar_connections.append(websocket)
+        connections.append(websocket)
+        return True
+
+    async def connect_frontend(self, websocket: WebSocket) -> bool:
+        return await self._accept(websocket, self.frontend_connections)
+
+    async def connect_avatar(self, websocket: WebSocket) -> bool:
+        return await self._accept(websocket, self.avatar_connections)
 
     def disconnect_frontend(self, websocket: WebSocket):
         if websocket in self.frontend_connections:
@@ -1304,7 +1546,9 @@ async def health():
             )
             db_ok = True
     except Exception as e:
-        db_error = str(e) or type(e).__name__
+        # Type only: exception text can contain the absolute data path or the
+        # database host, which this unauthenticated diagnostic must not leak.
+        db_error = type(e).__name__
 
     from gloss_generator import is_model_available
     from gloss_lookup import load_vocabulary
@@ -1327,7 +1571,7 @@ async def health():
             with open(metadata_file, "r", encoding="utf-8") as f:
                 index_info["vectors"] = json.load(f).get("count")
         except (OSError, json.JSONDecodeError) as e:
-            index_info["error"] = str(e)
+            index_info["error"] = type(e).__name__
 
     try:
         from rag import configured_encoder
@@ -1354,7 +1598,10 @@ async def health():
         "gloss_vocabulary_size": len(load_vocabulary()),
         "faiss_index": index_info,
         "clip_store": clip_store,
-        "paths": _paths.describe(),
+        # Absolute paths used to be returned here. Keep the diagnostic useful
+        # without disclosing the deployment filesystem.
+        "landmarks_mounted": LANDMARKS_DIR.exists(),
+        "animations_mounted": ANIMATIONS_DIR.exists(),
     }
 
 
@@ -1409,8 +1656,11 @@ async def ready():
 
 
 @app.post("/api/transcribe")
-async def transcribe(file: UploadFile = File(...), language: Optional[str] = Query(None)):
-    content = await file.read()
+async def transcribe(
+    file: UploadFile = File(...),
+    language: Optional[str] = Query(None, max_length=16),
+):
+    content = await _read_upload_capped(file)
     if not content:
         raise HTTPException(status_code=400, detail="Empty audio upload")
     from stt import transcribe_bytes
@@ -1496,10 +1746,10 @@ async def full_pipeline(
     background_tasks: BackgroundTasks = None,
     use_rag: bool = Query(True),
     top_k: int = Query(5, ge=1, le=20),
-    language: Optional[str] = Query(None),
-    session_id: Optional[str] = Query(None),
+    language: Optional[str] = Query(None, max_length=16),
+    session_id: Optional[str] = Query(None, max_length=MAX_SESSION_ID_CHARS),
 ):
-    content = await file.read()
+    content = await _read_upload_capped(file)
     if not content:
         raise HTTPException(status_code=400, detail="Empty audio upload")
     try:
@@ -1528,7 +1778,7 @@ async def full_pipeline(
     return result
 
 
-@app.get("/api/history")
+@app.get("/api/history", dependencies=[Depends(require_admin_key)])
 async def get_history(
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
@@ -1560,11 +1810,11 @@ async def get_history(
             "showing": 0,
             "history": [],
             "note": "Database not available",
-            "error": str(e),
+            "error": type(e).__name__,
         }
 
 
-@app.get("/api/sessions")
+@app.get("/api/sessions", dependencies=[Depends(require_admin_key)])
 async def get_sessions(limit: int = Query(20, ge=1, le=200)):
     """Recent interactive sessions (Slide 15: Postgres stores sessions).
 
@@ -1598,7 +1848,7 @@ async def get_sessions(limit: int = Query(20, ge=1, le=200)):
             "showing": 0,
             "sessions": [],
             "note": "Database not available",
-            "error": str(e),
+            "error": type(e).__name__,
         }
 
 
@@ -1633,7 +1883,7 @@ async def submit_rating(payload: RatingInput):
         )
 
 
-@app.get("/api/ratings/summary")
+@app.get("/api/ratings/summary", dependencies=[Depends(require_admin_key)])
 async def get_rating_summary():
     """Aggregate stored ratings by RAG condition (degrades if Postgres is down)."""
     try:
@@ -1675,11 +1925,11 @@ async def get_rating_summary():
             "rag_on_mean": None,
             "rag_off_mean": None,
             "note": "Database not available",
-            "error": str(e),
+            "error": type(e).__name__,
         }
 
 
-@app.get("/api/evaluation/runs")
+@app.get("/api/evaluation/runs", dependencies=[Depends(require_admin_key)])
 async def get_evaluation_runs(limit: int = Query(20, ge=1, le=200)):
     """Persisted RAG ON/OFF evaluation runs (Slide 13, stage 7 -> D2)."""
     try:
@@ -1692,7 +1942,7 @@ async def get_evaluation_runs(limit: int = Query(20, ge=1, le=200)):
             "total": 0,
             "runs": [],
             "note": "Database not available",
-            "error": str(e),
+            "error": type(e).__name__,
         }
 
 
@@ -1727,7 +1977,7 @@ def get_sentences():
 
 
 @app.get("/api/search")
-def search_sentences(q: str = Query(..., min_length=1), top_k: int = Query(5, ge=1, le=20)):
+def search_sentences(q: str = Query(..., min_length=1, max_length=500), top_k: int = Query(5, ge=1, le=20)):
     from rag import search
     results = search(q, top_k=top_k)
     return {"query": q, "results": results}
@@ -1739,19 +1989,67 @@ def search_sentences(q: str = Query(..., min_length=1), top_k: int = Query(5, ge
 
 @app.websocket("/api/pipeline/ws")
 async def pipeline_websocket(websocket: WebSocket):
-    await ws_manager.connect_frontend(websocket)
+    if not await ws_manager.connect_frontend(websocket):
+        return
     try:
         while True:
             raw = await websocket.receive_json()
 
+            if not isinstance(raw, dict):
+                problem = "Invalid message"
+                await websocket.send_json(
+                    {"stage": "input", "status": "error", "message": problem}
+                )
+                await websocket.send_json(
+                    {
+                        "stage": "complete",
+                        "status": "error",
+                        "result": {"error": problem},
+                    }
+                )
+                continue
+
             input_mode = raw.get("input_mode", "text")
-            text = raw.get("text", "")
+            text = raw.get("text") or ""
             audio_base64 = raw.get("audio_base64")
+            session_id = raw.get("session_id")
+            language = raw.get("language") or None
+
+            problem = None
+            if input_mode not in ("text", "speech"):
+                problem = "input_mode must be 'text' or 'speech'"
+            elif not isinstance(text, str) or len(text) > MAX_TEXT_CHARS:
+                problem = f"text must be at most {MAX_TEXT_CHARS} characters"
+            elif audio_base64 is not None and (
+                not isinstance(audio_base64, str)
+                or len(audio_base64) > MAX_AUDIO_B64_CHARS
+            ):
+                problem = "audio payload is too large"
+            elif session_id is not None and (
+                not isinstance(session_id, str)
+                or len(session_id) > MAX_SESSION_ID_CHARS
+            ):
+                problem = "session_id is invalid"
+            elif language is not None and (
+                not isinstance(language, str) or len(language) > 16
+            ):
+                problem = "language is invalid"
+            if problem:
+                await websocket.send_json(
+                    {"stage": "input", "status": "error", "message": problem}
+                )
+                await websocket.send_json(
+                    {
+                        "stage": "complete",
+                        "status": "error",
+                        "result": {"error": problem},
+                    }
+                )
+                continue
+
             use_rag = bool(raw.get("use_rag", True))
             allow_exact_match = bool(raw.get("allow_exact_match", True))
             top_k = clamp_top_k(raw.get("top_k", 5))
-            language = raw.get("language") or None
-            session_id = raw.get("session_id")
             current_stage = "transcribing"
 
             try:
@@ -1762,9 +2060,13 @@ async def pipeline_websocket(websocket: WebSocket):
                 if input_mode == "speech" and audio_base64:
                     import base64
                     try:
-                        audio_bytes = base64.b64decode(audio_base64)
+                        audio_bytes = base64.b64decode(audio_base64, validate=True)
                     except Exception:
                         raise ValueError("Invalid audio_base64 payload")
+                    if len(audio_bytes) > MAX_AUDIO_BYTES:
+                        raise ValueError(
+                            f"Audio upload exceeds {MAX_AUDIO_BYTES // (1024 * 1024)} MB"
+                        )
 
                 transcript, stt_result = await stage_transcribe(
                     text if input_mode == "text" else None,
@@ -1944,16 +2246,22 @@ async def pipeline_websocket(websocket: WebSocket):
             except WebSocketDisconnect:
                 raise
             except Exception as e:
+                # Validation errors are written for the user; anything else is
+                # reduced to its type so internal paths/hosts stay server-side.
+                message = (
+                    str(e) if isinstance(e, ValueError)
+                    else f"Pipeline failed ({type(e).__name__})"
+                )
                 await websocket.send_json({
                     "stage": current_stage,
                     "status": "error",
-                    "message": str(e),
+                    "message": message,
                 })
                 # Always finish so connected frontends stop showing a spinner.
                 await websocket.send_json({
                     "stage": "complete",
                     "status": "error",
-                    "result": {"error": str(e)},
+                    "result": {"error": message},
                 })
 
     except WebSocketDisconnect:
@@ -1974,13 +2282,24 @@ async def pipeline_websocket(websocket: WebSocket):
 
 @app.websocket("/api/avatar/ws")
 async def avatar_websocket(websocket: WebSocket):
-    await ws_manager.connect_avatar(websocket)
+    if not await ws_manager.connect_avatar(websocket):
+        return
     try:
         while True:
             data = await websocket.receive_json()
+            if not isinstance(data, dict):
+                await websocket.send_json(
+                    {"type": "error", "message": "Invalid message"}
+                )
+                continue
 
             if data.get("action") == "request_landmark":
                 landmark_file = data.get("landmark_file", "")
+                if not isinstance(landmark_file, str) or len(landmark_file) > 256:
+                    await websocket.send_json(
+                        {"type": "error", "message": "Invalid landmark file name"}
+                    )
+                    continue
 
                 # Reject path traversal and empty names explicitly. A plain
                 # prefix check is not enough: "../landmarks_backup/x.json"

@@ -34,6 +34,29 @@ def test_pose_merge_refuses_misaligned_source(change):
         P.merge_pose(data,{**data,**change})
 
 
+def test_pose_merge_carries_matching_hand_world_from_extraction():
+    world = [{'x':i,'y':0.0,'z':0.0} for i in range(21)]
+    hands = {'video_name':'sign.mp4','width':300,'height':300,'fps':25,
+        'frames':[{'frame_index':4,'timestamp_ms':160,
+            'hands':[{'hand_index':0,'landmarks':[{'x':0.5,'y':0.5,'z':0.0}]}]}]}
+    extracted = {**hands,'frames':[{'frame_index':4,'pose':{'id':4},
+        'hands':[{'hand_index':0,'landmarks':[{'x':0.51,'y':0.5,'z':0.0}],'world':world}]}]}
+    merged = P.merge_pose(hands,extracted)
+    assert merged['frames'][0]['hands'][0]['world'] == world
+    assert 'world' not in hands['frames'][0]['hands'][0]
+
+
+def test_pose_merge_ignores_world_for_a_different_hand():
+    world = [{'x':i,'y':0.0,'z':0.0} for i in range(21)]
+    hands = {'video_name':'sign.mp4','width':300,'height':300,'fps':25,
+        'frames':[{'frame_index':4,'timestamp_ms':160,
+            'hands':[{'hand_index':0,'landmarks':[{'x':0.5,'y':0.5,'z':0.0}]}]}]}
+    extracted = {**hands,'frames':[{'frame_index':4,'pose':{'id':4},
+        'hands':[{'hand_index':0,'landmarks':[{'x':0.1,'y':0.1,'z':0.0}],'world':world}]}]}
+    merged = P.merge_pose(hands,extracted)
+    assert 'world' not in merged['frames'][0]['hands'][0]
+
+
 @pytest.mark.parametrize('word',['my','name'])
 def test_signing_hand_stays_on_source_side_and_idle_arm_stays_at_rest(word):
     animation = json.loads((ROOT/f'backend/animations/anim_gloss_{word}.json').read_text())

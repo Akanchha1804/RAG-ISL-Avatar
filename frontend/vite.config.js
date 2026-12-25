@@ -40,6 +40,10 @@ export default defineConfig({
         target: BACKEND,
         changeOrigin: true,
       },
+      '/sentence_clips': {
+        target: BACKEND,
+        changeOrigin: true,
+      },
       '/avatar': {
         target: BACKEND,
         changeOrigin: true,

@@ -192,3 +192,217 @@ def test_the_cleaner_keeps_genuine_two_handed_clips():
         labels = sorted(h["handedness"] for h in frame["hands"])
         assert labels == ["Left", "Right"]
     assert cl.audit(clip) == []
+
+
+def _pose_with_wrists(left_x, right_x, y=0.50):
+    points = [{"x": 0.5, "y": 0.5, "z": 0.0} for _ in range(33)]
+    points[15] = {"x": left_x, "y": y, "z": 0.0}
+    points[16] = {"x": right_x, "y": y, "z": 0.0}
+    return {"landmarks": points}
+
+
+def test_strong_single_frame_keeps_hand_nearest_its_pose_wrist():
+    """With pose available, keep the retargeter's hand over a continuity lure."""
+    frames = []
+    for i in range(10):
+        hand = _hand("Right", 0.40, 0.50)
+        frames.append({
+            "hands": [hand],
+            "pose": _pose_with_wrists(0.20, 0.40),
+        })
+    # One hallucinated detection sits right on the previous wrist with a higher
+    # score; the real hand sits on the right pose wrist with a lower score.
+    frames.append({
+        "hands": [
+            _hand("Right", 0.40, 0.50, score=0.99),
+            _hand("Right", 0.60, 0.50, score=0.55),
+        ],
+        "pose": _pose_with_wrists(0.20, 0.60),
+    })
+    clip = {"fps": 30.0, "frame_count": len(frames), "frames": frames}
+    cl.clean_dataset(clip)
+    kept = clip["frames"][-1]["hands"]
+    assert len(kept) == 1
+    assert kept[0]["landmarks"][0]["x"] == pytest.approx(0.60)
+
+
+def test_dedupe_prefers_the_pose_aligned_detection():
+    frame = {
+        "hands": [
+            _hand("Right", 0.500, 0.50, score=0.95),
+            _hand("Right", 0.520, 0.50, score=0.55),
+        ],
+        "pose": _pose_with_wrists(0.20, 0.520),
+    }
+    out = cl.dedupe(frame["hands"], frame)
+    assert len(out) == 1
+    assert out[0]["landmarks"][0]["x"] == pytest.approx(0.520)
+
+
+def test_strong_single_keeps_a_pose_backed_second_hand_when_one_wrist_glitches():
+    """A genuine second hand survives R3 even if its pose wrist fails on one frame."""
+    frames = []
+    for i in range(18):
+        frames.append({
+            "hands": [_hand("Right", 0.40, 0.50)],
+            "pose": _pose_with_wrists(0.70, 0.40),
+        })
+    for i in range(2):
+        hands = [_hand("Right", 0.40, 0.50), _hand("Left", 0.70, 0.50)]
+        if i == 0:
+            pose = _pose_with_wrists(0.70, 0.40)
+        else:
+            # The left pose wrist jumps onto the right wrist for one frame,
+            # so per-frame pose proximity cannot place the second detection.
+            pose = _pose_with_wrists(0.40, 0.40)
+        frames.append({"hands": hands, "pose": pose})
+
+    clip = {"fps": 25.0, "frame_count": len(frames), "frames": frames}
+    stats = cl.clean_dataset(clip)
+
+    assert stats["dropped"] == 0
+    for frame in clip["frames"][-2:]:
+        assert len(frame["hands"]) == 2
+        labels = sorted(h["handedness"] for h in frame["hands"])
+        assert labels == ["Left", "Right"]
+    assert cl.audit(clip) == []
+    again = cl.clean_dataset(clip)
+    assert all(value == 0 for value in again.values()), again
+
+
+def test_stationary_palm_track_keeps_one_side_when_detector_labels_flip():
+    """Track evidence labels a resting hand even when its raw labels flip."""
+    frames = []
+    for i, label in enumerate(("Right", "Right", "Left", "Left", "Left", "Right")):
+        frames.append({
+            "hands": [_hand(label, 0.47, 0.50)],
+            "pose": _pose_with_wrists(0.47, 0.20, y=0.50),
+        })
+    clip = {"fps": 25.0, "frame_count": len(frames), "frames": frames}
+    cl.clean_dataset(clip)
+    assert [f["hands"][0]["handedness"] for f in clip["frames"]] == ["Left"] * 6
+    assert cl.audit(clip) == []
+
+
+def test_same_side_overlap_does_not_flip_confident_tracks():
+    """One questionable overlap cannot flip a long pose-backed track."""
+    frames = []
+    for _ in range(10):
+        frames.append({
+            "hands": [_hand("Right", 0.30, 0.50), _hand("Right", 0.35, 0.50)],
+            "pose": _pose_with_wrists(0.70, 0.30),
+        })
+    assigned = cl.assign_hand_sides(frames)
+    assert assigned == [["Right", "Right"]] * 10
+
+    clip = {"fps": 25.0, "frame_count": len(frames), "frames": frames}
+    cl.clean_dataset(clip)
+    assert cl.audit(clip) == []
+    again = cl.clean_dataset(clip)
+    assert all(value == 0 for value in again.values()), again
+
+
+def test_nearby_hand_swap_splits_tracks_instead_of_merging_both_hands():
+    """A different hand taking over a resting spot starts a new wrist track."""
+    frames = []
+    for _ in range(3):
+        frames.append({
+            "hands": [_hand("Right", 0.478, 0.832)],
+            "pose": _pose_with_wrists(0.537, 0.478, y=0.840),
+        })
+    for _ in range(3):
+        frames.append({
+            "hands": [_hand("Right", 0.537, 0.840)],
+            "pose": _pose_with_wrists(0.537, 0.478, y=0.840),
+        })
+    clip = {"fps": 25.0, "frame_count": len(frames), "frames": frames}
+
+    hands_by_frame = [cl.valid_hands(frame) for frame in frames]
+    tracks, _owner = cl._build_tracks(frames, hands_by_frame)
+    assert len(tracks) == 2
+
+    cl.clean_dataset(clip)
+    labels = [frame["hands"][0]["handedness"] for frame in clip["frames"]]
+    assert labels == ["Right"] * 3 + ["Left"] * 3
+    assert cl.audit(clip) == []
+    again = cl.clean_dataset(clip)
+    assert all(value == 0 for value in again.values()), again
+
+
+def test_small_pose_wobble_on_a_stationary_hand_stays_one_track():
+    """The pose wrist can wobble between sides without splitting a still hand."""
+    frames = []
+    for i in range(4):
+        # Same measured wrist at 0.30; the pose labels it Right on the first two
+        # frames and Left on the next two (the help_me stationary palm glitch).
+        pose = (
+            _pose_with_wrists(0.70, 0.30, y=0.50)
+            if i < 2
+            else _pose_with_wrists(0.30, 0.70, y=0.50)
+        )
+        frames.append({
+            "hands": [_hand("Left", 0.30, 0.50)],
+            "pose": pose,
+        })
+    hands_by_frame = [cl.valid_hands(frame) for frame in frames]
+    tracks, owner = cl._build_tracks(frames, hands_by_frame)
+    assert len(tracks) == 1
+    assert len(owner) == 4
+
+    assigned = cl.assign_hand_sides(frames)
+    assert assigned == [["Left"]] * 4
+
+
+def test_clear_handoff_tail_splits_when_wrist_jump_is_small():
+    """A sustained hand swap at nearly the same wrist spot starts a new track.
+
+    The incoming hand is only 0.02 from the resting hand's wrist, inside
+    TRACK_SIDE_SPLIT_DIST, so the linker alone merges the two hands. The tail
+    has strong pose and detector-label agreement for the opposite side, so the
+    handoff split recovers the two physical identities.
+    """
+    frames = []
+    for _ in range(12):
+        frames.append({
+            "hands": [_hand("Left", 0.52, 0.87)],
+            "pose": _pose_with_wrists(0.52, 0.15, y=0.87),
+        })
+    for _ in range(10):
+        frames.append({
+            "hands": [_hand("Right", 0.50, 0.87)],
+            "pose": _pose_with_wrists(0.56, 0.49, y=0.87),
+        })
+    hands_by_frame = [cl.valid_hands(frame) for frame in frames]
+    tracks, owner = cl._build_tracks(frames, hands_by_frame)
+    assert len(tracks) == 2
+    assert [tracks[t]["entries"][0][0] for t in (0, 1)] == [0, 12]
+    assert len(owner) == 22
+
+    assigned = cl.assign_hand_sides(frames)
+    assert assigned == [["Left"]] * 12 + [["Right"]] * 10
+
+    clip = {"fps": 25.0, "frame_count": len(frames), "frames": frames}
+    cl.clean_dataset(clip)
+    labels = [frame["hands"][0]["handedness"] for frame in clip["frames"]]
+    assert labels == ["Left"] * 12 + ["Right"] * 10
+    assert cl.audit(clip) == []
+
+
+def test_handoff_tail_with_disagreeing_detector_labels_stays_one_track():
+    """A pose-only tail flip without label agreement must not split a hand."""
+    frames = []
+    for _ in range(12):
+        frames.append({
+            "hands": [_hand("Left", 0.52, 0.87)],
+            "pose": _pose_with_wrists(0.52, 0.15, y=0.87),
+        })
+    for _ in range(10):
+        frames.append({
+            "hands": [_hand("Left", 0.50, 0.87)],
+            "pose": _pose_with_wrists(0.56, 0.49, y=0.87),
+        })
+    hands_by_frame = [cl.valid_hands(frame) for frame in frames]
+    tracks, _owner = cl._build_tracks(frames, hands_by_frame)
+    assert len(tracks) == 1
+    assigned = cl.assign_hand_sides(frames)
+    assert assigned == [["Left"]] * 22

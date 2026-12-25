@@ -6,9 +6,10 @@ services:
       POSTGRES_DB: isl_avatar
       POSTGRES_USER: isl_user
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-isl_password}
-    # Override POSTGRES_PORT when a local Postgres already owns 5433.
+    # Loopback only: the database is an implementation detail, not a public
+    # service. Use `docker compose exec postgres psql ...` for admin access.
     ports:
-      - "${POSTGRES_PORT:-5433}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -22,8 +23,11 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     restart: unless-stopped
+    # The frontend reaches the API over the compose network; host access is
+    # for local debugging only. Set BACKEND_BIND=0.0.0.0 to expose the API on
+    # the LAN deliberately (the bundled nginx already proxies it).
     ports:
-      - "${BACKEND_PORT:-8000}:8000"
+      - "${BACKEND_BIND:-127.0.0.1}:${BACKEND_PORT:-8000}:8000"
     volumes:
       # paths.py with DATA_DIR=/data:
       #   /data/ISL_MediaPipe/output_landmarks  -> landmarks (avatar HTTP)
@@ -35,7 +39,9 @@ services:
       - ./ISL_MediaPipe/gloss_landmarks.json:/data/ISL_MediaPipe/gloss_landmarks.json:ro
       # Baked avatar clips (per-gloss + sentence). These are generated assets,
       # not build outputs: a fresh bake must be playable without rebuilding the
-      # image. The image still carries a copy for deployments without a mount.
+      # image. The default image creates an empty /app/animations; this mount
+      # supplies the corpus at runtime. For image-only deployments build
+      # docker/Dockerfile.animations explicitly.
       - ./backend/animations:/app/animations:ro
       # Optional 2D reference footage for the Three.js fallback and /clips_web.
       # A bare clone has no Dataset; the directory is then empty and only the
@@ -57,9 +63,22 @@ services:
       # Populate the authoritative clip inventory from the tracked mapping on
       # first boot; idempotent, and non-fatal if the optional Dataset is absent.
       - ISL_SEED_CLIPS=${ISL_SEED_CLIPS:-1}
-      # Same-origin through nginx needs no CORS. Set this to the public origin
-      # only when the frontend is served from another host.
-      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-*}
+      # Same-origin through nginx needs no CORS. The default accepts the local
+      # development servers; set the public origin for a cross-host deploy.
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://127.0.0.1:8080,http://localhost,http://127.0.0.1}
+      # Interactive docs expose the full route surface; opt in explicitly.
+      - ENABLE_API_DOCS=${ENABLE_API_DOCS:-0}
+      # When set, /api/history, /api/sessions and /api/evaluation/runs require
+      # the X-API-Key header. The public translation/rating paths stay open.
+      - API_KEY=${API_KEY:-}
+      - RATE_LIMIT_PER_MINUTE=${RATE_LIMIT_PER_MINUTE:-120}
+      - MAX_TEXT_CHARS=${MAX_TEXT_CHARS:-2000}
+      - MAX_AUDIO_MB=${MAX_AUDIO_MB:-10}
+      - MAX_JSON_KB=${MAX_JSON_KB:-64}
+      - ALLOW_EXACT_MATCH=${ALLOW_EXACT_MATCH:-1}
+      - MAX_WS_CONNECTIONS=${MAX_WS_CONNECTIONS:-32}
+      # nginx sets X-Forwarded-For/Proto; the backend port is loopback-bound.
+      - TRUST_PROXY_HEADERS=${TRUST_PROXY_HEADERS:-1}
     depends_on:
       postgres:
         condition: service_healthy

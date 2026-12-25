@@ -95,9 +95,14 @@ def compute() -> dict:
                     none += 1
 
         # Per-gloss motion actually built by ISL_MediaPipe/batch_gloss_landmarks.py.
+        # Count only glosses in the dataset vocabulary; the landmark inventory
+        # also carries spelling/variant keys that are not vocabulary entries.
+        landmarks = load_gloss_landmarks()
         animated = sum(
-            1 for e in load_gloss_landmarks().values()
-            if isinstance(e, dict) and e.get("status") == "ready" and e.get("file")
+            1 for gloss in vocab
+            if isinstance(landmarks.get(gloss), dict)
+            and landmarks[gloss].get("status") == "ready"
+            and landmarks[gloss].get("file")
         )
     finally:
         gloss_lookup._gloss_vocab = saved_vocab

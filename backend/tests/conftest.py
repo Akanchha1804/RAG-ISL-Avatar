@@ -18,6 +18,8 @@ os.environ["DATABASE_URL"] = "postgresql+asyncpg://test:test@127.0.0.1:1/isl_tes
 os.environ["ISL_WARMUP_MODELS"] = "0"
 # Never load the real Whisper weights during the suite; STT tests inject a fake.
 os.environ["ISL_WARMUP_STT"] = "0"
+# Keep the suite usable without waiting on the production rate limiter.
+os.environ["RATE_LIMIT_PER_MINUTE"] = "0"
 
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))

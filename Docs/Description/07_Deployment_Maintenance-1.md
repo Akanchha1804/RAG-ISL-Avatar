@@ -40,10 +40,10 @@ RAG_ENABLED_DEFAULT=true
 ## 4. Build & Run
 
 ```bash
-# Build all services
-docker compose build
+# Build only the service whose Dockerfile/dependencies changed
+docker compose build backend
 
-# Start the stack
+# Start the stack without an implicit rebuild
 docker compose up -d
 
 # View logs
@@ -78,7 +78,7 @@ On first run, the backend should:
 - FAISS index: back up the index file alongside the database (they are logically paired via `embedding_id`) — if they fall out of sync, rebuild the index from `corpus_entries` rather than attempting a partial patch
 
 ## 8. Known Limitations (for documentation transparency)
-- No authentication layer in the current scope — not intended for public multi-user deployment as-is
+- No end-user accounts; an optional `API_KEY` gates the read-only history/session/evaluation endpoints, but public translation and rating routes are unauthenticated — not intended for public multi-user deployment as-is (see `Docs/SECURITY.md`)
 - No facial expression/non-manual marker rendering — current output covers manual signs only
 - Retrieval corpus and animation vocabulary are limited to what's been sourced; sentences well outside this domain will produce lower-quality or partial output
 - Real-time performance is "near real-time," not sub-second live-caption speed

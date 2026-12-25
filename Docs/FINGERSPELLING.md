@@ -1,69 +1,141 @@
 # Indian Sign Language fingerspelling fallback
 
-## Current status
+## Status
 
-Routing is implemented for the web avatar, but alphabet playback is **not enabled**:
-this project ships no reviewed letter animations. The empty manifest is intentional.
-Word-sign `anim_gloss_i.json` means the pronoun I, not the alphabet letter I.
-The app reports missing alphabet assets instead of showing invented handshapes.
+The alphabet fallback is **enabled** for words that are absent from the word
+registry. All 26 letters are real ISL handshapes extracted from the official
+ISLRTC alphabet footage; no handshape is invented and no letter is derived from
+a word sign. The fallback remains experimental assistive playback, not a claim
+of fluent ISL or of Deaf comprehension.
 
-## Playback order
+Word-sign `anim_gloss_i.json` means the pronoun **I**, not the alphabet letter
+**I**. The letter has its own clip, `fingerspell_i.json`; the backend requires
+that exact name in the manifest and never accepts a word bake as a letter.
 
-1. Keep a recorded sentence animation when available.
-2. Otherwise keep each available baked word sign, in gloss order.
-3. If a word sign exists in the word registry but has no bake, report the missing
-   word animation; do not replace its sign with fingerspelling (e.g. WALLET).
-4. For words absent from the registry, spell the whole word only when every
-   required letter has a reviewed ISL animation. No partial-word spelling.
-5. Otherwise leave the word visible in the gloss text and name the missing letters.
+## Source and rights
 
-Only ASCII English alphabet words up to 32 letters are supported. There is no
-automatic transliteration of Hindi, conversion of numbers, or punctuation stripping.
-Repeated letters get separate clips; existing player blending handles letter joins.
-The UI explicitly labels fingerspelled words. This is experimental playback, not a
-validated comprehension claim. The Unity client is not extended by this web fallback.
+| Field | Value |
+|---|---|
+| Title | Alphabets A Z in ISL |
+| Publisher | Indian Sign Language Research and Training Centre (ISLRTC) |
+| Video | https://www.youtube.com/watch?v=VdwKSyza5oI |
+| Retrieved | 2026-12-10 |
+| Rights basis | ISLRTC FAQ Q23, https://islrtc.nic.in/faq/ |
+| Attribution | Indian Sign Language Research and Training Centre, Department of Empowerment of Persons with Disabilities, Ministry of Social Justice and Empowerment, Government of India. |
 
-## Add assets
+FAQ Q23 permits use of the ISL Dictionary for research, teaching, and the
+development of ISL-related technology, provided the data are not resold or used
+for profiteering and proper acknowledgement is given. This project uses the
+footage for non-commercial research and assistive playback and keeps the
+attribution above in `backend/fingerspelling/manifest.json`. The source video is
+not committed to the repository; only the retargeted, derived animation clips
+are shipped.
 
-Use recorded Indian Sign Language alphabet motion retargeted to this project's VRM
-rig and reviewed by an ISL signer, including joins and repeated-letter readability.
-ISLRTC publishes the English alphabet in Indian Sign Language:
-https://islrtc.nic.in/isl-dictionary/
-Reference chart: https://cdnbbsr.s3waas.gov.in/s3f7e2b2b75b04175610e5a00c1e221ebb/uploads/2024/07/20240710317807802.pdf
-A chart is a reference, not a ready-to-use motion pack or evidence that an avatar
-retargeting is correct. Do not substitute ASL or Irish Sign Language alphabets.
+The official Drive dictionary has no individual A-Z files. `A/Alphabet.mp4` and
+`F/Fingerspell.mp4` are word signs, not letters, so the alphabet video is the
+only source used here. ASL and Irish Sign Language alphabets are not substitutes.
 
-Put `fingerspell_a.json` ... `fingerspell_z.json` in `backend/animations/` using the
-existing baked format (`fps`, optional `frameCount`, `frames[].bones[]` with `name`
-and local quaternion `rotation: {x,y,z,w}`). Each clip needs at least two frames,
-valid normalized quaternions, and a finite fps between 1 and 120.
+## Shipped clips
 
-For each reviewed clip, add an entry to `backend/fingerspelling/manifest.json`:
+`backend/animations/fingerspell_a.json` ... `fingerspell_z.json` are baked from:
 
-```json
-{
-  "language": "Indian Sign Language",
-  "letters": {
-    "A": {
-      "file": "fingerspell_a.json",
-      "reviewed": true,
-      "reviewed_by": "actual reviewer name or identifier",
-      "source": "actual source recording URL or provenance"
-    }
-  }
-}
+- `ISL_MediaPipe/output_landmarks_pose_fingerspell/fingerspell_<letter>.json`
+- a 960x960 crop around the signer (`x=480, y=60` in the 1920x1080 source),
+  because the hands are too small for reliable detection in the full frame;
+- one reviewed hold window per letter, recorded in
+  `ISL_MediaPipe/fingerspelling_source.json` as `hold_start` / `hold_end`
+  seconds relative to the segment start.
+
+The hold window keeps the formed handshape and stops before the signer lowers
+the arms, so joins between letters do not dip to the waist. J and Z keep their
+full movement because motion is part of the letter.
+
+Accepted variants are recorded in the same file: C Sign 1, E Sign 1, I Sign 1,
+J Sign 1, T Sign 1, U Sign 1, V Sign 1, and Z Sign 1. A, B, D, F, G, H, K, L, M,
+N, O, P, Q, R, S, W, X, and Y use the only form taught in the source.
+
+## Reproduce
+
+The source video is not in the repository. Pass a local copy:
+
+```powershell
+cd "D:\FY PROJECT"
+$env:PYTHONPATH="D:\FY PROJECT\ISL_MediaPipe\.venv\Lib\site-packages"
+& "C:\Users\user\AppData\Local\Programs\Python\Python312\python.exe" `
+  "ISL_MediaPipe\scripts\extract_fingerspelling.py" `
+  --video "C:\path\to\islrtc_alphabet.mp4"
 ```
 
-Do not mark assets reviewed until they have been checked. Requests re-read the
-manifest, so newly added valid assets become available without restarting Python.
-No letter recordings or poses are generated by this change. Tests use synthetic
-identity poses only to verify routing; they must never be shipped as alphabet clips.
+The extractor reuses `extract_pose_hands.py` and writes pose plus both hands to
+`output_landmarks_pose_fingerspell/`. It applies the reviewed hold window
+directly, so a fresh extraction needs no separate trimming step.
 
-Unity `SignBake.BakeAll` now preserves `fingerspell_*.json` while rebuilding
-word/sentence animations. Keep source recordings and reviewed originals backed up.
-This preservation change has been inspected but not run in the Unity Editor.
+Bake in Unity, either from **Tools > ISL > Bake Fingerspelling Animations** or
+headless:
 
-## Verification
+```powershell
+& "C:\Program Files\Unity\Hub\Editor\6000.5.8f1\Editor\Unity.exe" `
+  -batchmode -quit -projectPath "D:\FY PROJECT\ISL-3D Avatar" `
+  -executeMethod SignBake.BakeFingerspelling
+```
 
-Backend: `.venv/Scripts/python -m pytest tests/test_fingerspelling.py tests/test_baked_animation.py`
-Frontend: `node node_modules/vitest/vitest.mjs run`
+The alphabet bake writes `fingerspell_<letter>.json` without the `anim_` prefix.
+A full word bake only prunes `anim_*.json`, so it cannot delete the alphabet.
+`backend/fingerspelling/manifest.json` lists all 26 files, their source segment,
+variant, and review record. `reviewed_alphabet()` re-reads the manifest on each
+request and only accepts a complete, valid letter set.
+
+## Routing
+
+1. Prefer a recorded sentence clip.
+2. Otherwise play each available baked word sign in gloss order.
+3. A word that exists in the word registry but has no bake stays unavailable;
+   it is never replaced by fingerspelling (for example BRAVE).
+4. A token absent from the registry is spelled only when every letter is
+   reviewed. No partial word is ever played.
+5. Otherwise the word remains in the gloss text and the missing letters are
+   reported.
+
+Only ASCII English letters up to 32 characters are supported. There is no
+transliteration of Hindi, number conversion, or punctuation stripping, so names
+with hyphens or apostrophes are not spelled. Repeated letters get separate
+clips. The three.js and Unity players both blend clip joins (0.12 s).
+
+## Validation
+
+Measured on 2026-12-10 after the final bake:
+
+- **26 / 26** letter clips exist; 20-41 frames each; 0.80-1.64 s at 25 fps;
+  8.48 MB total.
+- Schema and quaternion check: **0 problems**; every quaternion finite and
+  unit-length; 0 duplicate consecutive frames.
+- `SignValidate.ValidateFingerspelling`: **26 / 26** clips resolved and applied;
+  0 failures; **0 of 1,311** sampled hand positions inside the torso capsule.
+  Finger-joint mean error is at most 1.6 deg across the alphabet.
+- Source-frame audit: each letter's hold window was checked against the official
+  video for the title, handedness, handshape, and the absence of the lowering
+  tail. The highest-wrist-angle letters (B, K, O, T, U) were also rendered on the
+  avatar and inspected.
+- End-to-end routing: RAHUL -> 5 letter clips, ISRO -> 4, Z -> 1; BRAVE remains
+  `word_animation_missing`; I plays the pronoun word sign.
+- Tests: `tests/test_fingerspelling.py` and `tests/test_baked_animation.py`
+  pass (**27 passed**).
+
+**No native ISL signer has reviewed these clips yet.** The manifest records this
+honestly (`review.native_signer_validation: false`) and names the reviewer as an
+automated source-frame audit. A Deaf/ISL signer review is still required before
+calling the alphabet production-validated, and before making comprehension
+claims.
+
+## Verification commands
+
+```powershell
+cd "D:\FY PROJECT\backend"
+$env:RATE_LIMIT_PER_MINUTE="0"
+& .venv\Scripts\python.exe -m pytest tests\test_fingerspelling.py tests\test_baked_animation.py -q
+```
+
+```powershell
+cd "D:\FY PROJECT\frontend"
+node node_modules/vitest/vitest.mjs run
+```

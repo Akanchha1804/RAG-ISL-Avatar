@@ -438,7 +438,7 @@ export default function AvatarView({ animationUrl, animationClips, hasResult = f
   if (error) {
     return (
       <div className="flex w-full flex-col items-center gap-3">
-        <div className="flex aspect-[4/3] w-full max-w-[480px] items-center justify-center rounded-xl border-2 border-dashed border-red-500/30 bg-[#141619]/80 relative overflow-hidden">
+        <div className="flex aspect-[3/4] w-full max-w-[480px] items-center justify-center rounded-xl border-2 border-dashed border-red-500/30 bg-[#141619]/80 relative overflow-hidden">
           <div className="text-center px-6">
             <svg className="w-8 h-8 mx-auto mb-2 text-red-400/70" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd"/></svg>
             <p className="text-red-300 text-sm">{error}</p>
@@ -451,7 +451,7 @@ export default function AvatarView({ animationUrl, animationClips, hasResult = f
   return (
     <div className="flex w-full flex-col items-center gap-3">
       <div
-        className="relative flex aspect-[4/3] w-full max-w-[480px] items-center justify-center rounded-xl border border-[#2C3038] bg-[#141619]/80 overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.3)]"
+        className="relative flex aspect-[3/4] w-full max-w-[480px] items-center justify-center rounded-xl border border-[#2C3038] bg-[#141619]/80 overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.3)]"
         ref={containerRef}
       >
         {!modelLoaded && (

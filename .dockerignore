@@ -2,7 +2,7 @@
 **/__pycache__/
 **/*.pyc
 **/.venv/
-venv/
+**/venv/
 **/.pytest_cache/
 
 # Node
@@ -37,6 +37,15 @@ frontend/
 **/index/
 backend/clips_web/
 backend/tests/
+
+# The baked animation corpus is bind-mounted read-only at runtime by
+# docker-compose.yml. Copying it into the image made every post-bake rebuild
+# ingest ~4.5 GB of new JSON; keep it out of the default build context.
+backend/animations/
+
+# Project-local temporary workspaces and storage logs
+.bake-temp/
+.storage-logs/
 
 # Git / IDE
 .git/

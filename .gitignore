@@ -97,6 +97,13 @@ Thumbs.db
 backend/clips_web/
 .pytest_cache/
 
+# Project-local bake workspace and storage-monitor logs (machine-local)
+/.bake-temp/
+/.storage-logs/
+
+# Atomic-write staging files for the Unity bake; final JSONs stay tracked
+/backend/animations/*.tmp
+
 # Local analysis virtualenv for the MediaPipe pose extractor (~345 MB)
 /ISL_MediaPipe/.venv312/
 
@@ -109,3 +116,7 @@ backend/clips_web/
 # (Already-tracked gloss_*.json files are unaffected by these rules.)
 /ISL_MediaPipe/output_landmarks/gloss_*.json
 /ISL_MediaPipe/output_landmarks_pose/gloss_*.json
+
+# Machine-local pre-change backups and fingerspelling probe output
+/.quality-backup/
+/ISL_MediaPipe/output_landmarks_pose_fingerspell_test/

@@ -1,0 +1,202 @@
+{
+  "language": "Indian Sign Language",
+  "source": {
+    "title": "Alphabets A Z in ISL",
+    "publisher": "Indian Sign Language Research and Training Centre (ISLRTC)",
+    "url": "https://www.youtube.com/watch?v=VdwKSyza5oI",
+    "retrieved": "2026-12-10",
+    "licence_basis": "ISLRTC FAQ Q23 permits use of the ISL Dictionary for research, teaching and development of ISL-related technology, provided the data are not resold or used for profiteering and proper acknowledgement is given.",
+    "licence_url": "https://islrtc.nic.in/faq/",
+    "attribution": "Indian Sign Language Research and Training Centre, Department of Empowerment of Persons with Disabilities, Ministry of Social Justice and Empowerment, Government of India."
+  },
+  "crop": {
+    "x": 480,
+    "y": 60,
+    "size": 960,
+    "reason": "Square crop around the signer; hands are too small for reliable detection in the full 1920x1080 frame."
+  },
+  "segments": {
+    "A": {
+      "start": 6.2,
+      "end": 9.28,
+      "variant": "only",
+      "hold_start": 0.0,
+      "hold_end": 1.2
+    },
+    "B": {
+      "start": 10.0,
+      "end": 13.24,
+      "variant": "only",
+      "hold_start": 0.0,
+      "hold_end": 1.24
+    },
+    "C": {
+      "start": 13.96,
+      "end": 16.64,
+      "variant": "Sign 1",
+      "hold_start": 0.32,
+      "hold_end": 1.24
+    },
+    "D": {
+      "start": 20.88,
+      "end": 24.24,
+      "variant": "only",
+      "hold_start": 0.72,
+      "hold_end": 1.52
+    },
+    "E": {
+      "start": 24.64,
+      "end": 27.32,
+      "variant": "Sign 1",
+      "hold_start": 0.56,
+      "hold_end": 1.48
+    },
+    "F": {
+      "start": 36.12,
+      "end": 39.08,
+      "variant": "only",
+      "hold_start": 0.64,
+      "hold_end": 1.48
+    },
+    "G": {
+      "start": 39.88,
+      "end": 42.8,
+      "variant": "only",
+      "hold_start": 0.64,
+      "hold_end": 1.6
+    },
+    "H": {
+      "start": 43.36,
+      "end": 46.44,
+      "variant": "only",
+      "hold_start": 0.4,
+      "hold_end": 1.56
+    },
+    "I": {
+      "start": 46.92,
+      "end": 49.6,
+      "variant": "Sign 1",
+      "hold_start": 0.36,
+      "hold_end": 1.48
+    },
+    "J": {
+      "start": 54.52,
+      "end": 57.2,
+      "variant": "Sign 1",
+      "hold_start": 0.2,
+      "hold_end": 1.72
+    },
+    "K": {
+      "start": 62.16,
+      "end": 65.56,
+      "variant": "only",
+      "hold_start": 0.56,
+      "hold_end": 1.56
+    },
+    "L": {
+      "start": 66.16,
+      "end": 69.4,
+      "variant": "only",
+      "hold_start": 0.48,
+      "hold_end": 1.48
+    },
+    "M": {
+      "start": 69.88,
+      "end": 72.84,
+      "variant": "only",
+      "hold_start": 0.56,
+      "hold_end": 1.68
+    },
+    "N": {
+      "start": 73.84,
+      "end": 76.72,
+      "variant": "only",
+      "hold_start": 0.56,
+      "hold_end": 1.64
+    },
+    "O": {
+      "start": 77.64,
+      "end": 80.4,
+      "variant": "only",
+      "hold_start": 0.48,
+      "hold_end": 1.56
+    },
+    "P": {
+      "start": 81.2,
+      "end": 84.16,
+      "variant": "only",
+      "hold_start": 0.56,
+      "hold_end": 1.68
+    },
+    "Q": {
+      "start": 84.92,
+      "end": 87.92,
+      "variant": "only",
+      "hold_start": 0.48,
+      "hold_end": 1.72
+    },
+    "R": {
+      "start": 88.76,
+      "end": 91.88,
+      "variant": "only",
+      "hold_start": 0.48,
+      "hold_end": 1.76
+    },
+    "S": {
+      "start": 92.8,
+      "end": 95.72,
+      "variant": "only",
+      "hold_start": 0.48,
+      "hold_end": 1.68
+    },
+    "T": {
+      "start": 96.84,
+      "end": 99.52,
+      "variant": "Sign 1",
+      "hold_start": 0.56,
+      "hold_end": 1.72
+    },
+    "U": {
+      "start": 105.2,
+      "end": 107.88,
+      "variant": "Sign 1",
+      "hold_start": 0.4,
+      "hold_end": 1.52
+    },
+    "V": {
+      "start": 112.4,
+      "end": 115.08,
+      "variant": "Sign 1",
+      "hold_start": 0.4,
+      "hold_end": 1.52
+    },
+    "W": {
+      "start": 119.48,
+      "end": 122.68,
+      "variant": "only",
+      "hold_start": 0.48,
+      "hold_end": 1.64
+    },
+    "X": {
+      "start": 123.24,
+      "end": 126.28,
+      "variant": "only",
+      "hold_start": 0.48,
+      "hold_end": 1.72
+    },
+    "Y": {
+      "start": 127.0,
+      "end": 130.12,
+      "variant": "only",
+      "hold_start": 0.48,
+      "hold_end": 1.76
+    },
+    "Z": {
+      "start": 130.68,
+      "end": 133.36,
+      "variant": "Sign 1",
+      "hold_start": 0.16,
+      "hold_end": 1.8
+    }
+  }
+}

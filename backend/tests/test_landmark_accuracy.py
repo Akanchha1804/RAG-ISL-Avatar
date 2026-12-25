@@ -183,3 +183,68 @@ def test_the_sentence_corpus_has_no_missing_footage():
     assert summary["duplicate_label_frames"] == 0
     # Same 0.5 s rule as clean_landmarks.MAX_GAP_SECONDS.
     assert summary["longest_gap_seconds"] < 0.5
+
+
+def _world_hands(clip):
+    for frame in clip.get("frames") or []:
+        for hand in frame.get("hands") or []:
+            if hand.get("world"):
+                yield hand["world"]
+
+
+def test_the_sentence_pose_corpus_carries_metric_hand_landmarks():
+    """Fingers are built from the metric world landmarks, not the image z.
+
+    98 of the 101 shipped sentence clips had no `world` hand landmarks: their
+    finger directions came from the image-only z, which the retargeter
+    documents as about a third of the true depth. That is what made the
+    fingers splay and close at random on a held sign, so a clip without world
+    landmarks is not usable for handshape.
+    """
+    files = [p for p in sorted(POSE_LANDMARKS.glob("*_landmarks.json"))]
+    assert len(files) > 90, "sentence pose corpus looks truncated"
+    missing = [p.name for p in files if not any(_world_hands(_load_clip(p)))]
+    assert not missing, (
+        f"{len(missing)} of {len(files)} sentence pose clips have no world hand "
+        f"landmarks: {missing[:5]}")
+
+
+def test_the_sentence_pose_corpus_has_a_stable_palm():
+    """A held sign must not spin the palm frame 40 degrees every frame.
+
+    The retargeter aims every finger from the palm frame, so palm-normal jitter
+    is finger flop. Stabilisation halves the median; this bounds it corpus-wide.
+    """
+    import math
+
+    steps_by_clip = []
+    for path in sorted(POSE_LANDMARKS.glob("*_landmarks.json")):
+        normals = []
+        for frame in _load_clip(path).get("frames") or []:
+            hand = next((h for h in frame.get("hands") or []
+                         if h.get("handedness") == "Right"), None)
+            if not hand or not hand.get("world"):
+                continue
+            w = hand["world"]
+            if len(w) < 18:
+                continue
+            a = [w[5][k] - w[0][k] for k in ("x", "y", "z")]
+            b = [w[17][k] - w[0][k] for k in ("x", "y", "z")]
+            n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2],
+                 a[0] * b[1] - a[1] * b[0]]
+            norm = math.sqrt(sum(v * v for v in n))
+            if norm < 1e-9:
+                continue
+            normals.append([v / norm for v in n])
+        steps = []
+        for p, q in zip(normals, normals[1:]):
+            dot = max(-1.0, min(1.0, sum(x * y for x, y in zip(p, q))))
+            steps.append(math.degrees(math.acos(dot)))
+        if len(steps) >= 10:
+            steps.sort()
+            steps_by_clip.append(steps[len(steps) // 2])
+
+    assert len(steps_by_clip) > 80, "too few sentence clips carry a palm frame"
+    steps_by_clip.sort()
+    median = steps_by_clip[len(steps_by_clip) // 2]
+    assert median < 12.0, f"median palm-normal step is {median:.1f} deg/frame"
