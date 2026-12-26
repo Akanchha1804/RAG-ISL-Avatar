@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 
 // Source-signer reference panel.
 //
@@ -14,6 +14,37 @@ import { useEffect, useState } from 'react';
 // the claim "the avatar signs what this person signed" can be checked per gloss
 // rather than taken on trust. The sentence clip is not scored that way.
 export default function ReferenceSigner({ clipPlaylist, sentenceSource }) {
+  const [expanded, setExpanded] = useState(false);
+  const panelId = useId();
+  const available = Boolean(sentenceSource?.clip_url)
+    || (Array.isArray(clipPlaylist) && clipPlaylist.some((clip) => clip?.clip_url));
+  if (!available) return null;
+
+  return (
+    <section className="mt-6 pt-4 border-t border-[#2C3038]">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={panelId}
+        onClick={() => setExpanded((value) => !value)}
+        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border border-[#2C3038] bg-[#141619]/60 hover:border-[#7AB8A4] text-[#E5E3DD] text-sm font-medium"
+      >
+        <span className="flex items-center gap-2">
+          <svg aria-hidden="true" className="w-4 h-4 text-[#7AB8A4]" fill="currentColor" viewBox="0 0 20 20"><path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z"/><path fillRule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clipRule="evenodd"/></svg>
+          Source signer
+        </span>
+        <svg aria-hidden="true" className={`w-4 h-4 transition-transform ${expanded ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+      </button>
+      <div id={panelId} hidden={!expanded}>
+        {expanded && <ReferenceSignerContent clipPlaylist={clipPlaylist} sentenceSource={sentenceSource} />}
+      </div>
+    </section>
+  );
+}
+
+// Mount the videos only when expanded, so a hidden looping reference
+// cannot consume bandwidth and decoding resources during avatar playback.
+function ReferenceSignerContent({ clipPlaylist, sentenceSource }) {
   const sentenceClip =
     sentenceSource && sentenceSource.clip_url ? sentenceSource : null;
   const clips = sentenceClip
@@ -40,17 +71,9 @@ export default function ReferenceSigner({ clipPlaylist, sentenceSource }) {
 
   if (!sentenceClip && clips.length === 0) return null;
 
-  const heading = (
-    <h3 className="mb-4 text-center text-xs uppercase tracking-widest text-[#9A9E9C]/70 flex items-center justify-center gap-2">
-      <svg className="w-4 h-4 text-[#7AB8A4]" fill="currentColor" viewBox="0 0 20 20"><path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z"/><path fillRule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clipRule="evenodd"/></svg>
-      Source signer
-    </h3>
-  );
-
   if (sentenceClip) {
     return (
-      <div className="mt-6 pt-4 border-t border-[#2C3038]">
-        {heading}
+      <div className="mt-3">
         <div className="overflow-hidden rounded-xl border border-[#2C3038] bg-[#141619]/80 shadow-[0_4px_16px_rgba(0,0,0,0.3)]">
           <video
             src={sentenceClip.clip_url}
@@ -90,8 +113,7 @@ export default function ReferenceSigner({ clipPlaylist, sentenceSource }) {
   };
 
   return (
-    <div className="mt-6 pt-4 border-t border-[#2C3038]">
-      {heading}
+    <div className="mt-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {clips.map((clip, i) => {
           const stat = glossStat(clip.gloss);

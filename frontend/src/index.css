@@ -151,3 +151,105 @@ details > summary::after {
 details[open] > summary::after {
   transform: rotate(-135deg) translateY(2px);
 }
+
+/* Glass theme: static gradients rather than animated blur behind WebGL. */
+.isl-glass {
+  min-height: 100vh;
+  color-scheme: dark;
+  background:
+    radial-gradient(ellipse 650px 540px at 8% 8%, rgba(50, 128, 119, .32), transparent 100%),
+    radial-gradient(ellipse 700px 600px at 96% 18%, rgba(80, 89, 162, .26), transparent 100%),
+    radial-gradient(ellipse 580px 420px at 20% 95%, rgba(67, 100, 137, .15), transparent 100%),
+    #0e141d;
+}
+.isl-glass .glass-panel {
+  min-width: 0;
+  background: linear-gradient(135deg, rgba(185, 222, 224, .13), rgba(140, 166, 203, .055) 56%, rgba(103, 120, 162, .10));
+  border: 1px solid rgba(190, 220, 230, .22);
+  border-top-color: rgba(210, 245, 245, .38);
+  border-radius: 24px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .24), inset 0 1px 0 rgba(239, 255, 255, .07);
+}
+@supports (backdrop-filter: blur(10px)) {
+  .isl-glass .glass-panel:not(.glass-viewport-panel) {
+    backdrop-filter: blur(10px);
+  }
+}
+/* Keep the active renderer free of any filter/compositing effects. */
+.isl-glass .glass-viewport-panel {
+  backdrop-filter: none;
+}
+.isl-glass .glass-stage {
+  background: #0c1017;
+  border-color: rgba(185, 220, 235, .17);
+  border-radius: 16px;
+}
+.isl-glass .glass-status {
+  display: inline-flex;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(122, 184, 164, .24);
+  background: rgba(122, 184, 164, .08);
+}
+.isl-glass .glass-status > span:last-child {
+  color: #c1dcd5;
+}
+.isl-glass .glass-tabs {
+  padding: 5px;
+  background: rgba(7, 15, 25, .30);
+  border: 1px solid rgba(190, 220, 230, .13);
+  border-radius: 16px;
+}
+.isl-glass .glass-panel textarea,
+.isl-glass .glass-panel select {
+  background-color: rgba(7, 15, 25, .48);
+  border-color: rgba(190, 220, 230, .23);
+}
+.isl-glass .glass-panel textarea:focus,
+.isl-glass .glass-panel select:focus {
+  border-color: #94dbca;
+}
+.isl-glass .glass-panel button[class*="bg-[#141619]"] {
+  border-color: rgba(190, 220, 230, .21);
+  background-color: rgba(12, 22, 34, .32);
+}
+.isl-glass .glass-panel button[class*="bg-[#141619]"]:hover:not(:disabled) {
+  border-color: rgba(148, 219, 202, .58);
+  background-color: rgba(122, 184, 164, .12);
+}
+.isl-glass .glass-panel button[class*="from-[#7AB8A4]"] {
+  background-image: linear-gradient(135deg, #b5e9db, #76c4b5);
+  color: #102b2a;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.38), 0 5px 16px rgba(65, 170, 153, .20);
+}
+.isl-glass .glass-panel button[class*="from-[#7AB8A4]"]:hover:not(:disabled) {
+  background-image: linear-gradient(135deg, #cff8ed, #8fd7c8);
+}
+.isl-glass .glass-panel button:disabled {
+  box-shadow: none;
+}
+.isl-glass .glass-panel [class*="text-[#9A9E9C]"] {
+  color: #b4c6ce;
+}
+.isl-glass .glass-panel h2, .isl-glass .glass-panel h3 {
+  color: #f0f6f6;
+}
+.isl-glass .glass-panel :focus-visible {
+  outline: 2px solid #a9f1dc;
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .isl-glass .glass-panel { border-radius: 19px; padding: 16px; }
+  .isl-glass .glass-stage { border-radius: 12px; }
+}
+
+/* A stable signing canvas: larger on desktop without jumping when the view rotates. */
+.unity-signing-viewport {
+  height: clamp(560px, 72vh, 800px);
+}
+@media (max-width: 1023px) {
+  .unity-signing-viewport { height: clamp(380px, 72vh, 680px); }
+}
+@media (max-width: 640px) {
+  .unity-signing-viewport { height: auto; aspect-ratio: 3 / 4; min-height: 350px; max-height: 600px; }
+}

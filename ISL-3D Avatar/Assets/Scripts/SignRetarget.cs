@@ -1822,15 +1822,18 @@ public class SignRig
         var weight = ReviewedWeight(frame, contact.phase);
         if (weight <= 0f) return;
         var across = (Left.UpperArm.position - Right.UpperArm.position).normalized;
-        var fingers = (Space.up + Space.forward * 0.08f).normalized;
+        var fingers = (Space.up + Space.forward * (contact.aligned_digits ? -0.14f : 0.08f)).normalized;
         SmoothReviewedWrist(Left, clip, frame);
         SmoothReviewedWrist(Right, clip, frame);
-        BlendReviewedShape(Left, ReviewedHandFrame(Left, fingers, -across, false), false, weight, 1f, true);
-        BlendReviewedShape(Right, ReviewedHandFrame(Right, fingers, across, false), false, weight, 1f, true);
+        BlendReviewedShape(Left, ReviewedHandFrame(Left, fingers, -across, false), false, weight, 1f, true, contact.aligned_digits);
+        BlendReviewedShape(Right, ReviewedHandFrame(Right, fingers, across, false), false, weight, 1f, true, contact.aligned_digits);
         var left = PalmCenter(Left); var right = PalmCenter(Right);
         var mid = (left + right) * 0.5f;
-        MoveReviewedWrist(Left, Left.Hand.position + (mid + across * 0.012f - left) * weight);
-        MoveReviewedWrist(Right, Right.Hand.position + (mid - across * 0.012f - right) * weight);
+        // The signer holds the joined hands at upper chest level with elbows below the wrists.
+        if (contact.aligned_digits) mid += Space.up * 0.034f - Space.forward * 0.012f;
+        float halfGap = contact.aligned_digits ? 0.0105f : 0.012f;
+        MoveReviewedWrist(Left, Left.Hand.position + (mid + across * halfGap - left) * weight);
+        MoveReviewedWrist(Right, Right.Hand.position + (mid - across * halfGap - right) * weight);
     }
 
     static Vector3 PalmCenter(HandRig rig)
@@ -1962,7 +1965,7 @@ public class SignRig
             * rig.RestHandRotation;
     }
 
-    void BlendReviewedShape(HandRig rig, Quaternion desired, bool fist, float weight, float thumbExtension = 1f, bool prayer = false)
+    void BlendReviewedShape(HandRig rig, Quaternion desired, bool fist, float weight, float thumbExtension = 1f, bool prayer = false, bool alignedPrayer = false)
     {
         var previous = new Dictionary<Transform, Quaternion>();
         foreach (var b in rig.Bones()) previous[b] = b.localRotation;
@@ -1990,6 +1993,13 @@ public class SignRig
                 }
                 var flexAxis = Vector3.Cross(forward, physicalPalm).normalized;
                 b.rotation = Quaternion.AngleAxis(bend, flexAxis) * b.rotation;
+                if (alignedPrayer)
+                {
+                    // Opposed flat palms: parallel extended digits converge only slightly
+                    // toward the shared contact plane rather than retaining the rig's rest splay.
+                    var axis = (forward + physicalPalm * (i == 0 ? 0.055f : 0.025f)).normalized;
+                    AimBone(b, axes[i], axis);
+                }
             }
         }
         // Thumb remains separate and extended on the thumbs-up fist.

@@ -104,10 +104,6 @@ export default function TextInput({ onTranslate, loading }) {
           ) : 'Translate to ISL'}
         </button>
       </div>
-      <p className="text-xs text-[#9A9E9C]/70">
-        Hindi is translated to English before glossing. The first translation
-        can take ~30 s while the models warm up; after that it is a few seconds.
-      </p>
     </form>
   );
 }

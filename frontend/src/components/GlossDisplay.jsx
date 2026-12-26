@@ -39,7 +39,7 @@ export default function GlossDisplay({ result }) {
   // sentence with no baked clip the panel says so instead of implying that
   // the glosses are being signed.
   return (
-    <div className="bg-[#1E2126]/80 backdrop-blur-xl border border-[#2C3038] rounded-2xl p-5 space-y-4 shadow-[0_4px_24px_rgba(0,0,0,0.3)]">
+    <div className="glass-panel p-5 space-y-4">
       <h3 className="font-semibold text-[#E5E3DD] text-lg">Translation Result</h3>
 
       {result.input_text && (

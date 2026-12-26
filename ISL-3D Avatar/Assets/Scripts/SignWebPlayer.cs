@@ -47,7 +47,7 @@ public class SignWebPlayer : MonoBehaviour
     SignRig _rig;
     WristPoseCorrectives _wristCorrectives;
     Camera _camera;
-    float _viewYaw = 30f;
+    float _viewYaw = -4f;
     float _playbackRate = 1f;
     BakedClip _idle;
 
@@ -213,6 +213,7 @@ public class SignWebPlayer : MonoBehaviour
         if (pbrVariant) ApplyPbrSkinLighting(softArmVariant);
         else ApplyReadableSkinLighting();
         FrameCamera();
+        if (softArmVariant) ApplyStudioGlow();
 
         yield return LoadIdle();
 
@@ -284,7 +285,16 @@ public class SignWebPlayer : MonoBehaviour
         {
             // Balanced key, fill and bounce preserve the PBR shading without
             // the severe grey patches on the underside of wrists and elbows.
-            if (key != null) key.intensity = 0.70f;
+            if (key != null)
+            {
+                key.intensity = 0.70f;
+                // A single low-strength filtered key shadow adds contact depth
+                // to hands, forearms and clothing. Fill and bounce remain
+                // unshadowed so hand shapes are readable from every view.
+                key.shadows = LightShadows.Soft;
+                key.shadowStrength = 0.34f;
+                RenderSettings.sun = key;
+            }
             fill.intensity = 0.48f;
             fill.transform.rotation = Quaternion.LookRotation((-space.forward * 0.80f + space.right * 0.80f + Vector3.up * 0.30f).normalized);
             var bounceObject = new GameObject("Soft skin bounce");
@@ -295,6 +305,40 @@ public class SignWebPlayer : MonoBehaviour
             bounce.transform.rotation = Quaternion.LookRotation((-space.forward * 0.55f - space.right * 0.35f + Vector3.up * 0.80f).normalized);
             RenderSettings.ambientLight = new Color(0.42f,0.42f,0.42f);
         }
+    }
+
+    // A single self-lit backdrop pass and a low-energy rim light give the
+    // signing space a studio glow without bloom or skin emission.
+    // Neither changes the mesh, bones, baked clips or hand materials.
+    void ApplyStudioGlow()
+    {
+        if (_camera == null || _rig == null) return;
+        var shader = Shader.Find("ISL/StudioGlow");
+        if (shader != null && shader.isSupported)
+        {
+            var backdrop = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            backdrop.name = "Emissive studio backdrop";
+            backdrop.transform.SetParent(_camera.transform, false);
+            backdrop.transform.localPosition = new Vector3(0f, 0f, 5f);
+            backdrop.transform.localScale = new Vector3(20f, 20f, 1f);
+            var collider = backdrop.GetComponent<Collider>();
+            if (collider != null) Destroy(collider);
+            var mesh = backdrop.GetComponent<MeshRenderer>();
+            mesh.sharedMaterial = new Material(shader);
+            mesh.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mesh.receiveShadows = false;
+            mesh.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+            mesh.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+        }
+
+        var space = _rig.Space;
+        var rimObject = new GameObject("Soft studio rim");
+        var rim = rimObject.AddComponent<Light>();
+        rim.type = LightType.Directional;
+        rim.color = new Color(0.78f, 0.94f, 1f);
+        rim.intensity = 0.18f;
+        rim.shadows = LightShadows.None;
+        rim.transform.rotation = Quaternion.LookRotation((space.forward * 0.9f + space.right * 0.35f - Vector3.up * 0.6f).normalized);
     }
 
     void ApplyReadableSkinLighting()

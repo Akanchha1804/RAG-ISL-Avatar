@@ -21,7 +21,6 @@ export default function UnityAvatar({ result, hasResult = false }) {
   const [currentGloss, setCurrentGloss] = useState(null);
   const [missing, setMissing] = useState([]);
   const [replay, setReplay] = useState(0);
-  const [wideView, setWideView] = useState(true);
 
   const payload = useMemo(() => playbackPayload(result), [result]);
 
@@ -32,9 +31,6 @@ export default function UnityAvatar({ result, hasResult = false }) {
       if (!data || data.source !== 'isl-unity') return;
 
       switch (data.type) {
-        case 'view':
-          if (typeof data.yaw === 'number' && Number.isFinite(data.yaw)) setWideView(Math.abs(data.yaw) >= 20);
-          break;
         case 'loaded':
           break;
         case 'ready':
@@ -84,10 +80,8 @@ export default function UnityAvatar({ result, hasResult = false }) {
 
   return (
     <div className="flex w-full flex-col items-center gap-3">
-      {/* Portrait viewport: the same vertical camera framing at 3:4 gives the
-          hands ~1.8x more pixels than the old 4:3 letterbox, which is what the
-          sign is actually made of. */}
-      <div className={`relative ${wideView ? "aspect-square" : "aspect-[3/4]"} w-full max-w-[480px] overflow-hidden rounded-xl border border-[#2C3038] bg-[#141619]/80 shadow-[0_4px_24px_rgba(0,0,0,0.3)]`}>
+      {/* Keep a stable, generous signing area while switching camera angles. */}
+      <div className="unity-signing-viewport relative w-full overflow-hidden rounded-xl border border-[#2C3038] bg-[#141619]/80 shadow-[0_4px_24px_rgba(0,0,0,0.3)]">
         <iframe
           ref={frameRef}
           src={UNITY_PLAYER_URL}

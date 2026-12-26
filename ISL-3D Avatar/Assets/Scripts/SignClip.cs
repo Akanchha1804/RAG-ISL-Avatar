@@ -62,6 +62,7 @@ public class PoseFrame
 public class ReviewedPalmContact
 {
     public int[] phase;
+    public bool aligned_digits;
 }
 
 [Serializable]

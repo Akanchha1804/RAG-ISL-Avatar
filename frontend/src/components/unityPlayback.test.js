@@ -3,6 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { playbackPayload, playbackSegments } from './unityPlayback';
 
 describe('playbackSegments', () => {
+  it('reloads the reviewed NAMASTE clip used by HI and HELLO', () => {
+    expect(playbackSegments({animation_clips: [{gloss: 'NAMASTE', url: '/animations/anim_gloss_namaste.json'}]})).toEqual([{gloss: 'NAMASTE', url: '/animations/anim_gloss_namaste.json?rev=20261226-namaste-alignment'}]);
+  });
+
+  it('reloads the reviewed CONGRATULATIONS clip without changing the signing order', () => {
+    expect(playbackSegments({animation_clips: [
+      {gloss: 'CONGRATULATIONS', url: '/animations/anim_gloss_congratulations.json'}
+    ]})).toEqual([{gloss: 'CONGRATULATIONS', url: '/animations/anim_gloss_congratulations.json?rev=20261226-congratulations-open-hand'}]);
+  });
+
   it('keeps the backend signing order for composed gloss clips', () => {
     const result = {
       animation_clips: [

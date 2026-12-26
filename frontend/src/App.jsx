@@ -207,31 +207,14 @@ function App() {
   );
 
   return (
-    <div className="min-h-screen bg-[#141619] text-[#E5E3DD]">
+    <div className="isl-glass min-h-screen text-[#E5E3DD]">
       <div className="relative">
-        {/* Subtle background glow */}
-        <div className="absolute inset-0 -z-10 opacity-50 pointer-events-none" aria-hidden="true">
-          <div className="absolute top-0 left-1/4 w-[600px] h-[600px] rounded-full blur-[200px] bg-[#7AB8A4]/10" />
-          <div className="absolute bottom-0 right-1/4 w-[600px] h-[600px] rounded-full blur-[200px] bg-[#7AB8A4]/10" />
-        </div>
-
-        <div className="container mx-auto px-4 py-8 max-w-6xl relative">
-          <header className="text-center mb-10">
+        <div className="container mx-auto px-4 py-8 max-w-7xl relative">
+          <header className="text-center mb-8">
             <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-[#E5E3DD] to-[#7AB8A4] bg-clip-text text-transparent">
               ISL Avatar Translator
             </h1>
-            <p className="text-[#7AB8A4] text-lg font-medium">
-              English or Hindi in. ISL glosses and 3D avatar playback out.
-            </p>
-            <p className="mt-2 text-sm text-[#9A9E9C] max-w-2xl mx-auto">
-              Recorded sentence clips first. Novel sentences follow ISL gloss
-              order and play gloss by gloss — a prototype, not full ISL grammar
-              (non-manual markers and spatial grammar are out of scope).
-            </p>
-            <p className="mt-2 text-xs uppercase tracking-widest text-[#9A9E9C]/70">
-              Retrieval-augmented glossing · Flan-T5 · VRM retargeting
-            </p>
-            <div className="mt-3 flex items-center justify-center gap-2 text-sm">
+            <div className="glass-status mt-3 flex items-center justify-center gap-2 text-sm">
               <span
                 className={`w-2 h-2 rounded-full transition-all ${
                   wsConnected ? 'bg-[#7AB8A4] shadow-[0_0_8px_#7AB8A4]' : 'bg-yellow-400 shadow-[0_0_8px_yellow]'
@@ -244,10 +227,10 @@ function App() {
             </div>
           </header>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <div className="space-y-6">
-              <div className="bg-[#1E2126]/80 backdrop-blur-xl border border-[#2C3038] rounded-2xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.3)]">
-                <div className="flex gap-2 mb-5">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-6 xl:gap-8 items-start">
+            <div className="min-w-0 space-y-6">
+              <div className="glass-panel p-6">
+                <div className="glass-tabs flex gap-2 mb-5">
                   <button
                     onClick={() => setMode('text')}
                     className={`px-5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 flex-1 ${
@@ -331,7 +314,7 @@ function App() {
               <GlossDisplay result={result} />
             </div>
 
-            <div className="bg-[#1E2126]/80 backdrop-blur-xl border border-[#2C3038] rounded-2xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.3)]">
+            <div className="glass-panel glass-viewport-panel min-w-0 p-4 sm:p-6">
               <h2 className="text-lg font-semibold mb-5 text-center text-[#E5E3DD]">Avatar Viewport</h2>
 
               <div className="mb-4 flex items-center justify-center gap-2 text-xs">
@@ -368,7 +351,7 @@ function App() {
                 </button>
               </div>
 
-              <div className="rounded-xl overflow-hidden border border-[#2C3038] bg-[#141619]/60">
+              <div className="glass-stage rounded-xl overflow-hidden border">
                 {renderer === 'unity' ? (
                   <UnityAvatar
                     result={result}

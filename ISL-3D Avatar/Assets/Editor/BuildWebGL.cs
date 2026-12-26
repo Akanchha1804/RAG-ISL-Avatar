@@ -38,6 +38,7 @@ public static class BuildWebGL
         "UniGLTF/UniUnlit",
         "Universal Render Pipeline/Lit",
         "Hidden/UniGLTF/StandardMapImporter",
+        "ISL/StudioGlow",
     };
 
     [MenuItem("Tools/ISL/Build WebGL Player")]
