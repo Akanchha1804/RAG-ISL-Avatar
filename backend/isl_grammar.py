@@ -348,6 +348,11 @@ def canonicalize(gloss_sequence: Iterable) -> Tuple[List[str], List[str]]:
             mapped.append(LIVE_MAP[token])
         elif token in SIGN_EQUIVALENTS:
             mapped.append(SIGN_EQUIVALENTS[token])
+        elif token in AUX_DO:
+            # Keep auxiliary DO/DOES/DID for the context-sensitive drop in
+            # step 4. Letting them fall through to suffix stemming turns
+            # DOES into the dictionary sign DOE.
+            mapped.append(token)
         elif token in HAVE_MAP:
             mapped.append(HAVE_MAP[token])
         elif token.lower() in vocab_keys:

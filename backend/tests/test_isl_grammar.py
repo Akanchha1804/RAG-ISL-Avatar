@@ -125,6 +125,26 @@ def test_irregular_and_compound_signs():
     assert canonicalize(["THANK", "YOU"])[0] == ["THANK YOU"]
 
 
+def test_auxiliary_do_is_not_stemmed_to_doe(monkeypatch):
+    import gloss_lookup
+
+    monkeypatch.setattr(
+        gloss_lookup, "load_vocabulary",
+        lambda: {"doe": {}, "make": {}, "want": {}},
+    )
+    canon, dropped = canonicalize(
+        ["IT", "DOES", "NOT", "MAKE", "ANY", "DIFFERENCE"]
+    )
+    assert canon == ["IT", "ANY", "DIFFERENCE", "MAKE", "NOT"]
+    assert "DOES" in dropped
+    assert "DOE" not in canon and "DOE" not in dropped
+
+    # A lone DOES acts as the main verb and keeps its own form.
+    canon, dropped = canonicalize(["WHAT", "DOES"])
+    assert canon == ["DOES", "WHAT"]
+    assert dropped == []
+
+
 def test_amplifier_and_unsignable_particles_dropped():
     assert canonicalize(["I", "AM", "SO", "SORRY"])[0] == ["I", "SORRY"]
     assert canonicalize(["HE", "IS", "GOING", "INTO", "THE", "ROOM"])[0] == [

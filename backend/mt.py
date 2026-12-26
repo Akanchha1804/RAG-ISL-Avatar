@@ -22,6 +22,8 @@ Scope notes:
 
 import os
 import re
+import threading
+import time
 
 MODEL_NAME = os.environ.get("MT_MODEL", "Helsinki-NLP/opus-mt-hi-en")
 DISABLED = os.environ.get("MT_DISABLED", "0") == "1"
@@ -29,6 +31,8 @@ DISABLED = os.environ.get("MT_DISABLED", "0") == "1"
 _model = None
 _tokenizer = None
 _load_failed = False
+_retry_at = 0.0
+_load_lock = threading.Lock()
 
 DEVANAGARI_RE = re.compile(r"[\u0900-\u097F]")
 LATIN_RE = re.compile(r"[A-Za-z]")
@@ -36,7 +40,8 @@ LATIN_RE = re.compile(r"[A-Za-z]")
 
 def reset_model_state():
     """Test hook: forget load failures and drop cached objects."""
-    global _model, _tokenizer, _load_failed
+    global _model, _tokenizer, _load_failed, _retry_at
+    _retry_at = 0.0
     _model = None
     _tokenizer = None
     _load_failed = False
@@ -62,7 +67,7 @@ def is_unsupported_script(text: str) -> bool:
     return not LATIN_RE.search(text) and not DEVANAGARI_RE.search(text)
 
 
-def _tokenizer_and_model_classes(model_name: str):
+def _tokenizer_and_model_classes(model_name: str, **kwargs):
     """Classes that can actually load this checkpoint.
 
     transformers 5 removed slow tokenizers from AutoTokenizer, and the OPUS
@@ -74,7 +79,7 @@ def _tokenizer_and_model_classes(model_name: str):
     """
     from transformers import AutoConfig
 
-    config = AutoConfig.from_pretrained(model_name)
+    config = AutoConfig.from_pretrained(model_name, **kwargs)
     if config.model_type == "marian":
         from transformers import MarianMTModel, MarianTokenizer
 
@@ -86,25 +91,41 @@ def _tokenizer_and_model_classes(model_name: str):
 
 
 def load_model() -> bool:
-    global _model, _tokenizer, _load_failed
-    if _model is not None:
-        return True
-    if _load_failed or DISABLED:
+    global _model, _tokenizer, _load_failed, _retry_at
+    if DISABLED:
         return False
-    try:
-        tokenizer_cls, model_cls = _tokenizer_and_model_classes(MODEL_NAME)
-
-        print(f"[MT] Loading {MODEL_NAME} (hi->en)...")
-        _tokenizer = tokenizer_cls.from_pretrained(MODEL_NAME)
-        _model = model_cls.from_pretrained(MODEL_NAME)
-        print("[MT] Model loaded.")
-        return True
-    except Exception as e:
-        print(f"[MT] Failed to load model: {e}")
-        _model = None
-        _tokenizer = None
-        _load_failed = True
-        return False
+    with _load_lock:
+        if _model is not None:
+            return True
+        if _load_failed and time.monotonic() < _retry_at:
+            return False
+        try:
+            print(f"[MT] Loading {MODEL_NAME} (hi->en)...")
+            # Prefer the complete cached checkpoint: a network outage must not
+            # disable Hindi when its model is already installed.
+            try:
+                options = {"local_files_only": True}
+                tokenizer_cls, model_cls = _tokenizer_and_model_classes(MODEL_NAME, **options)
+                tokenizer = tokenizer_cls.from_pretrained(MODEL_NAME, **options)
+                model = model_cls.from_pretrained(MODEL_NAME, **options)
+            except OSError:
+                # First-run cache miss: retain the original download behavior.
+                tokenizer_cls, model_cls = _tokenizer_and_model_classes(MODEL_NAME)
+                tokenizer = tokenizer_cls.from_pretrained(MODEL_NAME)
+                model = model_cls.from_pretrained(MODEL_NAME)
+            _tokenizer, _model = tokenizer, model.eval()
+            _load_failed = False
+            _retry_at = 0.0
+            print("[MT] Model loaded.")
+            return True
+        except Exception as e:
+            print(f"[MT] Failed to load model: {e}")
+            _model = None
+            _tokenizer = None
+            # A temporary RAM/network failure must not disable Hindi forever.
+            _load_failed = True
+            _retry_at = time.monotonic() + 15.0
+            return False
 
 
 def translate_hi_to_en(text: str) -> str | None:

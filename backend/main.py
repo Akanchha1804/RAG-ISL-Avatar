@@ -572,7 +572,30 @@ def gloss_preserves_content(gloss_sequence, text_lower: str) -> bool:
     return len(input_content & output_content) / len(input_content) >= MIN_CONTENT_COVERAGE
 
 
-def _normalise_gloss(gloss: str, input_text: str | None = None) -> str:
+def _needs_fingerspelling(token: str) -> bool:
+    """True when attach_baked_animation would fingerspell this token.
+
+    Mirrors the resolver's order: a baked gloss clip keeps the sign, a
+    dictionary entry without a bake is reported missing (never replaced by
+    letters), and only tokens with neither path are fingerspelled.
+    """
+    cleaned = str(token or "").strip(".,!?;:'\"()[]{}")
+    if not cleaned:
+        return False
+    try:
+        if baked_animation_name(cleaned) is not None:
+            return False
+        from animation_resolver import resolve_gloss_token
+        return resolve_gloss_token(cleaned) is None
+    except Exception:
+        return False
+
+
+def _normalise_gloss(
+    gloss: str,
+    input_text: str | None = None,
+    keep_fingerspelled_amplifiers: bool = False,
+) -> str:
     """Normalise a generated ISL gloss to handle predictable model quirks.
 
     Fixed issues (6 shared exact misses from the ablation study):
@@ -596,10 +619,28 @@ def _normalise_gloss(gloss: str, input_text: str | None = None) -> str:
     src = (input_text or "").lower()
 
     # ── 1. Strip amplifiers really / very / extremely ──────────────────────
+    # The fallback keeps an intensifier when the word it modifies has no
+    # recorded sign and will be fingerspelled (e.g. "VERY INTERESTING"):
+    # dropping it would silently lose the source emphasis.
     for amp in ("REALLY", "VERY", "EXTREMELY"):
         # only strip when it stands alone as a separate token
         if f" {amp} " in f" {g} ":
-            g = g.replace(f" {amp} ", " ")
+            if keep_fingerspelled_amplifiers:
+                tokens = g.split()
+                kept = []
+                for idx, token in enumerate(tokens):
+                    if token == amp:
+                        next_token = (
+                            tokens[idx + 1].strip(".,!?;:'\"")
+                            if idx + 1 < len(tokens) else ""
+                        )
+                        if next_token and _needs_fingerspelling(next_token):
+                            kept.append(token)
+                        continue
+                    kept.append(token)
+                g = " ".join(kept)
+            else:
+                g = g.replace(f" {amp} ", " ")
     g = " ".join(g.split())  # collapse whitespace
 
     # ── 5. Remove extra "have" after a possessive ─────────────────────────
@@ -641,37 +682,35 @@ def _normalise_gloss(gloss: str, input_text: str | None = None) -> str:
     g = " ".join(cleaned)
 
     # ── 4. Adverb–verb order normalisation ────────────────────────────────
-    # If the gloss front‑loads an adverb that appears after the verb in the
-    # input, move the adverb after the verb in the gloss (matching the
-    # curated reference order). We use a small adverb set.
+    # SOV movement can front-load an adverb inside one clause: "speak softly"
+    # -> "SOFTLY SPEAK".  Restore the verb-first order for an adverb directly
+    # before a verb, but never move an adverb across a verb that already
+    # precedes it ("SPEAK SOFTLY WALK QUICKLY") or across clause boundaries.
     adverbs = {
-        "SOFTLY", "QUIETLY", "QUICKLY", "SLOWLY", "CAREFULLY", "ANGRY", "HAPPY",
+        "SOFTLY", "QUIETLY", "QUICKLY", "SLOWLY", "CAREFULLY",
         "FAST", "SLOW", "HARD", "EASY", "WELL", "BADLY",
+        "FASTER", "SLOWER", "LOUDER", "SOFTER", "QUIETER", "QUICKER",
+        "HARDER", "BETTER", "WORSE",
     }
-    gloss_tokens = g.split()
-    # find the first adverb in the gloss
-    gloss_adverb_pos = None
-    for idx, t in enumerate(gloss_tokens):
-        if t.upper() in adverbs:
-            gloss_adverb_pos = idx
-            break
-    if gloss_adverb_pos is not None:
-        # find the main verb in the gloss (last CORE_VERB token, skipping opaque)
-        from isl_grammar import CORE_VERBS, _is_opaque
-        gloss_verb_pos = None
-        for idx in range(len(gloss_tokens) - 1, -1, -1):
-            t = gloss_tokens[idx]
-            if not _is_opaque(t) and t in CORE_VERBS:
-                gloss_verb_pos = idx
-                break
-        # if adverb is before verb in gloss, move adverb after verb
-        if gloss_verb_pos is not None and gloss_adverb_pos < gloss_verb_pos:
-            new_tokens = list(gloss_tokens)
-            adv = new_tokens.pop(gloss_adverb_pos)
-            # insert after the verb (verb position may have shifted if adverb was before it)
-            insert_pos = gloss_verb_pos if gloss_adverb_pos > gloss_verb_pos else gloss_verb_pos + 1
-            new_tokens.insert(insert_pos, adv)
-            g = " ".join(new_tokens)
+    from isl_grammar import CORE_VERBS
+    gloss_tokens = list(g.split())
+    idx = 0
+    while idx + 1 < len(gloss_tokens):
+        token = gloss_tokens[idx]
+        if token.upper() in adverbs:
+            prev_token = gloss_tokens[idx - 1] if idx > 0 else ""
+            next_token = gloss_tokens[idx + 1]
+            if (
+                next_token in CORE_VERBS
+                and prev_token not in CORE_VERBS
+            ):
+                gloss_tokens[idx], gloss_tokens[idx + 1] = (
+                    next_token, token,
+                )
+                idx += 2
+                continue
+        idx += 1
+    g = " ".join(gloss_tokens)
 
     # ── 2. Possessive "your" – keep as-is; the exact-match difference
     #     "YOUR HAIR COMB" vs "HAIR YOUR COMB" is ISL‑grammar variation that
@@ -1020,16 +1059,17 @@ def stage_generate(
                     }
 
     # 4. Word-by-word fallback (no model, or generation failed).
-    words = text_lower.split()
-    gloss_results = [w.upper().strip(".,!?;:'\"") for w in words if w.strip(".,!?;:'\"")]
-    # Canonical ISL order so the fallback signs ordered glosses,
-    # not raw English sequence.
-    canonical, _dropped = canonicalize(gloss_results)
-    glosses = " ".join(canonical)
+    # Clause-aware rules keep multi-clause sentences from applying one SOV
+    # reorder across every clause; no sign is invented (unknown words are
+    # fingerspelled by the animation resolver from the reviewed A-Z clips).
+    from fallback_gloss import fallback_gloss
+    glosses = fallback_gloss(text)
     # Apply the same normalisation fixes that T5 output gets (amplifiers,
     # adverb order, to-drop, have-insertion, etc.) so the fallback path
     # matches the curated references on the 6 shared exact misses.
-    glosses = _normalise_gloss(glosses, text)
+    glosses = _normalise_gloss(
+        glosses, text, keep_fingerspelled_amplifiers=True
+    )
     canonical = split_gloss_tokens(glosses)
     return {
         "glosses": glosses,
