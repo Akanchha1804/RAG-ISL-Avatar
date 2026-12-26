@@ -1,6 +1,6 @@
 # 3.12: numpy 2.5.4 (see requirements.txt) requires >=3.12, so a 3.11 base
 # image fails the install step outright.
-FROM python:3.12-slim
+FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
 
 WORKDIR /app
 
@@ -10,12 +10,16 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
+# Security-patched build/install tools; retain exact CPU runtime.
+RUN python -m pip install --no-cache-dir pip==26.2 setuptools==84.1.0
+
 # CPU-only torch first (much smaller than CUDA wheels); keep index for resolution
-RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+RUN pip install --no-cache-dir torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
 
 COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt \
-    --extra-index-url https://download.pytorch.org/whl/cpu
+    --extra-index-url https://download.pytorch.org/whl/cpu \
+    && python -m pip check
 
 # Bake the two Hub models the pipeline would otherwise download on the first
 # request. Measured on a cold container: the MiniLM download alone blocked a
@@ -29,7 +33,7 @@ ENV HF_HOME=/opt/hf-cache \
     HF_HUB_DISABLE_XET=1
 
 RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')" \
-    && python -c "from transformers import AutoTokenizer, AutoModelForSeq2SeqLM; n='Helsinki-NLP/opus-mt-hi-en'; AutoTokenizer.from_pretrained(n); AutoModelForSeq2SeqLM.from_pretrained(n)"
+    && python -c "from transformers import MarianTokenizer, MarianMTModel; n='Helsinki-NLP/opus-mt-hi-en'; MarianTokenizer.from_pretrained(n); MarianMTModel.from_pretrained(n)"
 
 # Create the runtime user and writable directories before copying the source.
 # COPY --chown then owns the app tree directly; a recursive chown after the

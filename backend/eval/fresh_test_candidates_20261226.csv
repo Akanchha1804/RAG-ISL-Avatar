@@ -1,0 +1,201 @@
+id,phenomenon,english_input,reference_gloss_1,valid_alternative_gloss,reviewer_notes_or_nonmanual_markers,review_status
+FT001,Negation and contrast,I cannot find my notebook.,,,,pending
+FT002,Negation and contrast,She does not drink coffee.,,,,pending
+FT003,Negation and contrast,We should not miss the bus.,,,,pending
+FT004,Negation and contrast,He did not call me yesterday.,,,,pending
+FT005,Negation and contrast,Please do not open that window.,,,,pending
+FT006,Negation and contrast,They never eat meat.,,,,pending
+FT007,Negation and contrast,I have no money left.,,,,pending
+FT008,Negation and contrast,Do not touch the hot plate.,,,,pending
+FT009,Negation and contrast,We do not know the answer.,,,,pending
+FT010,Negation and contrast,The shop is not open yet.,,,,pending
+FT011,Negation and contrast,She can swim but cannot run.,,,,pending
+FT012,Negation and contrast,"He wants tea, not coffee.",,,,pending
+FT013,Negation and contrast,I was not at home last night.,,,,pending
+FT014,Negation and contrast,Nobody came to the meeting.,,,,pending
+FT015,Negation and contrast,Do not wait for me outside.,,,,pending
+FT016,Negation and contrast,My bag is not black.,,,,pending
+FT017,Negation and contrast,I will not forget your advice.,,,,pending
+FT018,Negation and contrast,The road is not safe today.,,,,pending
+FT019,Negation and contrast,There is no milk in the fridge.,,,,pending
+FT020,Negation and contrast,I disagree with that decision.,,,,pending
+FT021,WH_questions,Where did you put the keys?,,,,pending
+FT022,WH_questions,When will the library close?,,,,pending
+FT023,WH_questions,Who sent this message?,,,,pending
+FT024,WH_questions,Why is the baby crying?,,,,pending
+FT025,WH_questions,Which subject do you like most?,,,,pending
+FT026,WH_questions,How did you reach the station?,,,,pending
+FT027,WH_questions,What are we eating tonight?,,,,pending
+FT028,WH_questions,Where can I buy a ticket?,,,,pending
+FT029,WH_questions,How many people are coming?,,,,pending
+FT030,WH_questions,Who is waiting near the gate?,,,,pending
+FT031,WH_questions,What time does your class start?,,,,pending
+FT032,WH_questions,Which bus goes to the hospital?,,,,pending
+FT033,WH_questions,Why did you leave early?,,,,pending
+FT034,WH_questions,How much does this bag cost?,,,,pending
+FT035,WH_questions,Where is the nearest pharmacy?,,,,pending
+FT036,WH_questions,What happened to your glasses?,,,,pending
+FT037,WH_questions,When are you visiting your parents?,,,,pending
+FT038,WH_questions,Who will clean the room?,,,,pending
+FT039,WH_questions,Which book belongs to you?,,,,pending
+FT040,WH_questions,How far is the market?,,,,pending
+FT041,Polar_questions,Can you lend me a pen?,,,,pending
+FT042,Polar_questions,Is the door locked?,,,,pending
+FT043,Polar_questions,Did you finish your homework?,,,,pending
+FT044,Polar_questions,Will you come tomorrow morning?,,,,pending
+FT045,Polar_questions,Are the children sleeping?,,,,pending
+FT046,Polar_questions,Do you have a green shirt?,,,,pending
+FT047,Polar_questions,Can we sit here?,,,,pending
+FT048,Polar_questions,Is your sister a teacher?,,,,pending
+FT049,Polar_questions,Have you eaten breakfast?,,,,pending
+FT050,Polar_questions,Could you show me the way?,,,,pending
+FT051,Polar_questions,Did the rain stop?,,,,pending
+FT052,Polar_questions,Is there a bus after six?,,,,pending
+FT053,Polar_questions,Can you read this notice?,,,,pending
+FT054,Polar_questions,Would you like some fruit?,,,,pending
+FT055,Polar_questions,Are they playing outside?,,,,pending
+FT056,Polar_questions,Did you meet the new doctor?,,,,pending
+FT057,Polar_questions,Is this seat empty?,,,,pending
+FT058,Polar_questions,Will the shop accept cash?,,,,pending
+FT059,Polar_questions,Should I bring my umbrella?,,,,pending
+FT060,Polar_questions,Do you understand the instructions?,,,,pending
+FT061,Time_and_sequence,Yesterday I lost my wallet.,,,,pending
+FT062,Time_and_sequence,Tomorrow we will visit the museum.,,,,pending
+FT063,Time_and_sequence,After lunch she will study.,,,,pending
+FT064,Time_and_sequence,I arrived before the train left.,,,,pending
+FT065,Time_and_sequence,At night the streets become quiet.,,,,pending
+FT066,Time_and_sequence,Next week my exams begin.,,,,pending
+FT067,Time_and_sequence,Last month we moved house.,,,,pending
+FT068,Time_and_sequence,"First wash your hands, then eat.",,,,pending
+FT069,Time_and_sequence,He called me in the evening.,,,,pending
+FT070,Time_and_sequence,We met three days ago.,,,,pending
+FT071,Time_and_sequence,The class begins at nine.,,,,pending
+FT072,Time_and_sequence,She works every Monday.,,,,pending
+FT073,Time_and_sequence,I have been waiting since morning.,,,,pending
+FT074,Time_and_sequence,They will leave after dinner.,,,,pending
+FT075,Time_and_sequence,I read the newspaper every day.,,,,pending
+FT076,Time_and_sequence,The bus arrived two hours late.,,,,pending
+FT077,Time_and_sequence,We will talk about it later.,,,,pending
+FT078,Time_and_sequence,He returned home before sunset.,,,,pending
+FT079,Time_and_sequence,I finished the work this morning.,,,,pending
+FT080,Time_and_sequence,Please come back in ten minutes.,,,,pending
+FT081,Spatial_relationships,The cup is beside the plate.,,,,pending
+FT082,Spatial_relationships,My shoes are under the bed.,,,,pending
+FT083,Spatial_relationships,Stand behind the yellow line.,,,,pending
+FT084,Spatial_relationships,The bicycle is next to the tree.,,,,pending
+FT085,Spatial_relationships,Put the book on the top shelf.,,,,pending
+FT086,Spatial_relationships,The keys are inside the drawer.,,,,pending
+FT087,Spatial_relationships,The bank is opposite the school.,,,,pending
+FT088,Spatial_relationships,A cat is sitting near the door.,,,,pending
+FT089,Spatial_relationships,Walk across the bridge.,,,,pending
+FT090,Spatial_relationships,The picture hangs above the desk.,,,,pending
+FT091,Spatial_relationships,Keep the bag between the chairs.,,,,pending
+FT092,Spatial_relationships,The station is ahead of us.,,,,pending
+FT093,Spatial_relationships,Move the chair away from the wall.,,,,pending
+FT094,Spatial_relationships,The ball rolled beneath the table.,,,,pending
+FT095,Spatial_relationships,The pharmacy is to your left.,,,,pending
+FT096,Spatial_relationships,A blue car stopped in front of us.,,,,pending
+FT097,Spatial_relationships,The lamp is on the right side.,,,,pending
+FT098,Spatial_relationships,The park is behind the market.,,,,pending
+FT099,Spatial_relationships,The child walked around the fountain.,,,,pending
+FT100,Spatial_relationships,Please place the box below the window.,,,,pending
+FT101,Requests_and_instructions,Please close the gate gently.,,,,pending
+FT102,Requests_and_instructions,Show me your identity card.,,,,pending
+FT103,Requests_and_instructions,Give the orange to your brother.,,,,pending
+FT104,Requests_and_instructions,Write your name on this paper.,,,,pending
+FT105,Requests_and_instructions,Carry the box with both hands.,,,,pending
+FT106,Requests_and_instructions,Tell the driver to stop here.,,,,pending
+FT107,Requests_and_instructions,Please turn down the music.,,,,pending
+FT108,Requests_and_instructions,Keep the receipt in your pocket.,,,,pending
+FT109,Requests_and_instructions,Send the address to my phone.,,,,pending
+FT110,Requests_and_instructions,Put the dirty clothes in the basket.,,,,pending
+FT111,Requests_and_instructions,Bring a clean towel upstairs.,,,,pending
+FT112,Requests_and_instructions,Wait until the signal turns green.,,,,pending
+FT113,Requests_and_instructions,Ask the teacher for permission.,,,,pending
+FT114,Requests_and_instructions,Please speak one sentence at a time.,,,,pending
+FT115,Requests_and_instructions,Choose a seat near the window.,,,,pending
+FT116,Requests_and_instructions,Call your mother before leaving.,,,,pending
+FT117,Requests_and_instructions,Read the second paragraph again.,,,,pending
+FT118,Requests_and_instructions,Remove your shoes before entering.,,,,pending
+FT119,Requests_and_instructions,Share these sweets with your friends.,,,,pending
+FT120,Requests_and_instructions,Return the borrowed book next Friday.,,,,pending
+FT121,Role_and_reference,My sister gave your brother a gift.,,,,pending
+FT122,Role_and_reference,The boy helped the old woman.,,,,pending
+FT123,Role_and_reference,The teacher asked the student a question.,,,,pending
+FT124,Role_and_reference,The girl showed her father a drawing.,,,,pending
+FT125,Role_and_reference,Your friend invited my cousin.,,,,pending
+FT126,Role_and_reference,His mother bought him new shoes.,,,,pending
+FT127,Role_and_reference,The nurse called the doctor.,,,,pending
+FT128,Role_and_reference,We sent them a letter.,,,,pending
+FT129,Role_and_reference,She borrowed a pencil from him.,,,,pending
+FT130,Role_and_reference,The driver took the children to school.,,,,pending
+FT131,Role_and_reference,I told her the good news.,,,,pending
+FT132,Role_and_reference,They gave us directions.,,,,pending
+FT133,Role_and_reference,The brother brought his sister lunch.,,,,pending
+FT134,Role_and_reference,You should tell me the truth.,,,,pending
+FT135,Role_and_reference,The shopkeeper returned my money.,,,,pending
+FT136,Role_and_reference,My uncle visited his neighbor.,,,,pending
+FT137,Role_and_reference,The woman thanked the police officer.,,,,pending
+FT138,Role_and_reference,Our teacher gave everyone a worksheet.,,,,pending
+FT139,Role_and_reference,He showed me his photograph.,,,,pending
+FT140,Role_and_reference,The child handed the key to the guard.,,,,pending
+FT141,Quantities_and_choices,I bought three apples and two oranges.,,,,pending
+FT142,Quantities_and_choices,There are five books on the desk.,,,,pending
+FT143,Quantities_and_choices,The two bags are different colors.,,,,pending
+FT144,Quantities_and_choices,I need half a glass of water.,,,,pending
+FT145,Quantities_and_choices,The blue shirt costs more than the white one.,,,,pending
+FT146,Quantities_and_choices,Only one person can enter at a time.,,,,pending
+FT147,Quantities_and_choices,We have enough rice for four people.,,,,pending
+FT148,Quantities_and_choices,Please give me a smaller plate.,,,,pending
+FT149,Quantities_and_choices,Both windows are open.,,,,pending
+FT150,Quantities_and_choices,The second bus is faster.,,,,pending
+FT151,Quantities_and_choices,I want the red pen instead of the black one.,,,,pending
+FT152,Quantities_and_choices,The large box contains six bottles.,,,,pending
+FT153,Quantities_and_choices,She is older than her brother.,,,,pending
+FT154,Quantities_and_choices,Take one ticket for each child.,,,,pending
+FT155,Quantities_and_choices,I have less time than you.,,,,pending
+FT156,Quantities_and_choices,The room has twelve chairs.,,,,pending
+FT157,Quantities_and_choices,Two students were absent today.,,,,pending
+FT158,Quantities_and_choices,The first answer is correct.,,,,pending
+FT159,Quantities_and_choices,This road is longer than that road.,,,,pending
+FT160,Quantities_and_choices,There are no empty seats left.,,,,pending
+FT161,Condition_and_cause,"If it rains, take an umbrella.",,,,pending
+FT162,Condition_and_cause,I stayed home because I was tired.,,,,pending
+FT163,Condition_and_cause,She missed the bus because she woke up late.,,,,pending
+FT164,Condition_and_cause,"If you are hungry, eat something.",,,,pending
+FT165,Condition_and_cause,We left early so we could reach on time.,,,,pending
+FT166,Condition_and_cause,He wore a coat because it was cold.,,,,pending
+FT167,Condition_and_cause,"If the door is locked, ring the bell.",,,,pending
+FT168,Condition_and_cause,I will help after I finish my work.,,,,pending
+FT169,Condition_and_cause,She smiled because she received a gift.,,,,pending
+FT170,Condition_and_cause,"If you need assistance, raise your hand.",,,,pending
+FT171,Condition_and_cause,The road was wet because it rained.,,,,pending
+FT172,Condition_and_cause,We cannot leave until the teacher arrives.,,,,pending
+FT173,Condition_and_cause,He practiced every day so he could improve.,,,,pending
+FT174,Condition_and_cause,"If the light is red, stop.",,,,pending
+FT175,Condition_and_cause,I am resting because my leg hurts.,,,,pending
+FT176,Condition_and_cause,The shop closed because there was no electricity.,,,,pending
+FT177,Condition_and_cause,"If you find my phone, call me.",,,,pending
+FT178,Condition_and_cause,She took a taxi because the bus was full.,,,,pending
+FT179,Condition_and_cause,We waited inside until the rain stopped.,,,,pending
+FT180,Condition_and_cause,"If the water is hot, let it cool.",,,,pending
+FT181,Everyday_composition,I forgot my homework at home.,,,,pending
+FT182,Everyday_composition,My phone battery is almost empty.,,,,pending
+FT183,Everyday_composition,The train station is crowded today.,,,,pending
+FT184,Everyday_composition,The children are drawing pictures together.,,,,pending
+FT185,Everyday_composition,My father is cooking dinner.,,,,pending
+FT186,Everyday_composition,She is reading a book quietly.,,,,pending
+FT187,Everyday_composition,We are planning a picnic for Sunday.,,,,pending
+FT188,Everyday_composition,The doctor asked me to rest.,,,,pending
+FT189,Everyday_composition,The bus driver is checking tickets.,,,,pending
+FT190,Everyday_composition,I need to buy vegetables for dinner.,,,,pending
+FT191,Everyday_composition,Our school has a new library.,,,,pending
+FT192,Everyday_composition,My friend is learning to sign.,,,,pending
+FT193,Everyday_composition,The dog is thirsty after running.,,,,pending
+FT194,Everyday_composition,They are celebrating their friend's birthday.,,,,pending
+FT195,Everyday_composition,I would like to meet your family.,,,,pending
+FT196,Everyday_composition,The clock on the wall is broken.,,,,pending
+FT197,Everyday_composition,The restaurant serves breakfast in the morning.,,,,pending
+FT198,Everyday_composition,We are looking for a quiet place.,,,,pending
+FT199,Everyday_composition,She put her phone in her pocket.,,,,pending
+FT200,Everyday_composition,The teacher explained a difficult lesson.,,,,pending

@@ -58,3 +58,9 @@ backend/animations/
 Thumbs.db
 .DS_Store
 desktop.ini
+
+# Do not ever send real environment secrets to the Docker daemon.
+.env
+.env.*
+!.env.example
+!.env.production.example

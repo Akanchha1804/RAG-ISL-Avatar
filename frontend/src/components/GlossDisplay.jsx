@@ -44,14 +44,14 @@ export default function GlossDisplay({ result }) {
 
       {result.input_text && (
         <div className="space-y-1">
-          <span className="text-xs uppercase tracking-wider text-[#9A9E9C]/70">Input</span>
+          <span className="text-xs uppercase tracking-wider text-[#B7C5C4]">Input</span>
           <p className="text-[#E5E3DD]">{result.input_text}</p>
         </div>
       )}
 
       {result.transcript && result.transcript !== result.input_text && (
         <div className="space-y-1">
-          <span className="text-xs uppercase tracking-wider text-[#9A9E9C]/70">Transcript</span>
+          <span className="text-xs uppercase tracking-wider text-[#B7C5C4]">Transcript</span>
           <p className="text-[#E5E3DD]">{result.transcript}</p>
           {result.stt && (result.stt.language || result.stt.duration) && (
             <span className="text-xs text-[#9A9E9C]">
@@ -77,7 +77,7 @@ export default function GlossDisplay({ result }) {
         <div className="space-y-1">
           {result.translation.translated_text && (
             <>
-              <span className="text-xs uppercase tracking-wider text-[#9A9E9C]/70">
+              <span className="text-xs uppercase tracking-wider text-[#B7C5C4]">
                 Translated ({result.translation.detected_language} → en)
               </span>
               <p className="text-[#E5E3DD]">{result.translation.translated_text}</p>
@@ -106,7 +106,7 @@ export default function GlossDisplay({ result }) {
 
       {result.matched_sentence && (
         <div className="space-y-1">
-          <span className="text-xs uppercase tracking-wider text-[#9A9E9C]/70">Matched Sentence</span>
+          <span className="text-xs uppercase tracking-wider text-[#B7C5C4]">Matched Sentence</span>
           <p className="text-[#E5E3DD] font-medium">{result.matched_sentence}</p>
           {similarity !== null && (
             <span className="text-xs text-[#7AB8A4] font-medium">
@@ -118,7 +118,7 @@ export default function GlossDisplay({ result }) {
 
       {glosses.length > 0 && (
         <div className="space-y-2">
-          <span className="text-xs uppercase tracking-wider text-[#9A9E9C]/70">ISL Glosses</span>
+          <span className="text-xs uppercase tracking-wider text-[#B7C5C4]">ISL Glosses</span>
           <div className="flex flex-wrap gap-2">
             {glosses.map((gloss, i) => (
               <span
@@ -136,12 +136,12 @@ export default function GlossDisplay({ result }) {
         {result.animation_url ? (
           <span className="text-emerald-300 flex items-center gap-1">
             <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd"/></svg>
-            Playing baked avatar animation
+            Playing recorded-source avatar animation (not independently validated)
           </span>
         ) : signedCount > 0 ? (
           <span className="text-amber-300 flex items-center gap-1">
             <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd"/></svg>
-            Signing {signedCount} of {glosses.length} glosses in ISL order (gloss-by-gloss playback)
+            Signing {signedCount} of {glosses.length} glosses in ISL order (experimental gloss-by-gloss playback)
           </span>
         ) : (
           <span className="flex items-center gap-1">

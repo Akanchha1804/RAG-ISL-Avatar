@@ -6,6 +6,7 @@ __pycache__/
 .env
 .env.*
 !.env.example
+!.env.production.example
 
 # Dataset
 /Dataset/
@@ -120,3 +121,6 @@ backend/clips_web/
 # Machine-local pre-change backups and fingerspelling probe output
 /.quality-backup/
 /ISL_MediaPipe/output_landmarks_pose_fingerspell_test/
+
+# Production secrets
+.env.production

@@ -132,7 +132,7 @@
         function post(message) {
           Object.assign(message, { source: 'isl-unity' });
           try {
-            window.parent.postMessage(message, '*');
+            window.parent.postMessage(message, window.location.origin);
           } catch (error) {
             /* host gone; nothing to report to */
           }

@@ -41,8 +41,11 @@ jobs:
 
       # Same split as backend/Dockerfile: CPU-only torch first, otherwise the
       # CUDA wheel (2.5 GB) is pulled for nothing.
+      - name: Install patched installer tools
+        run: python -m pip install pip==26.2 setuptools==84.1.0
+
       - name: Install CPU-only torch
-        run: pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+        run: pip install --no-cache-dir torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
 
       - name: Install requirements
         run: pip install --no-cache-dir -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
@@ -58,7 +61,16 @@ jobs:
       # conftest.py pins DATA_DIR at tests/fixtures and warms no models, so
       # this runs offline: no T5 weights, no FAISS index, no PostgreSQL.
       - name: Run tests
+        env:
+          # Generated gloss landmark intermediates are intentionally gitignored.
+          # Audit tracked sources here; local pytest retains the full audit.
+          ISL_CI_TRACKED_LANDMARKS_ONLY: "1"
         run: pytest -q
+
+      - name: Scan installed backend dependencies
+        run: |
+          python -m pip install pip-audit
+          python -m pip_audit --strict --local
 
   migrations:
     name: Alembic migrations (PostgreSQL)
@@ -128,6 +140,9 @@ jobs:
       # the resolution in both CI and the production image.
       - run: npm ci
 
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Lint
         run: npm run lint
 
@@ -182,7 +197,8 @@ jobs:
         run: |
           set -euo pipefail
           docker run -d --name isl-backend -p 8000:8000 \
-            -e ISL_WARMUP_MODELS=0 isl-backend:ci
+            -e ISL_WARMUP_MODELS=0 -e HF_HUB_OFFLINE=1 \
+            -v "$PWD/backend/animations:/app/animations:ro" isl-backend:ci
           for i in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:8000/api/health -o /tmp/health.json; then
               break
@@ -194,7 +210,7 @@ jobs:
             fi
             sleep 2
           done
-          jq -e '.status == "healthy" and .paths.vrm_model.exists' /tmp/health.json
+          jq -e '.status == "healthy" and (has("paths") | not)' /tmp/health.json
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/avatar/model.vrm)" = 200
           # Strict readiness must fail when Postgres is absent, even though the
           # diagnostic endpoint above stays 200. This is what orchestrators use.
@@ -221,9 +237,10 @@ jobs:
             sleep 2
           done
           grep -q "ISL Avatar Translator" /tmp/index.html
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/unity/index.html)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/unity/palm-pose-20261226/index.html)" = 200
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/animations/anim_rest.json)" = 200
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/avatar/model.vrm)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/unity/mesh-variants/model_isl_palm_pose_candidate.vrm)" = 200
           curl -fsS http://127.0.0.1:8080/api/health | jq -e '.status == "healthy"'
 
       - name: Container logs

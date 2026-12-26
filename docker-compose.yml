@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
     restart: unless-stopped
     environment:
       POSTGRES_DB: isl_avatar
@@ -33,6 +33,7 @@ services:
       #   /data/ISL_MediaPipe/output_landmarks  -> landmarks (avatar HTTP)
       #   /data/ISL_MediaPipe/sentence_mapping.json -> animation mapping
       - ./ISL_MediaPipe/output_landmarks:/data/ISL_MediaPipe/output_landmarks:ro
+      - ./ISL_MediaPipe/output_landmarks_pose:/data/ISL_MediaPipe/output_landmarks_pose:ro
       - ./ISL_MediaPipe/sentence_mapping.json:/data/ISL_MediaPipe/sentence_mapping.json:ro
       # Per-gloss landmark status, used to rank CISLR clips in the seeded
       # inventory (without it the seed warns and ranks by duration only).
@@ -54,6 +55,10 @@ services:
       - index_data:/app/index
     environment:
       - PYTHONUNBUFFERED=1
+      - ISL_ENV=${ISL_ENV:-development}
+      - ISL_STORE_TRANSLATIONS=${ISL_STORE_TRANSLATIONS:-0}
+      - ISL_ALLOW_LEGACY_AVATAR=${ISL_ALLOW_LEGACY_AVATAR:-0}
+      - ISL_ENABLE_PUBLIC_RATINGS=${ISL_ENABLE_PUBLIC_RATINGS:-0}
       - DATABASE_URL=postgresql+asyncpg://isl_user:${POSTGRES_PASSWORD:-isl_password}@postgres:5432/isl_avatar
       - DATA_DIR=/data
       - ISL_WARMUP_MODELS=1
@@ -93,9 +98,11 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        VITE_ENABLE_PUBLIC_RATINGS: ${ISL_ENABLE_PUBLIC_RATINGS:-0}
     restart: unless-stopped
     ports:
-      - "${FRONTEND_PORT:-5173}:80"
+      - "${FRONTEND_BIND:-127.0.0.1}:${FRONTEND_PORT:-5173}:80"
     depends_on:
       backend:
         condition: service_healthy

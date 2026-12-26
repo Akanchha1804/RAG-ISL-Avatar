@@ -1,0 +1,12 @@
+# Local Windows launcher only. Never use this override on a public host.
+services:
+  backend:
+    environment:
+      ISL_LOCAL_LOOPBACK_RELEASE: "1"
+      ALLOWED_ORIGINS: "http://127.0.0.1:8082,http://localhost:8082"
+    volumes:
+      # The installed local image is unchanged; use the tested security module.
+      - ./backend/security.py:/app/security.py:ro
+  frontend:
+    ports: !override
+      - "127.0.0.1:8082:80"

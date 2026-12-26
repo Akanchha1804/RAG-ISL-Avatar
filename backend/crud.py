@@ -1,4 +1,5 @@
 import uuid as uuidlib
+import os
 from datetime import datetime, timezone
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -99,13 +100,19 @@ async def log_translation_background(**kwargs) -> None:
     Database failure is non-fatal for the academic demo: errors are logged
     and swallowed so the API response is unaffected.
     """
+    # Translation data may include sensitive personal speech/text. Never
+    # retain it implicitly on public deployments; local research is opt-in.
+    if os.environ.get("ISL_ENV", "development").lower() == "production":
+        return
+    if os.environ.get("ISL_STORE_TRANSLATIONS", "0") != "1":
+        return
     try:
         from database import AsyncSessionLocal
 
         async with AsyncSessionLocal() as session:
             await log_translation(session, **kwargs)
     except Exception as e:
-        print(f"[DB] Translation log skipped (non-fatal): {e}")
+        print(f"[DB] Translation log skipped (non-fatal): {type(e).__name__}")
 
 
 async def get_translation_history(db: AsyncSession, limit: int = 50, offset: int = 0):

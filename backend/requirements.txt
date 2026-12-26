@@ -18,7 +18,8 @@ faster-whisper==1.2.1
 # dropped that argument: decoding a clip raised TypeError and every voice
 # request answered 500. Keep av below 19 until faster-whisper ships a fix.
 av==16.1.0
-sentence-transformers==6.1.0
+sentence-transformers==6.3.0
+huggingface-hub==2.8.0
 faiss-cpu==1.15.1
 numpy==2.5.4
 pandas==3.0.6
@@ -28,11 +29,13 @@ asyncpg==0.32.0
 sqlalchemy[asyncio]==2.1.5
 alembic==1.20.0
 greenlet==3.5.6
-transformers==5.20.1
+transformers==5.25.0
 # MarianTokenizer (the only tokenizer opus-mt-hi-en ships) is a slow
 # sentencepiece tokenizer; transformers 5's AutoTokenizer no longer builds it.
 sentencepiece==0.2.2
 torch==2.14.1
+# Security-patched transitive lock, verified against OSV.
+filelock==4.3.0
 pytest==9.1.1
 # fastapi.testclient.TestClient (used by backend/tests) requires httpx.
 httpx==0.28.1
@@ -41,4 +44,4 @@ httpx==0.28.1
 # API, but tests/test_eval.py skips rather than runs without sacrebleu.
 sacrebleu==2.6.0
 rouge-score==0.1.2
-nltk==3.10.3
+nltk==3.10.4

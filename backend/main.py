@@ -59,6 +59,10 @@ from security import (
     origin_allowed,
     require_admin_key,
     startup_warnings,
+    production_mode,
+    allow_legacy_avatar,
+    validate_production_config,
+    client_key,
 )
 from schemas import (
     TextInput,
@@ -88,7 +92,7 @@ CISLR_VIDEOS_DIR = _paths.cislr_videos_dir
 VRM_MODEL_PATH = _paths.vrm_model
 
 # Baked avatar animations authored in Unity (per-frame bone rotation JSON).
-# Served to the three.js web player at runtime. Bake with
+# Served to the Unity WebGL player at runtime. Bake with
 # Tools > ISL > Bake Sign Animations in the Unity Editor.
 ANIMATIONS_DIR = BACKEND_DIR / "animations"
 
@@ -124,14 +128,37 @@ SIMILARITY_MATCH_THRESHOLD = EXTRACTIVE_MATCH_THRESHOLD
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    validate_production_config()
+    # Production startup proves real inference assets, not just directory names.
+    app.state.production_models = {}
+    if production_mode():
+        from rag import search as check_retrieval
+        from gloss_generator import load_model as check_t5
+        from mt import load_model as check_mt
+        from stt import get_model as check_stt
+        for name, fn in [
+            ("rag_encoder", lambda: bool(check_retrieval("hello", top_k=1))),
+            ("t5_model", check_t5),
+            ("hindi_model", check_mt),
+            ("speech_model", check_stt),
+        ]:
+            try:
+                app.state.production_models[name] = bool(await _run_sync(fn))
+            except Exception:
+                app.state.production_models[name] = False
+            if not app.state.production_models[name]:
+                raise RuntimeError(f"Required production model failed: {name}")
     try:
         async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
+            if not production_mode():
+                await conn.run_sync(Base.metadata.create_all)
         print("[Startup] Database tables created/verified.")
     except Exception as e:
-        print(f"[Startup] Database not available: {e}")
+        print(f"[Startup] Database not available: {type(e).__name__}")
+        if production_mode():
+            raise RuntimeError("Production database is not reachable") from None
         print("[Startup] Running without database - translations won't be persisted.")
-    if os.environ.get("ISL_WARMUP_MODELS", "1") != "0":
+    if not production_mode() and os.environ.get("ISL_WARMUP_MODELS", "1") != "0":
         try:
             async def prefetch():
                 loop = asyncio.get_running_loop()
@@ -184,7 +211,7 @@ async def lifespan(app: FastAPI):
     # 10-20 s on a CPU box. Failure is non-fatal - the request path loads the
     # model lazily.
     stt_warmup_task = None
-    if os.environ.get("ISL_WARMUP_STT", "0") != "0":
+    if not production_mode() and os.environ.get("ISL_WARMUP_STT", "0") != "0":
         async def warm_stt():
             try:
                 from stt import get_model as _get_stt_model
@@ -204,6 +231,7 @@ async def lifespan(app: FastAPI):
 
     if stt_warmup_task is not None:
         stt_warmup_task.cancel()
+    await engine.dispose()
 
 # =====================================================
 # APP SETUP
@@ -733,8 +761,27 @@ def clamp_top_k(top_k) -> int:
     return max(1, min(value, 20))
 
 
+# Limit simultaneous model work in the single production worker. Release the
+# slot only when the actual blocking inference completes, including if a
+# client disconnects while it is running.
+_inference_slots = asyncio.Semaphore(2)
+
+
 async def _run_sync(fn, *args):
-    return await asyncio.get_running_loop().run_in_executor(None, fn, *args)
+    loop = asyncio.get_running_loop()
+    if not production_mode():
+        return await loop.run_in_executor(None, fn, *args)
+    try:
+        await asyncio.wait_for(_inference_slots.acquire(), timeout=20)
+    except TimeoutError:
+        raise HTTPException(status_code=503, detail="Translation service busy; retry shortly") from None
+    try:
+        future = loop.run_in_executor(None, fn, *args)
+    except Exception:
+        _inference_slots.release()
+        raise
+    future.add_done_callback(lambda _: _inference_slots.release())
+    return await asyncio.shield(future)
 
 
 async def _read_upload_capped(file: UploadFile) -> bytes:
@@ -1528,6 +1575,9 @@ class ConnectionManager:
         return await self._accept(websocket, self.frontend_connections)
 
     async def connect_avatar(self, websocket: WebSocket) -> bool:
+        if not allow_legacy_avatar():
+            await websocket.close(code=1008)
+            return False
         return await self._accept(websocket, self.avatar_connections)
 
     def disconnect_frontend(self, websocket: WebSocket):
@@ -1539,6 +1589,8 @@ class ConnectionManager:
             self.avatar_connections.remove(websocket)
 
     async def broadcast_to_avatars(self, data: dict):
+        if not allow_legacy_avatar():
+            return
         for connection in self.avatar_connections[:]:
             try:
                 await connection.send_json(data)
@@ -1546,6 +1598,7 @@ class ConnectionManager:
                 self.avatar_connections.remove(connection)
 
 ws_manager = ConnectionManager()
+_ws_rate_limiter = RateLimitMiddleware(None)
 
 # =====================================================
 # REST ROUTES
@@ -1667,7 +1720,7 @@ async def ready():
         checks["database"] = True
     except Exception as e:
         checks["database"] = False
-        detail["database_error"] = str(e) or type(e).__name__
+        detail["database_error"] = type(e).__name__
 
     mapping = load_mapping()
     checks["sentence_mapping"] = len(mapping) > 0
@@ -1679,12 +1732,17 @@ async def ready():
     checks["landmarks"] = landmark_files > 0
     detail["landmark_files"] = landmark_files
 
-    checks["animations"] = ANIMATIONS_DIR.exists()
-    checks["vrm_model"] = VRM_MODEL_PATH.exists()
+    checks["animations"] = (ANIMATIONS_DIR / "anim_rest.json").is_file() and any(ANIMATIONS_DIR.glob("anim_gloss_*.json"))
+    checks["vrm_model"] = VRM_MODEL_PATH.is_file()
 
     require_models = os.environ.get("ISL_REQUIRE_MODELS", "1") != "0"
     model_ok = is_model_available()
     checks["t5_model"] = model_ok if require_models else True
+    if production_mode():
+        for name in ("rag_encoder", "t5_model", "hindi_model", "speech_model"):
+            checks[name] = getattr(app.state, "production_models", {}).get(name, False)
+        # The full release must contain every canonical sentence bake/token.
+        checks["canonical_gloss_coverage"] = not gloss_bake_coverage()["missing_glosses"]
     detail["t5_model_required"] = require_models
     detail["t5_model_available"] = model_ok
 
@@ -1900,6 +1958,8 @@ async def submit_rating(payload: RatingInput):
     This records exactly what was rated (input, glosses, method, RAG mode).
     It never invents a score: until a reviewer submits, the table stays empty.
     """
+    if production_mode() and os.environ.get("ISL_ENABLE_PUBLIC_RATINGS", "0") != "1":
+        raise HTTPException(status_code=403, detail="Public feedback is disabled")
     try:
         from models import HumanRating
 
@@ -2017,9 +2077,9 @@ def get_sentences():
 
 
 @app.get("/api/search")
-def search_sentences(q: str = Query(..., min_length=1, max_length=500), top_k: int = Query(5, ge=1, le=20)):
+async def search_sentences(q: str = Query(..., min_length=1, max_length=500), top_k: int = Query(5, ge=1, le=20)):
     from rag import search
-    results = search(q, top_k=top_k)
+    results = await _run_sync(search, q, top_k)
     return {"query": q, "results": results}
 
 
@@ -2031,9 +2091,15 @@ def search_sentences(q: str = Query(..., min_length=1, max_length=500), top_k: i
 async def pipeline_websocket(websocket: WebSocket):
     if not await ws_manager.connect_frontend(websocket):
         return
+    limiter = _ws_rate_limiter
     try:
         while True:
             raw = await websocket.receive_json()
+            if limiter.check(client_key(websocket)):
+                await websocket.send_json({"stage": "complete", "status": "error",
+                    "result": {"error": "Too many requests; wait a minute and retry."}})
+                await websocket.close(code=1008)
+                return
 
             if not isinstance(raw, dict):
                 problem = "Invalid message"
@@ -2247,6 +2313,8 @@ async def pipeline_websocket(websocket: WebSocket):
                         "landmark_file": result.get("landmark_file"),
                         "landmark_url": result.get("landmark_url"),
                         "method": result.get("method"),
+                        "rag_mode": result.get("rag_mode"),
+                        "context_examples": result.get("context_examples"),
                         "animation": result.get("animation"),
                         "animation_url": result.get("animation_url"),
                         "animation_clips": result.get("animation_clips"),
@@ -2290,6 +2358,7 @@ async def pipeline_websocket(websocket: WebSocket):
                 # reduced to its type so internal paths/hosts stay server-side.
                 message = (
                     str(e) if isinstance(e, ValueError)
+                    else str(e.detail) if isinstance(e, HTTPException)
                     else f"Pipeline failed ({type(e).__name__})"
                 )
                 await websocket.send_json({

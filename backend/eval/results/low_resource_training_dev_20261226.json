@@ -1,0 +1,2038 @@
+{
+  "status": "development_only",
+  "epochs": 2.0,
+  "test_used": false,
+  "seed": 42,
+  "results": {
+    "random_18": {
+      "stats": {
+        "rows": 162,
+        "train_sources": 18,
+        "strategy": "random",
+        "seed": 42
+      },
+      "summary": {
+        "off": {
+          "n": 14,
+          "bleu": {
+            "bleu": 84.49,
+            "precisions": [
+              97.56,
+              92.59,
+              85.71,
+              80.0
+            ],
+            "brevity_penalty": 0.952,
+            "hyp_len": 41,
+            "ref_len": 43
+          },
+          "rouge_l": {
+            "rougeL_f1_mean": 0.9374,
+            "n": 14
+          },
+          "exact": 10,
+          "exact_rate": 0.7142857142857143,
+          "gloss_error_rate": 0.09302325581395349,
+          "mean_ms": 482.8787928573937,
+          "fallbacks": 0
+        },
+        "dense": {
+          "n": 14,
+          "bleu": {
+            "bleu": 92.77,
+            "precisions": [
+              100.0,
+              100.0,
+              100.0,
+              100.0
+            ],
+            "brevity_penalty": 0.928,
+            "hyp_len": 40,
+            "ref_len": 43
+          },
+          "rouge_l": {
+            "rougeL_f1_mean": 0.9517,
+            "n": 14
+          },
+          "exact": 11,
+          "exact_rate": 0.7857142857142857,
+          "gloss_error_rate": 0.06976744186046512,
+          "mean_ms": 533.3907785713693,
+          "fallbacks": 0
+        },
+        "selective": {
+          "n": 14,
+          "bleu": {
+            "bleu": 97.65,
+            "precisions": [
+              100.0,
+              100.0,
+              100.0,
+              100.0
+            ],
+            "brevity_penalty": 0.976,
+            "hyp_len": 42,
+            "ref_len": 43
+          },
+          "rouge_l": {
+            "rougeL_f1_mean": 0.9762,
+            "n": 14
+          },
+          "exact": 13,
+          "exact_rate": 0.9285714285714286,
+          "gloss_error_rate": 0.023255813953488372,
+          "mean_ms": 516.8378071427599,
+          "fallbacks": 0
+        }
+      },
+      "records": {
+        "off": [
+          {
+            "sentence": "are you free today",
+            "reference": "TODAY YOU FREE",
+            "hypothesis": "TODAY YOU FREE",
+            "method": "t5",
+            "ms": 542.127900000196,
+            "context": []
+          },
+          {
+            "sentence": "can i help you",
+            "reference": "I YOU HELP",
+            "hypothesis": "YOU HELP",
+            "method": "t5",
+            "ms": 392.04310000059195,
+            "context": []
+          },
+          {
+            "sentence": "can you repeat that please",
+            "reference": "YOU PLEASE REPEAT",
+            "hypothesis": "PLEASE REPEAT",
+            "method": "t5",
+            "ms": 534.1124999977183,
+            "context": []
+          },
+          {
+            "sentence": "comb your hair",
+            "reference": "YOU HAIR COMB",
+            "hypothesis": "YOU HAIR YOU COMB",
+            "method": "t5",
+            "ms": 394.7939000026963,
+            "context": []
+          },
+          {
+            "sentence": "do not hurt me",
+            "reference": "ME HURT NOT",
+            "hypothesis": "ME HURT NOT",
+            "method": "t5",
+            "ms": 407.9044999998587,
+            "context": []
+          },
+          {
+            "sentence": "do not take it to the heart",
+            "reference": "IT HEART TAKE NOT",
+            "hypothesis": "IT HEART TAKE NOT",
+            "method": "t5",
+            "ms": 602.1283000009134,
+            "context": []
+          },
+          {
+            "sentence": "he would be coming today",
+            "reference": "TODAY HE COME",
+            "hypothesis": "TODAY HE COME",
+            "method": "t5",
+            "ms": 672.7740999995149,
+            "context": []
+          },
+          {
+            "sentence": "how are things",
+            "reference": "THINGS HOW",
+            "hypothesis": "THINGS HOW",
+            "method": "t5",
+            "ms": 577.8638000010687,
+            "context": []
+          },
+          {
+            "sentence": "how can i trust you",
+            "reference": "I YOU TRUST HOW",
+            "hypothesis": "I YOU TRUST HOW",
+            "method": "t5",
+            "ms": 438.5937000006379,
+            "context": []
+          },
+          {
+            "sentence": "i am not really sure",
+            "reference": "I SURE NOT",
+            "hypothesis": "I SURE NOT",
+            "method": "t5",
+            "ms": 495.7954999990761,
+            "context": []
+          },
+          {
+            "sentence": "i am tired",
+            "reference": "I TIRED",
+            "hypothesis": "I TIRED",
+            "method": "t5",
+            "ms": 371.09720000080415,
+            "context": []
+          },
+          {
+            "sentence": "we are all with you",
+            "reference": "WE ALL WITH YOU",
+            "hypothesis": "WE ALL WITH YOU",
+            "method": "t5",
+            "ms": 356.6045000006852,
+            "context": []
+          },
+          {
+            "sentence": "what do you want to become",
+            "reference": "YOU WANT BECOME WHAT",
+            "hypothesis": "YOU WANT BECOME WHAT",
+            "method": "t5",
+            "ms": 570.4168000011123,
+            "context": []
+          },
+          {
+            "sentence": "you are welcome",
+            "reference": "YOU WELCOME",
+            "hypothesis": "WELCOME",
+            "method": "t5",
+            "ms": 404.04729999863775,
+            "context": []
+          }
+        ],
+        "dense": [
+          {
+            "sentence": "are you free today",
+            "reference": "TODAY YOU FREE",
+            "hypothesis": "TODAY YOU FREE",
+            "method": "t5_context",
+            "ms": 519.3169000012858,
+            "context": [
+              "do you need something",
+              "what are you doing"
+            ]
+          },
+          {
+            "sentence": "can i help you",
+            "reference": "I YOU HELP",
+            "hypothesis": "I YOU HELP",
+            "method": "t5_context",
+            "ms": 523.9400999998907,
+            "context": [
+              "do you need something",
+              "try to understand"
+            ]
+          },
+          {
+            "sentence": "can you repeat that please",
+            "reference": "YOU PLEASE REPEAT",
+            "hypothesis": "YOU PLEASE REPEAT",
+            "method": "t5_context",
+            "ms": 552.6602999998431,
+            "context": [
+              "shall we go outside",
+              "i am crying"
+            ]
+          },
+          {
+            "sentence": "comb your hair",
+            "reference": "YOU HAIR COMB",
+            "hypothesis": "HAIR COMB",
+            "method": "t5_context",
+            "ms": 469.8212000002968,
+            "context": [
+              "take care of yourself",
+              "what are you doing"
+            ]
+          },
+          {
+            "sentence": "do not hurt me",
+            "reference": "ME HURT NOT",
+            "hypothesis": "ME HURT NOT",
+            "method": "t5_context",
+            "ms": 437.52150000000256,
+            "context": [
+              "do not abuse him",
+              "i am crying"
+            ]
+          },
+          {
+            "sentence": "do not take it to the heart",
+            "reference": "IT HEART TAKE NOT",
+            "hypothesis": "IT HEART TAKE NOT",
+            "method": "t5_context",
+            "ms": 659.5086000015726,
+            "context": [
+              "i am in dilemma what to do",
+              "do not abuse him"
+            ]
+          },
+          {
+            "sentence": "he would be coming today",
+            "reference": "TODAY HE COME",
+            "hypothesis": "TODAY HE COME",
+            "method": "t5_context",
+            "ms": 775.041600001714,
+            "context": [
+              "let him take time",
+              "shall we go outside"
+            ]
+          },
+          {
+            "sentence": "how are things",
+            "reference": "THINGS HOW",
+            "hypothesis": "THINGS HOW",
+            "method": "t5_context",
+            "ms": 622.7098000017577,
+            "context": [
+              "what are you doing",
+              "i enjoyed a lot"
+            ]
+          },
+          {
+            "sentence": "how can i trust you",
+            "reference": "I YOU TRUST HOW",
+            "hypothesis": "I YOU TRUST HOW",
+            "method": "t5_context",
+            "ms": 515.0889999968058,
+            "context": [
+              "you are bad",
+              "how old are you"
+            ]
+          },
+          {
+            "sentence": "i am not really sure",
+            "reference": "I SURE NOT",
+            "hypothesis": "I SURE NOT",
+            "method": "t5_context",
+            "ms": 614.0572000003885,
+            "context": [
+              "how old are you",
+              "how dare you"
+            ]
+          },
+          {
+            "sentence": "i am tired",
+            "reference": "I TIRED",
+            "hypothesis": "I TIRED",
+            "method": "t5_context",
+            "ms": 317.7073000006203,
+            "context": [
+              "i am crying",
+              "i am feeling cold"
+            ]
+          },
+          {
+            "sentence": "we are all with you",
+            "reference": "WE ALL WITH YOU",
+            "hypothesis": "ALL WITH YOU",
+            "method": "t5_context",
+            "ms": 368.18529999800376,
+            "context": [
+              "i am crying",
+              "shall we go outside"
+            ]
+          },
+          {
+            "sentence": "what do you want to become",
+            "reference": "YOU WANT BECOME WHAT",
+            "hypothesis": "YOU WANT BECOME WHAT",
+            "method": "t5_context",
+            "ms": 584.2531999987841,
+            "context": [
+              "try to understand",
+              "what are you doing"
+            ]
+          },
+          {
+            "sentence": "you are welcome",
+            "reference": "YOU WELCOME",
+            "hypothesis": "WELCOME",
+            "method": "t5_context",
+            "ms": 507.658899998205,
+            "context": [
+              "thank you so much",
+              "i really appreciate it"
+            ]
+          }
+        ],
+        "selective": [
+          {
+            "sentence": "are you free today",
+            "reference": "TODAY YOU FREE",
+            "hypothesis": "TODAY YOU FREE",
+            "method": "t5_context",
+            "ms": 439.9697999979253,
+            "context": [
+              "do you need something",
+              "shall we go outside"
+            ]
+          },
+          {
+            "sentence": "can i help you",
+            "reference": "I YOU HELP",
+            "hypothesis": "I YOU HELP",
+            "method": "t5_context",
+            "ms": 486.1306999991939,
+            "context": [
+              "do you need something",
+              "shall we go outside"
+            ]
+          },
+          {
+            "sentence": "can you repeat that please",
+            "reference": "YOU PLEASE REPEAT",
+            "hypothesis": "YOU PLEASE REPEAT",
+            "method": "t5_context",
+            "ms": 616.8213999990257,
+            "context": [
+              "shall we go outside",
+              "do you need something"
+            ]
+          },
+          {
+            "sentence": "comb your hair",
+            "reference": "YOU HAIR COMB",
+            "hypothesis": "YOU HAIR COMB",
+            "method": "t5_context",
+            "ms": 400.45760000066366,
+            "context": [
+              "take care of yourself",
+              "try to understand"
+            ]
+          },
+          {
+            "sentence": "do not hurt me",
+            "reference": "ME HURT NOT",
+            "hypothesis": "ME HURT NOT",
+            "method": "t5_context",
+            "ms": 445.7973000025959,
+            "context": [
+              "do not abuse him"
+            ]
+          },
+          {
+            "sentence": "do not take it to the heart",
+            "reference": "IT HEART TAKE NOT",
+            "hypothesis": "IT HEART TAKE NOT",
+            "method": "t5_context",
+            "ms": 658.9621999992232,
+            "context": [
+              "do not abuse him"
+            ]
+          },
+          {
+            "sentence": "he would be coming today",
+            "reference": "TODAY HE COME",
+            "hypothesis": "TODAY HE COME",
+            "method": "t5_context",
+            "ms": 816.6280000004917,
+            "context": [
+              "let him take time",
+              "i am crying"
+            ]
+          },
+          {
+            "sentence": "how are things",
+            "reference": "THINGS HOW",
+            "hypothesis": "THINGS HOW",
+            "method": "t5_context",
+            "ms": 548.6625999983517,
+            "context": [
+              "what are you doing",
+              "how old are you"
+            ]
+          },
+          {
+            "sentence": "how can i trust you",
+            "reference": "I YOU TRUST HOW",
+            "hypothesis": "I YOU TRUST HOW",
+            "method": "t5_context",
+            "ms": 511.46280000102706,
+            "context": [
+              "how old are you",
+              "i am in dilemma what to do"
+            ]
+          },
+          {
+            "sentence": "i am not really sure",
+            "reference": "I SURE NOT",
+            "hypothesis": "I SURE NOT",
+            "method": "t5",
+            "ms": 489.20519999956014,
+            "context": []
+          },
+          {
+            "sentence": "i am tired",
+            "reference": "I TIRED",
+            "hypothesis": "I TIRED",
+            "method": "t5_context",
+            "ms": 324.80260000011185,
+            "context": [
+              "i am crying",
+              "i am feeling cold"
+            ]
+          },
+          {
+            "sentence": "we are all with you",
+            "reference": "WE ALL WITH YOU",
+            "hypothesis": "WE ALL WITH YOU",
+            "method": "t5_context",
+            "ms": 403.05540000190376,
+            "context": [
+              "i am crying",
+              "i am so sorry to hear that"
+            ]
+          },
+          {
+            "sentence": "what do you want to become",
+            "reference": "YOU WANT BECOME WHAT",
+            "hypothesis": "YOU WANT BECOME WHAT",
+            "method": "t5_context",
+            "ms": 628.1522999997833,
+            "context": [
+              "what are you doing",
+              "how old are you"
+            ]
+          },
+          {
+            "sentence": "you are welcome",
+            "reference": "YOU WELCOME",
+            "hypothesis": "WELCOME",
+            "method": "t5_context",
+            "ms": 465.62139999878127,
+            "context": [
+              "thank you so much",
+              "i really appreciate it"
+            ]
+          }
+        ]
+      }
+    },
+    "selective_18": {
+      "stats": {
+        "rows": 162,
+        "train_sources": 18,
+        "strategy": "selective",
+        "seed": 42
+      },
+      "summary": {
+        "off": {
+          "n": 14,
+          "bleu": {
+            "bleu": 84.49,
+            "precisions": [
+              97.56,
+              92.59,
+              85.71,
+              80.0
+            ],
+            "brevity_penalty": 0.952,
+            "hyp_len": 41,
+            "ref_len": 43
+          },
+          "rouge_l": {
+            "rougeL_f1_mean": 0.9374,
+            "n": 14
+          },
+          "exact": 10,
+          "exact_rate": 0.7142857142857143,
+          "gloss_error_rate": 0.09302325581395349,
+          "mean_ms": 481.31199285671755,
+          "fallbacks": 0
+        },
+        "dense": {
+          "n": 14,
+          "bleu": {
+            "bleu": 90.25,
+            "precisions": [
+              100.0,
+              100.0,
+              100.0,
+              100.0
+            ],
+            "brevity_penalty": 0.903,
+            "hyp_len": 39,
+            "ref_len": 43
+          },
+          "rouge_l": {
+            "rougeL_f1_mean": 0.9374,
+            "n": 14
+          },
+          "exact": 10,
+          "exact_rate": 0.7142857142857143,
+          "gloss_error_rate": 0.09302325581395349,
+          "mean_ms": 503.6553499999822,
+          "fallbacks": 0
+        },
+        "selective": {
+          "n": 14,
+          "bleu": {
+            "bleu": 90.25,
+            "precisions": [
+              100.0,
+              100.0,
+              100.0,
+              100.0
+            ],
+            "brevity_penalty": 0.903,
+            "hyp_len": 39,
+            "ref_len": 43
+          },
+          "rouge_l": {
+            "rougeL_f1_mean": 0.9374,
+            "n": 14
+          },
+          "exact": 10,
+          "exact_rate": 0.7142857142857143,
+          "gloss_error_rate": 0.09302325581395349,
+          "mean_ms": 522.7015357135575,
+          "fallbacks": 0
+        }
+      },
+      "records": {
+        "off": [
+          {
+            "sentence": "are you free today",
+            "reference": "TODAY YOU FREE",
+            "hypothesis": "TODAY YOU FREE",
+            "method": "t5",
+            "ms": 440.9756000022753,
+            "context": []
+          },
+          {
+            "sentence": "can i help you",
+            "reference": "I YOU HELP",
+            "hypothesis": "YOU HELP",
+            "method": "t5",
+            "ms": 409.19690000009723,
+            "context": []
+          },
+          {
+            "sentence": "can you repeat that please",
+            "reference": "YOU PLEASE REPEAT",
+            "hypothesis": "PLEASE REPEAT",
+            "method": "t5",
+            "ms": 518.1209000002127,
+            "context": []
+          },
+          {
+            "sentence": "comb your hair",
+            "reference": "YOU HAIR COMB",
+            "hypothesis": "YOU HAIR YOU COMB",
+            "method": "t5",
+            "ms": 432.8455999966536,
+            "context": []
+          },
+          {
+            "sentence": "do not hurt me",
+            "reference": "ME HURT NOT",
+            "hypothesis": "ME HURT NOT",
+            "method": "t5",
+            "ms": 400.8888999996998,
+            "context": []
+          },
+          {
+            "sentence": "do not take it to the heart",
+            "reference": "IT HEART TAKE NOT",
+            "hypothesis": "IT HEART TAKE NOT",
+            "method": "t5",
+            "ms": 623.7564999973984,
+            "context": []
+          },
+          {
+            "sentence": "he would be coming today",
+            "reference": "TODAY HE COME",
+            "hypothesis": "TODAY HE COME",
+            "method": "t5",
+            "ms": 678.2724000004237,
+            "context": []
+          },
+          {
+            "sentence": "how are things",
+            "reference": "THINGS HOW",
+            "hypothesis": "THINGS HOW",
+            "method": "t5",
+            "ms": 556.5126000001328,
+            "context": []
+          },
+          {
+            "sentence": "how can i trust you",
+            "reference": "I YOU TRUST HOW",
+            "hypothesis": "I YOU TRUST HOW",
+            "method": "t5",
+            "ms": 460.9042000010959,
+            "context": []
+          },
+          {
+            "sentence": "i am not really sure",
+            "reference": "I SURE NOT",
+            "hypothesis": "I SURE NOT",
+            "method": "t5",
+            "ms": 503.99430000106804,
+            "context": []
+          },
+          {
+            "sentence": "i am tired",
+            "reference": "I TIRED",
+            "hypothesis": "I TIRED",
+            "method": "t5",
+            "ms": 380.03919999755453,
+            "context": []
+          },
+          {
+            "sentence": "we are all with you",
+            "reference": "WE ALL WITH YOU",
+            "hypothesis": "WE ALL WITH YOU",
+            "method": "t5",
+            "ms": 353.99929999766755,
+            "context": []
+          },
+          {
+            "sentence": "what do you want to become",
+            "reference": "YOU WANT BECOME WHAT",
+            "hypothesis": "YOU WANT BECOME WHAT",
+            "method": "t5",
+            "ms": 555.7926999972551,
+            "context": []
+          },
+          {
+            "sentence": "you are welcome",
+            "reference": "YOU WELCOME",
+            "hypothesis": "WELCOME",
+            "method": "t5",
+            "ms": 423.0688000025111,
+            "context": []
+          }
+        ],
+        "dense": [
+          {
+            "sentence": "are you free today",
+            "reference": "TODAY YOU FREE",
+            "hypothesis": "TODAY YOU FREE",
+            "method": "t5_context",
+            "ms": 441.20660000044154,
+            "context": [
+              "do you need something",
+              "what are you doing"
+            ]
+          },
+          {
+            "sentence": "can i help you",
+            "reference": "I YOU HELP",
+            "hypothesis": "YOU HELP",
+            "method": "t5_context",
+            "ms": 450.8803999997326,
+            "context": [
+              "do you need something",
+              "try to understand"
+            ]
+          },
+          {
+            "sentence": "can you repeat that please",
+            "reference": "YOU PLEASE REPEAT",
+            "hypothesis": "YOU PLEASE REPEAT",
+            "method": "t5_context",
+            "ms": 531.1909000010928,
+            "context": [
+              "shall we go outside",
+              "i am crying"
+            ]
+          },
+          {
+            "sentence": "comb your hair",
+            "reference": "YOU HAIR COMB",
+            "hypothesis": "HAIR COMB",
+            "method": "t5_context",
+            "ms": 405.6563999984064,
+            "context": [
+              "take care of yourself",
+              "what are you doing"
+            ]
+          },
+          {
+            "sentence": "do not hurt me",
+            "reference": "ME HURT NOT",
+            "hypothesis": "ME HURT NOT",
+            "method": "t5_context",
+            "ms": 475.3478999991785,
+            "context": [
+              "do not abuse him",
+              "i am crying"
+            ]
+          },
+          {
+            "sentence": "do not take it to the heart",
+            "reference": "IT HEART TAKE NOT",
+            "hypothesis": "IT HEART TAKE NOT",
+            "method": "t5_context",
+            "ms": 658.4665000009409,
+            "context": [
+              "i am in dilemma what to do",
+              "do not abuse him"
+            ]
+          },
+          {
+            "sentence": "he would be coming today",
+            "reference": "TODAY HE COME",
+            "hypothesis": "TODAY HE COME",
+            "method": "t5_context",
+            "ms": 765.8738999998604,
+            "context": [
+              "let him take time",
+              "shall we go outside"
+            ]
+          },
+          {
+            "sentence": "how are things",
+            "reference": "THINGS HOW",
+            "hypothesis": "THINGS HOW",
+            "method": "t5_context",
+            "ms": 602.9363999987254,
+            "context": [
+              "what are you doing",
+              "i enjoyed a lot"
+            ]
+          },
+          {
+            "sentence": "how can i trust you",
+            "reference": "I YOU TRUST HOW",
+            "hypothesis": "I YOU TRUST HOW",
+            "method": "t5_context",
+            "ms": 488.68729999958305,
+            "context": [
+              "you are bad",
+              "how old are you"
+            ]
+          },
+          {
+            "sentence": "i am not really sure",
+            "reference": "I SURE NOT",
+            "hypothesis": "I SURE NOT",
+            "method": "t5_context",
+            "ms": 495.3304999980901,
+            "context": [
+              "how old are you",
+              "how dare you"
+            ]
+          },
+          {
+            "sentence": "i am tired",
+            "reference": "I TIRED",
+            "hypothesis": "I TIRED",
+            "method": "t5_context",
+            "ms": 354.93440000209375,
+            "context": [
+              "i am crying",
+              "i am feeling cold"
+            ]
+          },
+          {
+            "sentence": "we are all with you",
+            "reference": "WE ALL WITH YOU",
+            "hypothesis": "ALL WITH YOU",
+            "method": "t5_context",
+            "ms": 383.47259999864036,
+            "context": [
+              "i am crying",
+              "shall we go outside"
+            ]
+          },
+          {
+            "sentence": "what do you want to become",
+            "reference": "YOU WANT BECOME WHAT",
+            "hypothesis": "YOU WANT BECOME WHAT",
+            "method": "t5_context",
+            "ms": 576.3863000029232,
+            "context": [
+              "try to understand",
+              "what are you doing"
+            ]
+          },
+          {
+            "sentence": "you are welcome",
+            "reference": "YOU WELCOME",
+            "hypothesis": "WELCOME",
+            "method": "t5_context",
+            "ms": 420.8048000000417,
+            "context": [
+              "thank you so much",
+              "i really appreciate it"
+            ]
+          }
+        ],
+        "selective": [
+          {
+            "sentence": "are you free today",
+            "reference": "TODAY YOU FREE",
+            "hypothesis": "TODAY YOU FREE",
+            "method": "t5_context",
+            "ms": 562.0094999976573,
+            "context": [
+              "do you need something",
+              "shall we go outside"
+            ]
+          },
+          {
+            "sentence": "can i help you",
+            "reference": "I YOU HELP",
+            "hypothesis": "YOU HELP",
+            "method": "t5_context",
+            "ms": 484.5033000019612,
+            "context": [
+              "do you need something",
+              "shall we go outside"
+            ]
+          },
+          {
+            "sentence": "can you repeat that please",
+            "reference": "YOU PLEASE REPEAT",
+            "hypothesis": "YOU PLEASE REPEAT",
+            "method": "t5_context",
+            "ms": 596.6531000012765,
+            "context": [
+              "shall we go outside",
+              "do you need something"
+            ]
+          },
+          {
+            "sentence": "comb your hair",
+            "reference": "YOU HAIR COMB",
+            "hypothesis": "HAIR COMB",
+            "method": "t5_context",
+            "ms": 409.15769999992335,
+            "context": [
+              "take care of yourself",
+              "try to understand"
+            ]
+          },
+          {
+            "sentence": "do not hurt me",
+            "reference": "ME HURT NOT",
+            "hypothesis": "ME HURT NOT",
+            "method": "t5_context",
+            "ms": 410.09999999732827,
+            "context": [
+              "do not abuse him"
+            ]
+          },
+          {
+            "sentence": "do not take it to the heart",
+            "reference": "IT HEART TAKE NOT",
+            "hypothesis": "IT HEART TAKE NOT",
+            "method": "t5_context",
+            "ms": 624.534999999014,
+            "context": [
+              "do not abuse him"
+            ]
+          },
+          {
+            "sentence": "he would be coming today",
+            "reference": "TODAY HE COME",
+            "hypothesis": "TODAY HE COME",
+            "method": "t5_context",
+            "ms": 853.8423999998486,
+            "context": [
+              "let him take time",
+              "i am crying"
+            ]
+          },
+          {
+            "sentence": "how are things",
+            "reference": "THINGS HOW",
+            "hypothesis": "THINGS HOW",
+            "method": "t5_context",
+            "ms": 605.8983000002627,
+            "context": [
+              "what are you doing",
+              "how old are you"
+            ]
+          },
+          {
+            "sentence": "how can i trust you",
+            "reference": "I YOU TRUST HOW",
+            "hypothesis": "I YOU TRUST HOW",
+            "method": "t5_context",
+            "ms": 536.3956000001053,
+            "context": [
+              "how old are you",
+              "i am in dilemma what to do"
+            ]
+          },
+          {
+            "sentence": "i am not really sure",
+            "reference": "I SURE NOT",
+            "hypothesis": "I SURE NOT",
+            "method": "t5",
+            "ms": 462.6446999973268,
+            "context": []
+          },
+          {
+            "sentence": "i am tired",
+            "reference": "I TIRED",
+            "hypothesis": "I TIRED",
+            "method": "t5_context",
+            "ms": 315.41250000009313,
+            "context": [
+              "i am crying",
+              "i am feeling cold"
+            ]
+          },
+          {
+            "sentence": "we are all with you",
+            "reference": "WE ALL WITH YOU",
+            "hypothesis": "ALL WITH YOU",
+            "method": "t5_context",
+            "ms": 384.68059999649995,
+            "context": [
+              "i am crying",
+              "i am so sorry to hear that"
+            ]
+          },
+          {
+            "sentence": "what do you want to become",
+            "reference": "YOU WANT BECOME WHAT",
+            "hypothesis": "YOU WANT BECOME WHAT",
+            "method": "t5_context",
+            "ms": 640.5343999977049,
+            "context": [
+              "what are you doing",
+              "how old are you"
+            ]
+          },
+          {
+            "sentence": "you are welcome",
+            "reference": "YOU WELCOME",
+            "hypothesis": "WELCOME",
+            "method": "t5_context",
+            "ms": 431.4544000008027,
+            "context": [
+              "thank you so much",
+              "i really appreciate it"
+            ]
+          }
+        ]
+      }
+    },
+    "selective_36": {
+      "stats": {
+        "rows": 330,
+        "train_sources": 36,
+        "strategy": "selective",
+        "seed": 42
+      },
+      "summary": {
+        "off": {
+          "n": 14,
+          "bleu": {
+            "bleu": 89.11,
+            "precisions": [
+              97.67,
+              93.1,
+              86.67,
+              80.0
+            ],
+            "brevity_penalty": 1.0,
+            "hyp_len": 43,
+            "ref_len": 43
+          },
+          "rouge_l": {
+            "rougeL_f1_mean": 0.9755,
+            "n": 14
+          },
+          "exact": 12,
+          "exact_rate": 0.8571428571428571,
+          "gloss_error_rate": 0.046511627906976744,
+          "mean_ms": 498.1897142856074,
+          "fallbacks": 0
+        },
+        "dense": {
+          "n": 14,
+          "bleu": {
+            "bleu": 89.39,
+            "precisions": [
+              97.73,
+              93.33,
+              87.5,
+              80.0
+            ],
+            "brevity_penalty": 1.0,
+            "hyp_len": 44,
+            "ref_len": 43
+          },
+          "rouge_l": {
+            "rougeL_f1_mean": 0.9898,
+            "n": 14
+          },
+          "exact": 13,
+          "exact_rate": 0.9285714285714286,
+          "gloss_error_rate": 0.023255813953488372,
+          "mean_ms": 531.7534571438175,
+          "fallbacks": 0
+        },
+        "selective": {
+          "n": 14,
+          "bleu": {
+            "bleu": 100.0,
+            "precisions": [
+              100.0,
+              100.0,
+              100.0,
+              100.0
+            ],
+            "brevity_penalty": 1.0,
+            "hyp_len": 43,
+            "ref_len": 43
+          },
+          "rouge_l": {
+            "rougeL_f1_mean": 1.0,
+            "n": 14
+          },
+          "exact": 14,
+          "exact_rate": 1.0,
+          "gloss_error_rate": 0.0,
+          "mean_ms": 511.3330928569277,
+          "fallbacks": 0
+        }
+      },
+      "records": {
+        "off": [
+          {
+            "sentence": "are you free today",
+            "reference": "TODAY YOU FREE",
+            "hypothesis": "TODAY YOU FREE",
+            "method": "t5",
+            "ms": 488.4214999983669,
+            "context": []
+          },
+          {
+            "sentence": "can i help you",
+            "reference": "I YOU HELP",
+            "hypothesis": "I YOU HELP",
+            "method": "t5",
+            "ms": 491.190299999289,
+            "context": []
+          },
+          {
+            "sentence": "can you repeat that please",
+            "reference": "YOU PLEASE REPEAT",
+            "hypothesis": "PLEASE REPEAT",
+            "method": "t5",
+            "ms": 504.251899998053,
+            "context": []
+          },
+          {
+            "sentence": "comb your hair",
+            "reference": "YOU HAIR COMB",
+            "hypothesis": "YOU HAIR YOU COMB",
+            "method": "t5",
+            "ms": 425.4524999996647,
+            "context": []
+          },
+          {
+            "sentence": "do not hurt me",
+            "reference": "ME HURT NOT",
+            "hypothesis": "ME HURT NOT",
+            "method": "t5",
+            "ms": 493.8070999996853,
+            "context": []
+          },
+          {
+            "sentence": "do not take it to the heart",
+            "reference": "IT HEART TAKE NOT",
+            "hypothesis": "IT HEART TAKE NOT",
+            "method": "t5",
+            "ms": 608.1534999975702,
+            "context": []
+          },
+          {
+            "sentence": "he would be coming today",
+            "reference": "TODAY HE COME",
+            "hypothesis": "TODAY HE COME",
+            "method": "t5",
+            "ms": 647.9980000003707,
+            "context": []
+          },
+          {
+            "sentence": "how are things",
+            "reference": "THINGS HOW",
+            "hypothesis": "THINGS HOW",
+            "method": "t5",
+            "ms": 552.8484000024037,
+            "context": []
+          },
+          {
+            "sentence": "how can i trust you",
+            "reference": "I YOU TRUST HOW",
+            "hypothesis": "I YOU TRUST HOW",
+            "method": "t5",
+            "ms": 448.21439999941504,
+            "context": []
+          },
+          {
+            "sentence": "i am not really sure",
+            "reference": "I SURE NOT",
+            "hypothesis": "I SURE NOT",
+            "method": "t5",
+            "ms": 495.19040000086534,
+            "context": []
+          },
+          {
+            "sentence": "i am tired",
+            "reference": "I TIRED",
+            "hypothesis": "I TIRED",
+            "method": "t5",
+            "ms": 403.3629000005021,
+            "context": []
+          },
+          {
+            "sentence": "we are all with you",
+            "reference": "WE ALL WITH YOU",
+            "hypothesis": "WE ALL WITH YOU",
+            "method": "t5",
+            "ms": 361.2791000014113,
+            "context": []
+          },
+          {
+            "sentence": "what do you want to become",
+            "reference": "YOU WANT BECOME WHAT",
+            "hypothesis": "YOU WANT BECOME WHAT",
+            "method": "t5",
+            "ms": 555.3174000015133,
+            "context": []
+          },
+          {
+            "sentence": "you are welcome",
+            "reference": "YOU WELCOME",
+            "hypothesis": "YOU WELCOME",
+            "method": "t5",
+            "ms": 499.16859999939334,
+            "context": []
+          }
+        ],
+        "dense": [
+          {
+            "sentence": "are you free today",
+            "reference": "TODAY YOU FREE",
+            "hypothesis": "TODAY YOU FREE",
+            "method": "t5_context",
+            "ms": 517.7911999999196,
+            "context": [
+              "i am feeling bored",
+              "do you need something"
+            ]
+          },
+          {
+            "sentence": "can i help you",
+            "reference": "I YOU HELP",
+            "hypothesis": "I YOU HELP",
+            "method": "t5_context",
+            "ms": 502.78000000253087,
+            "context": [
+              "do you need something",
+              "what do you do"
+            ]
+          },
+          {
+            "sentence": "can you repeat that please",
+            "reference": "YOU PLEASE REPEAT",
+            "hypothesis": "YOU PLEASE REPEAT",
+            "method": "t5_context",
+            "ms": 534.6481999986281,
+            "context": [
+              "shall we go outside",
+              "do not make me angry"
+            ]
+          },
+          {
+            "sentence": "comb your hair",
+            "reference": "YOU HAIR COMB",
+            "hypothesis": "YOU HAIR YOU COMB",
+            "method": "t5_context",
+            "ms": 439.52449999778764,
+            "context": [
+              "what do you do",
+              "i am feeling bored"
+            ]
+          },
+          {
+            "sentence": "do not hurt me",
+            "reference": "ME HURT NOT",
+            "hypothesis": "ME HURT NOT",
+            "method": "t5_context",
+            "ms": 470.67729999980656,
+            "context": [
+              "do not make me angry",
+              "do not abuse him"
+            ]
+          },
+          {
+            "sentence": "do not take it to the heart",
+            "reference": "IT HEART TAKE NOT",
+            "hypothesis": "IT HEART TAKE NOT",
+            "method": "t5_context",
+            "ms": 713.5732999995525,
+            "context": [
+              "i am in dilemma what to do",
+              "do not abuse him"
+            ]
+          },
+          {
+            "sentence": "he would be coming today",
+            "reference": "TODAY HE COME",
+            "hypothesis": "TODAY HE COME",
+            "method": "t5_context",
+            "ms": 835.0223000015831,
+            "context": [
+              "let him take time",
+              "shall we go outside"
+            ]
+          },
+          {
+            "sentence": "how are things",
+            "reference": "THINGS HOW",
+            "hypothesis": "THINGS HOW",
+            "method": "t5_context",
+            "ms": 576.4664000016637,
+            "context": [
+              "what are you doing",
+              "i enjoyed a lot"
+            ]
+          },
+          {
+            "sentence": "how can i trust you",
+            "reference": "I YOU TRUST HOW",
+            "hypothesis": "I YOU TRUST HOW",
+            "method": "t5_context",
+            "ms": 502.05320000168285,
+            "context": [
+              "you are bad",
+              "you do anything, i do not care"
+            ]
+          },
+          {
+            "sentence": "i am not really sure",
+            "reference": "I SURE NOT",
+            "hypothesis": "I SURE NOT",
+            "method": "t5_context",
+            "ms": 478.1079000022146,
+            "context": [
+              "what do you think",
+              "i am really grateful"
+            ]
+          },
+          {
+            "sentence": "i am tired",
+            "reference": "I TIRED",
+            "hypothesis": "I TIRED",
+            "method": "t5_context",
+            "ms": 355.62819999904605,
+            "context": [
+              "i am crying",
+              "i am feeling bored"
+            ]
+          },
+          {
+            "sentence": "we are all with you",
+            "reference": "WE ALL WITH YOU",
+            "hypothesis": "WE ALL WITH YOU",
+            "method": "t5_context",
+            "ms": 378.58410000262666,
+            "context": [
+              "i am crying",
+              "that is so kind of you"
+            ]
+          },
+          {
+            "sentence": "what do you want to become",
+            "reference": "YOU WANT BECOME WHAT",
+            "hypothesis": "YOU WANT BECOME WHAT",
+            "method": "t5_context",
+            "ms": 609.1327000031015,
+            "context": [
+              "what have you planned for your career",
+              "which college school are you from"
+            ]
+          },
+          {
+            "sentence": "you are welcome",
+            "reference": "YOU WELCOME",
+            "hypothesis": "YOU WELCOME",
+            "method": "t5_context",
+            "ms": 530.5591000033019,
+            "context": [
+              "thank you so much",
+              "i am really grateful"
+            ]
+          }
+        ],
+        "selective": [
+          {
+            "sentence": "are you free today",
+            "reference": "TODAY YOU FREE",
+            "hypothesis": "TODAY YOU FREE",
+            "method": "t5_context",
+            "ms": 472.7461000002222,
+            "context": [
+              "do you need something",
+              "shall we go outside"
+            ]
+          },
+          {
+            "sentence": "can i help you",
+            "reference": "I YOU HELP",
+            "hypothesis": "I YOU HELP",
+            "method": "t5_context",
+            "ms": 496.41699999847333,
+            "context": [
+              "do you need something",
+              "shall we go outside"
+            ]
+          },
+          {
+            "sentence": "can you repeat that please",
+            "reference": "YOU PLEASE REPEAT",
+            "hypothesis": "YOU PLEASE REPEAT",
+            "method": "t5_context",
+            "ms": 533.3806000016921,
+            "context": [
+              "shall we go outside",
+              "do you need something"
+            ]
+          },
+          {
+            "sentence": "comb your hair",
+            "reference": "YOU HAIR COMB",
+            "hypothesis": "YOU HAIR COMB",
+            "method": "t5_context",
+            "ms": 423.6176999984309,
+            "context": [
+              "i am feeling bored",
+              "go and sleep"
+            ]
+          },
+          {
+            "sentence": "do not hurt me",
+            "reference": "ME HURT NOT",
+            "hypothesis": "ME HURT NOT",
+            "method": "t5_context",
+            "ms": 426.23100000128034,
+            "context": [
+              "do not make me angry",
+              "do not abuse him"
+            ]
+          },
+          {
+            "sentence": "do not take it to the heart",
+            "reference": "IT HEART TAKE NOT",
+            "hypothesis": "IT HEART TAKE NOT",
+            "method": "t5_context",
+            "ms": 651.1153999999806,
+            "context": [
+              "do not abuse him",
+              "do not make me angry"
+            ]
+          },
+          {
+            "sentence": "he would be coming today",
+            "reference": "TODAY HE COME",
+            "hypothesis": "TODAY HE COME",
+            "method": "t5_context",
+            "ms": 646.6387000000395,
+            "context": [
+              "let him take time",
+              "i am crying"
+            ]
+          },
+          {
+            "sentence": "how are things",
+            "reference": "THINGS HOW",
+            "hypothesis": "THINGS HOW",
+            "method": "t5_context",
+            "ms": 557.9380999988643,
+            "context": [
+              "what are you doing",
+              "what do you think"
+            ]
+          },
+          {
+            "sentence": "how can i trust you",
+            "reference": "I YOU TRUST HOW",
+            "hypothesis": "I YOU TRUST HOW",
+            "method": "t5_context",
+            "ms": 531.9609999969543,
+            "context": [
+              "how old are you",
+              "i am in dilemma what to do"
+            ]
+          },
+          {
+            "sentence": "i am not really sure",
+            "reference": "I SURE NOT",
+            "hypothesis": "I SURE NOT",
+            "method": "t5_context",
+            "ms": 478.34810000131256,
+            "context": [
+              "i do not agree",
+              "you do anything, i do not care"
+            ]
+          },
+          {
+            "sentence": "i am tired",
+            "reference": "I TIRED",
+            "hypothesis": "I TIRED",
+            "method": "t5_context",
+            "ms": 397.26920000248356,
+            "context": [
+              "i am crying",
+              "i am feeling bored"
+            ]
+          },
+          {
+            "sentence": "we are all with you",
+            "reference": "WE ALL WITH YOU",
+            "hypothesis": "WE ALL WITH YOU",
+            "method": "t5_context",
+            "ms": 383.2120000006398,
+            "context": [
+              "i am crying",
+              "that is so kind of you"
+            ]
+          },
+          {
+            "sentence": "what do you want to become",
+            "reference": "YOU WANT BECOME WHAT",
+            "hypothesis": "YOU WANT BECOME WHAT",
+            "method": "t5_context",
+            "ms": 612.9894999976386,
+            "context": [
+              "what have you planned for your career",
+              "which college school are you from"
+            ]
+          },
+          {
+            "sentence": "you are welcome",
+            "reference": "YOU WELCOME",
+            "hypothesis": "YOU WELCOME",
+            "method": "t5_context",
+            "ms": 546.7988999989757,
+            "context": [
+              "thank you so much",
+              "i am really grateful"
+            ]
+          }
+        ]
+      }
+    },
+    "selective_71": {
+      "stats": {
+        "rows": 644,
+        "train_sources": 71,
+        "strategy": "selective",
+        "seed": 42
+      },
+      "summary": {
+        "off": {
+          "n": 14,
+          "bleu": {
+            "bleu": 89.11,
+            "precisions": [
+              97.67,
+              93.1,
+              86.67,
+              80.0
+            ],
+            "brevity_penalty": 1.0,
+            "hyp_len": 43,
+            "ref_len": 43
+          },
+          "rouge_l": {
+            "rougeL_f1_mean": 0.9755,
+            "n": 14
+          },
+          "exact": 12,
+          "exact_rate": 0.8571428571428571,
+          "gloss_error_rate": 0.046511627906976744,
+          "mean_ms": 515.7361571431726,
+          "fallbacks": 0
+        },
+        "dense": {
+          "n": 14,
+          "bleu": {
+            "bleu": 88.27,
+            "precisions": [
+              97.67,
+              89.66,
+              86.67,
+              80.0
+            ],
+            "brevity_penalty": 1.0,
+            "hyp_len": 43,
+            "ref_len": 43
+          },
+          "rouge_l": {
+            "rougeL_f1_mean": 0.9551,
+            "n": 14
+          },
+          "exact": 12,
+          "exact_rate": 0.8571428571428571,
+          "gloss_error_rate": 0.06976744186046512,
+          "mean_ms": 524.8561499995828,
+          "fallbacks": 0
+        },
+        "selective": {
+          "n": 14,
+          "bleu": {
+            "bleu": 88.27,
+            "precisions": [
+              97.67,
+              89.66,
+              86.67,
+              80.0
+            ],
+            "brevity_penalty": 1.0,
+            "hyp_len": 43,
+            "ref_len": 43
+          },
+          "rouge_l": {
+            "rougeL_f1_mean": 0.9551,
+            "n": 14
+          },
+          "exact": 12,
+          "exact_rate": 0.8571428571428571,
+          "gloss_error_rate": 0.06976744186046512,
+          "mean_ms": 531.0078999994273,
+          "fallbacks": 0
+        }
+      },
+      "records": {
+        "off": [
+          {
+            "sentence": "are you free today",
+            "reference": "TODAY YOU FREE",
+            "hypothesis": "TODAY YOU FREE",
+            "method": "t5",
+            "ms": 396.6913000040222,
+            "context": []
+          },
+          {
+            "sentence": "can i help you",
+            "reference": "I YOU HELP",
+            "hypothesis": "I YOU HELP",
+            "method": "t5",
+            "ms": 518.788899993524,
+            "context": []
+          },
+          {
+            "sentence": "can you repeat that please",
+            "reference": "YOU PLEASE REPEAT",
+            "hypothesis": "PLEASE REPEAT",
+            "method": "t5",
+            "ms": 630.9488999977475,
+            "context": []
+          },
+          {
+            "sentence": "comb your hair",
+            "reference": "YOU HAIR COMB",
+            "hypothesis": "YOU HAIR YOU COMB",
+            "method": "t5",
+            "ms": 473.53470000234665,
+            "context": []
+          },
+          {
+            "sentence": "do not hurt me",
+            "reference": "ME HURT NOT",
+            "hypothesis": "ME HURT NOT",
+            "method": "t5",
+            "ms": 541.8089000013424,
+            "context": []
+          },
+          {
+            "sentence": "do not take it to the heart",
+            "reference": "IT HEART TAKE NOT",
+            "hypothesis": "IT HEART TAKE NOT",
+            "method": "t5",
+            "ms": 617.7320999995572,
+            "context": []
+          },
+          {
+            "sentence": "he would be coming today",
+            "reference": "TODAY HE COME",
+            "hypothesis": "TODAY HE COME",
+            "method": "t5",
+            "ms": 592.0062000004691,
+            "context": []
+          },
+          {
+            "sentence": "how are things",
+            "reference": "THINGS HOW",
+            "hypothesis": "THINGS HOW",
+            "method": "t5",
+            "ms": 583.65970000159,
+            "context": []
+          },
+          {
+            "sentence": "how can i trust you",
+            "reference": "I YOU TRUST HOW",
+            "hypothesis": "I YOU TRUST HOW",
+            "method": "t5",
+            "ms": 513.1905000016559,
+            "context": []
+          },
+          {
+            "sentence": "i am not really sure",
+            "reference": "I SURE NOT",
+            "hypothesis": "I SURE NOT",
+            "method": "t5",
+            "ms": 470.00439999828814,
+            "context": []
+          },
+          {
+            "sentence": "i am tired",
+            "reference": "I TIRED",
+            "hypothesis": "I TIRED",
+            "method": "t5",
+            "ms": 413.0531000046176,
+            "context": []
+          },
+          {
+            "sentence": "we are all with you",
+            "reference": "WE ALL WITH YOU",
+            "hypothesis": "WE ALL WITH YOU",
+            "method": "t5",
+            "ms": 464.9511000025086,
+            "context": []
+          },
+          {
+            "sentence": "what do you want to become",
+            "reference": "YOU WANT BECOME WHAT",
+            "hypothesis": "YOU WANT BECOME WHAT",
+            "method": "t5",
+            "ms": 551.4349000004586,
+            "context": []
+          },
+          {
+            "sentence": "you are welcome",
+            "reference": "YOU WELCOME",
+            "hypothesis": "YOU WELCOME",
+            "method": "t5",
+            "ms": 452.50149999628775,
+            "context": []
+          }
+        ],
+        "dense": [
+          {
+            "sentence": "are you free today",
+            "reference": "TODAY YOU FREE",
+            "hypothesis": "TODAY YOU FREE",
+            "method": "t5_context",
+            "ms": 414.3116999985068,
+            "context": [
+              "i am feeling bored",
+              "hi how are you"
+            ]
+          },
+          {
+            "sentence": "can i help you",
+            "reference": "I YOU HELP",
+            "hypothesis": "YOU HELP",
+            "method": "t5_context",
+            "ms": 627.0191000003251,
+            "context": [
+              "how can i help you",
+              "help me"
+            ]
+          },
+          {
+            "sentence": "can you repeat that please",
+            "reference": "YOU PLEASE REPEAT",
+            "hypothesis": "YOU PLEASE REPEAT",
+            "method": "t5_context",
+            "ms": 575.4495000001043,
+            "context": [
+              "i do not mean it",
+              "could you please talk slower"
+            ]
+          },
+          {
+            "sentence": "comb your hair",
+            "reference": "YOU HAIR COMB",
+            "hypothesis": "HAIR YOU YOU COMB",
+            "method": "t5_context",
+            "ms": 463.17119999730494,
+            "context": [
+              "what do you do",
+              "i am feeling bored"
+            ]
+          },
+          {
+            "sentence": "do not hurt me",
+            "reference": "ME HURT NOT",
+            "hypothesis": "ME HURT NOT",
+            "method": "t5_context",
+            "ms": 506.6859999933513,
+            "context": [
+              "do not make me angry",
+              "i got hurt"
+            ]
+          },
+          {
+            "sentence": "do not take it to the heart",
+            "reference": "IT HEART TAKE NOT",
+            "hypothesis": "IT HEART TAKE NOT",
+            "method": "t5_context",
+            "ms": 721.4845999988029,
+            "context": [
+              "i am in dilemma what to do",
+              "you need a medicine, take this one"
+            ]
+          },
+          {
+            "sentence": "he would be coming today",
+            "reference": "TODAY HE COME",
+            "hypothesis": "TODAY HE COME",
+            "method": "t5_context",
+            "ms": 683.3904000013717,
+            "context": [
+              "he is on the way",
+              "he came by train"
+            ]
+          },
+          {
+            "sentence": "how are things",
+            "reference": "THINGS HOW",
+            "hypothesis": "THINGS HOW",
+            "method": "t5_context",
+            "ms": 513.913800001319,
+            "context": [
+              "hi how are you",
+              "what are you doing"
+            ]
+          },
+          {
+            "sentence": "how can i trust you",
+            "reference": "I YOU TRUST HOW",
+            "hypothesis": "I YOU TRUST HOW",
+            "method": "t5_context",
+            "ms": 523.3136000024388,
+            "context": [
+              "how can i help you",
+              "do not be stubborn"
+            ]
+          },
+          {
+            "sentence": "i am not really sure",
+            "reference": "I SURE NOT",
+            "hypothesis": "I SURE NOT",
+            "method": "t5_context",
+            "ms": 492.09520000295015,
+            "context": [
+              "i can not help you there",
+              "are you hiding something"
+            ]
+          },
+          {
+            "sentence": "i am tired",
+            "reference": "I TIRED",
+            "hypothesis": "I TIRED",
+            "method": "t5_context",
+            "ms": 371.0231999939424,
+            "context": [
+              "i am crying",
+              "i am feeling bored"
+            ]
+          },
+          {
+            "sentence": "we are all with you",
+            "reference": "WE ALL WITH YOU",
+            "hypothesis": "WE ALL WITH YOU",
+            "method": "t5_context",
+            "ms": 435.3134000048158,
+            "context": [
+              "i am crying",
+              "who are you"
+            ]
+          },
+          {
+            "sentence": "what do you want to become",
+            "reference": "YOU WANT BECOME WHAT",
+            "hypothesis": "YOU WANT BECOME WHAT",
+            "method": "t5_context",
+            "ms": 550.009400001727,
+            "context": [
+              "what have you planned for your career",
+              "which college school are you from"
+            ]
+          },
+          {
+            "sentence": "you are welcome",
+            "reference": "YOU WELCOME",
+            "hypothesis": "YOU WELCOME",
+            "method": "t5_context",
+            "ms": 470.80499999719905,
+            "context": [
+              "thank you so much",
+              "i am really grateful"
+            ]
+          }
+        ],
+        "selective": [
+          {
+            "sentence": "are you free today",
+            "reference": "TODAY YOU FREE",
+            "hypothesis": "TODAY YOU FREE",
+            "method": "t5_context",
+            "ms": 479.6161000049324,
+            "context": [
+              "are you hiding something",
+              "do you need something"
+            ]
+          },
+          {
+            "sentence": "can i help you",
+            "reference": "I YOU HELP",
+            "hypothesis": "YOU HELP",
+            "method": "t5_context",
+            "ms": 536.4171999972314,
+            "context": [
+              "how can i help you",
+              "help me"
+            ]
+          },
+          {
+            "sentence": "can you repeat that please",
+            "reference": "YOU PLEASE REPEAT",
+            "hypothesis": "YOU PLEASE REPEAT",
+            "method": "t5_context",
+            "ms": 580.6487000008929,
+            "context": [
+              "could you please talk slower",
+              "shall we go outside"
+            ]
+          },
+          {
+            "sentence": "comb your hair",
+            "reference": "YOU HAIR COMB",
+            "hypothesis": "HAIR YOU YOU COMB",
+            "method": "t5_context",
+            "ms": 435.4719999973895,
+            "context": [
+              "i am feeling bored",
+              "go and sleep"
+            ]
+          },
+          {
+            "sentence": "do not hurt me",
+            "reference": "ME HURT NOT",
+            "hypothesis": "ME HURT NOT",
+            "method": "t5_context",
+            "ms": 439.2435000045225,
+            "context": [
+              "do not make me angry",
+              "do not abuse him"
+            ]
+          },
+          {
+            "sentence": "do not take it to the heart",
+            "reference": "IT HEART TAKE NOT",
+            "hypothesis": "IT HEART TAKE NOT",
+            "method": "t5_context",
+            "ms": 696.9421999965562,
+            "context": [
+              "do not abuse him",
+              "do not make me angry"
+            ]
+          },
+          {
+            "sentence": "he would be coming today",
+            "reference": "TODAY HE COME",
+            "hypothesis": "TODAY HE COME",
+            "method": "t5_context",
+            "ms": 691.6517999998177,
+            "context": [
+              "he is on the way",
+              "he came by train"
+            ]
+          },
+          {
+            "sentence": "how are things",
+            "reference": "THINGS HOW",
+            "hypothesis": "THINGS HOW",
+            "method": "t5_context",
+            "ms": 585.2558999977191,
+            "context": [
+              "hi how are you",
+              "what are you doing"
+            ]
+          },
+          {
+            "sentence": "how can i trust you",
+            "reference": "I YOU TRUST HOW",
+            "hypothesis": "I YOU TRUST HOW",
+            "method": "t5_context",
+            "ms": 523.5757999980706,
+            "context": [
+              "how can i help you",
+              "who are you"
+            ]
+          },
+          {
+            "sentence": "i am not really sure",
+            "reference": "I SURE NOT",
+            "hypothesis": "I SURE NOT",
+            "method": "t5_context",
+            "ms": 516.4312999986578,
+            "context": [
+              "i can not help you there",
+              "i do not mean it"
+            ]
+          },
+          {
+            "sentence": "i am tired",
+            "reference": "I TIRED",
+            "hypothesis": "I TIRED",
+            "method": "t5_context",
+            "ms": 449.17279999936,
+            "context": [
+              "i am crying",
+              "i am feeling bored"
+            ]
+          },
+          {
+            "sentence": "we are all with you",
+            "reference": "WE ALL WITH YOU",
+            "hypothesis": "WE ALL WITH YOU",
+            "method": "t5_context",
+            "ms": 455.0775000025169,
+            "context": [
+              "i am crying",
+              "that is so kind of you"
+            ]
+          },
+          {
+            "sentence": "what do you want to become",
+            "reference": "YOU WANT BECOME WHAT",
+            "hypothesis": "YOU WANT BECOME WHAT",
+            "method": "t5_context",
+            "ms": 538.3471999957692,
+            "context": [
+              "what have you planned for your career",
+              "which college school are you from"
+            ]
+          },
+          {
+            "sentence": "you are welcome",
+            "reference": "YOU WELCOME",
+            "hypothesis": "YOU WELCOME",
+            "method": "t5_context",
+            "ms": 506.25859999854583,
+            "context": [
+              "thank you so much",
+              "i am really grateful"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

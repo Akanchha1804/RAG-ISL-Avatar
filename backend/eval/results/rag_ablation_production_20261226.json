@@ -1,0 +1,1106 @@
+{
+  "date": "2026-12-26",
+  "runtime": "patched production QA Docker backend",
+  "top_k": 3,
+  "exact_match_disabled": true,
+  "retrieval_train_only_verified": true,
+  "locked_refs": false,
+  "review_hold_total": 5,
+  "note": "HTTP roundtrip latency measured; not directly comparable to old internal stage latency; val used for model monitoring; references still provisional. Alternating ON/OFF order.",
+  "results": {
+    "test": {
+      "on": {
+        "n": 15,
+        "exact": 12,
+        "exact_pct": 80.0,
+        "bleu": {
+          "bleu": 83.31,
+          "precisions": [
+            100.0,
+            92.86,
+            85.71,
+            80.0
+          ],
+          "brevity_penalty": 0.933,
+          "hyp_len": 43,
+          "ref_len": 46
+        },
+        "rouge_l": {
+          "rougeL_f1_mean": 0.977,
+          "n": 15
+        },
+        "mean_http_ms": 1771.52,
+        "median_http_ms": 1645.23,
+        "methods": {
+          "t5_context": 14,
+          "word_by_word": 1
+        },
+        "rag_modes": {
+          "context": 14,
+          "none": 1
+        }
+      },
+      "off": {
+        "n": 15,
+        "exact": 12,
+        "exact_pct": 80.0,
+        "bleu": {
+          "bleu": 83.31,
+          "precisions": [
+            100.0,
+            92.86,
+            85.71,
+            80.0
+          ],
+          "brevity_penalty": 0.933,
+          "hyp_len": 43,
+          "ref_len": 46
+        },
+        "rouge_l": {
+          "rougeL_f1_mean": 0.977,
+          "n": 15
+        },
+        "mean_http_ms": 1501.46,
+        "median_http_ms": 1183.38,
+        "methods": {
+          "t5": 15
+        },
+        "rag_modes": {
+          "none": 15
+        }
+      },
+      "identical_outputs": 15,
+      "review_hold_count": 0
+    },
+    "test+val": {
+      "on": {
+        "n": 30,
+        "exact": 27,
+        "exact_pct": 90.0,
+        "bleu": {
+          "bleu": 91.38,
+          "precisions": [
+            100.0,
+            96.55,
+            93.1,
+            88.89
+          ],
+          "brevity_penalty": 0.966,
+          "hyp_len": 88,
+          "ref_len": 91
+        },
+        "rouge_l": {
+          "rougeL_f1_mean": 0.9885,
+          "n": 30
+        },
+        "mean_http_ms": 1707.54,
+        "median_http_ms": 1572.49,
+        "methods": {
+          "t5_context": 29,
+          "word_by_word": 1
+        },
+        "rag_modes": {
+          "context": 29,
+          "none": 1
+        }
+      },
+      "off": {
+        "n": 30,
+        "exact": 27,
+        "exact_pct": 90.0,
+        "bleu": {
+          "bleu": 91.38,
+          "precisions": [
+            100.0,
+            96.55,
+            93.1,
+            88.89
+          ],
+          "brevity_penalty": 0.966,
+          "hyp_len": 88,
+          "ref_len": 91
+        },
+        "rouge_l": {
+          "rougeL_f1_mean": 0.9885,
+          "n": 30
+        },
+        "mean_http_ms": 1427.57,
+        "median_http_ms": 1300.43,
+        "methods": {
+          "t5": 30
+        },
+        "rag_modes": {
+          "none": 30
+        }
+      },
+      "identical_outputs": 30,
+      "review_hold_count": 1
+    },
+    "heldout_excluding_review_hold": {
+      "on": {
+        "n": 29,
+        "exact": 26,
+        "exact_pct": 89.66,
+        "bleu": {
+          "bleu": 91.29,
+          "precisions": [
+            100.0,
+            96.49,
+            93.1,
+            88.89
+          ],
+          "brevity_penalty": 0.966,
+          "hyp_len": 86,
+          "ref_len": 89
+        },
+        "rouge_l": {
+          "rougeL_f1_mean": 0.9881,
+          "n": 29
+        },
+        "mean_http_ms": 1721.66,
+        "median_http_ms": 1578.84,
+        "methods": {
+          "t5_context": 28,
+          "word_by_word": 1
+        },
+        "rag_modes": {
+          "context": 28,
+          "none": 1
+        }
+      },
+      "off": {
+        "n": 29,
+        "exact": 26,
+        "exact_pct": 89.66,
+        "bleu": {
+          "bleu": 91.29,
+          "precisions": [
+            100.0,
+            96.49,
+            93.1,
+            88.89
+          ],
+          "brevity_penalty": 0.966,
+          "hyp_len": 86,
+          "ref_len": 89
+        },
+        "rouge_l": {
+          "rougeL_f1_mean": 0.9881,
+          "n": 29
+        },
+        "mean_http_ms": 1431.68,
+        "median_http_ms": 1292.46,
+        "methods": {
+          "t5": 29
+        },
+        "rag_modes": {
+          "none": 29
+        }
+      },
+      "identical_outputs": 29,
+      "review_hold_count": 0
+    }
+  },
+  "records": [
+    {
+      "sentence": "i am not really sure",
+      "split": "val",
+      "reference": "I SURE NOT",
+      "on_review_hold": false,
+      "on": {
+        "hypothesis": "I SURE NOT",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "i can not help you there",
+          "are you hiding something",
+          "i do not mean it"
+        ],
+        "wall_ms": 2224.67,
+        "animation_clips": 3,
+        "sentence_clip": false
+      },
+      "off": {
+        "hypothesis": "I SURE NOT",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 1461.38,
+        "animation_clips": 3,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "it was nice chatting with you",
+      "split": "test",
+      "reference": "IT NICE WITH YOU CHAT",
+      "on_review_hold": false,
+      "off": {
+        "hypothesis": "IT NICE WITH YOU CHAT",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 2418.26,
+        "animation_clips": 5,
+        "sentence_clip": false
+      },
+      "on": {
+        "hypothesis": "IT NICE WITH YOU CHAT",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "nice to meet you",
+          "i enjoyed a lot",
+          "i was stopped by some one"
+        ],
+        "wall_ms": 2105.82,
+        "animation_clips": 5,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "he would be coming today",
+      "split": "val",
+      "reference": "TODAY HE COME",
+      "on_review_hold": false,
+      "on": {
+        "hypothesis": "TODAY HE COME",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "he is on the way",
+          "he came by train",
+          "let him take time"
+        ],
+        "wall_ms": 1895.79,
+        "animation_clips": 3,
+        "sentence_clip": false
+      },
+      "off": {
+        "hypothesis": "TODAY HE COME",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 1870.5,
+        "animation_clips": 3,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "congratulations",
+      "split": "test",
+      "reference": "CONGRATULATIONS",
+      "on_review_hold": false,
+      "off": {
+        "hypothesis": "CONGRATULATIONS",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 1067.98,
+        "animation_clips": 1,
+        "sentence_clip": false
+      },
+      "on": {
+        "hypothesis": "CONGRATULATIONS",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "i am very happy",
+          "i am really grateful",
+          "what have you planned for your career"
+        ],
+        "wall_ms": 1377.44,
+        "animation_clips": 1,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "comb your hair",
+      "split": "val",
+      "reference": "YOU HAIR COMB",
+      "on_review_hold": false,
+      "on": {
+        "hypothesis": "YOU HAIR COMB",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "what do you do",
+          "i am feeling bored",
+          "go and sleep"
+        ],
+        "wall_ms": 1355.2,
+        "animation_clips": 3,
+        "sentence_clip": false
+      },
+      "off": {
+        "hypothesis": "YOU HAIR COMB",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 1292.46,
+        "animation_clips": 3,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "why are you angry",
+      "split": "test",
+      "reference": "YOU ANGRY WHY",
+      "on_review_hold": false,
+      "off": {
+        "hypothesis": "YOU ANGRY WHY",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 1933.45,
+        "animation_clips": 3,
+        "sentence_clip": false
+      },
+      "on": {
+        "hypothesis": "YOU ANGRY WHY",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "why are you crying",
+          "do not make me angry",
+          "why are you disappointed"
+        ],
+        "wall_ms": 2087.7,
+        "animation_clips": 3,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "what do you want to become",
+      "split": "val",
+      "reference": "YOU WANT BECOME WHAT",
+      "on_review_hold": false,
+      "on": {
+        "hypothesis": "YOU WANT BECOME WHAT",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "what have you planned for your career",
+          "which college school are you from",
+          "what do you do"
+        ],
+        "wall_ms": 2901.95,
+        "animation_clips": 4,
+        "sentence_clip": false
+      },
+      "off": {
+        "hypothesis": "YOU WANT BECOME WHAT",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 1475.0,
+        "animation_clips": 4,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "he is going into the room",
+      "split": "test",
+      "reference": "HE INTO ROOM GO",
+      "on_review_hold": false,
+      "off": {
+        "hypothesis": "HE ROOM GO",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 1414.61,
+        "animation_clips": 3,
+        "sentence_clip": false
+      },
+      "on": {
+        "hypothesis": "HE ROOM GO",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "he is on the way",
+          "he came by train",
+          "prepare the bed"
+        ],
+        "wall_ms": 2228.79,
+        "animation_clips": 3,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "i am tired",
+      "split": "val",
+      "reference": "I TIRED",
+      "on_review_hold": false,
+      "on": {
+        "hypothesis": "I TIRED",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "i am crying",
+          "i am feeling bored",
+          "go and sleep"
+        ],
+        "wall_ms": 1202.32,
+        "animation_clips": 2,
+        "sentence_clip": false
+      },
+      "off": {
+        "hypothesis": "I TIRED",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 1072.54,
+        "animation_clips": 2,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "what you want",
+      "split": "test",
+      "reference": "YOU WANT WHAT",
+      "on_review_hold": false,
+      "off": {
+        "hypothesis": "YOU WANT WHAT",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 1153.34,
+        "animation_clips": 3,
+        "sentence_clip": false
+      },
+      "on": {
+        "hypothesis": "YOU WANT WHAT",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "what are you doing",
+          "what do you do",
+          "you can do it"
+        ],
+        "wall_ms": 1016.22,
+        "animation_clips": 3,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "are you free today",
+      "split": "val",
+      "reference": "TODAY YOU FREE",
+      "on_review_hold": false,
+      "on": {
+        "hypothesis": "TODAY YOU FREE",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "i am feeling bored",
+          "hi how are you",
+          "are you hiding something"
+        ],
+        "wall_ms": 1395.86,
+        "animation_clips": 3,
+        "sentence_clip": false
+      },
+      "off": {
+        "hypothesis": "TODAY YOU FREE",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 1155.44,
+        "animation_clips": 3,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "you are good",
+      "split": "test",
+      "reference": "YOU GOOD",
+      "on_review_hold": false,
+      "off": {
+        "hypothesis": "YOU GOOD",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 840.78,
+        "animation_clips": 2,
+        "sentence_clip": false
+      },
+      "on": {
+        "hypothesis": "YOU GOOD",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "you are bad",
+          "who are you",
+          "hi how are you"
+        ],
+        "wall_ms": 1708.82,
+        "animation_clips": 2,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "you are welcome",
+      "split": "val",
+      "reference": "YOU WELCOME",
+      "on_review_hold": false,
+      "on": {
+        "hypothesis": "YOU WELCOME",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "thank you so much",
+          "i am really grateful",
+          "i really appreciate it"
+        ],
+        "wall_ms": 1133.98,
+        "animation_clips": 2,
+        "sentence_clip": false
+      },
+      "off": {
+        "hypothesis": "YOU WELCOME",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 1162.85,
+        "animation_clips": 2,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "i need water",
+      "split": "test",
+      "reference": "I WATER NEED",
+      "on_review_hold": false,
+      "off": {
+        "hypothesis": "I WATER NEED",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 888.33,
+        "animation_clips": 3,
+        "sentence_clip": false
+      },
+      "on": {
+        "hypothesis": "I WATER NEED",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "bring water for me",
+          "pour some more water into the glass",
+          "do you need something"
+        ],
+        "wall_ms": 1132.16,
+        "animation_clips": 3,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "how are things",
+      "split": "val",
+      "reference": "THINGS HOW",
+      "on_review_hold": false,
+      "on": {
+        "hypothesis": "THINGS HOW",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "hi how are you",
+          "what are you doing",
+          "i am very happy"
+        ],
+        "wall_ms": 1532.73,
+        "animation_clips": 2,
+        "sentence_clip": false
+      },
+      "off": {
+        "hypothesis": "THINGS HOW",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 1509.13,
+        "animation_clips": 2,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "tell me truth",
+      "split": "test",
+      "reference": "ME TRUTH TELL",
+      "on_review_hold": false,
+      "off": {
+        "hypothesis": "ME TRUTH TELL",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 2019.2,
+        "animation_clips": 3,
+        "sentence_clip": false
+      },
+      "on": {
+        "hypothesis": "ME TRUTH TELL",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "what did you tell him",
+          "what do you think",
+          "how dare you"
+        ],
+        "wall_ms": 1645.23,
+        "animation_clips": 3,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "we are all with you",
+      "split": "val",
+      "reference": "WE ALL WITH YOU",
+      "on_review_hold": false,
+      "on": {
+        "hypothesis": "WE ALL WITH YOU",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "i am crying",
+          "who are you",
+          "why are you crying"
+        ],
+        "wall_ms": 1396.97,
+        "animation_clips": 4,
+        "sentence_clip": false
+      },
+      "off": {
+        "hypothesis": "WE ALL WITH YOU",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 1277.42,
+        "animation_clips": 4,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "now onwards he will never hurt you",
+      "split": "test",
+      "reference": "NOW ONWARDS HE YOU HURT NEVER",
+      "on_review_hold": false,
+      "off": {
+        "hypothesis": "NOW HE YOU HURT NEVER",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 3853.04,
+        "animation_clips": 5,
+        "sentence_clip": false
+      },
+      "on": {
+        "hypothesis": "NOW HE YOU HURT NEVER",
+        "method": "word_by_word",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [
+          "do not abuse him",
+          "i got hurt",
+          "what did you tell him"
+        ],
+        "wall_ms": 3529.78,
+        "animation_clips": 5,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "how can i trust you",
+      "split": "val",
+      "reference": "I YOU TRUST HOW",
+      "on_review_hold": false,
+      "on": {
+        "hypothesis": "I YOU TRUST HOW",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "how can i help you",
+          "do not be stubborn",
+          "who are you"
+        ],
+        "wall_ms": 1566.15,
+        "animation_clips": 4,
+        "sentence_clip": false
+      },
+      "off": {
+        "hypothesis": "I YOU TRUST HOW",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 1374.74,
+        "animation_clips": 4,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "where are you from",
+      "split": "test",
+      "reference": "YOU FROM WHERE",
+      "on_review_hold": false,
+      "off": {
+        "hypothesis": "YOU FROM WHERE",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 1549.57,
+        "animation_clips": 3,
+        "sentence_clip": false
+      },
+      "on": {
+        "hypothesis": "YOU FROM WHERE",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "who are you",
+          "which college school are you from",
+          "how old are you"
+        ],
+        "wall_ms": 1578.84,
+        "animation_clips": 3,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "can you repeat that please",
+      "split": "val",
+      "reference": "YOU PLEASE REPEAT",
+      "on_review_hold": false,
+      "on": {
+        "hypothesis": "YOU PLEASE REPEAT",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "i do not mean it",
+          "could you please talk slower",
+          "shall we go outside"
+        ],
+        "wall_ms": 1856.84,
+        "animation_clips": 3,
+        "sentence_clip": false
+      },
+      "off": {
+        "hypothesis": "YOU PLEASE REPEAT",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 1474.0,
+        "animation_clips": 3,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "i promise",
+      "split": "test",
+      "reference": "I PROMISE",
+      "on_review_hold": false,
+      "off": {
+        "hypothesis": "I PROMISE",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 838.86,
+        "animation_clips": 2,
+        "sentence_clip": false
+      },
+      "on": {
+        "hypothesis": "I PROMISE",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "i do not mean it",
+          "my name is xxxxxxxx",
+          "i am crying"
+        ],
+        "wall_ms": 2240.33,
+        "animation_clips": 2,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "do not hurt me",
+      "split": "val",
+      "reference": "ME HURT NOT",
+      "on_review_hold": false,
+      "on": {
+        "hypothesis": "ME HURT NOT",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "do not make me angry",
+          "i got hurt",
+          "do me a favour"
+        ],
+        "wall_ms": 1514.36,
+        "animation_clips": 3,
+        "sentence_clip": false
+      },
+      "off": {
+        "hypothesis": "ME HURT NOT",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 1143.03,
+        "animation_clips": 3,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "speak softly",
+      "split": "test",
+      "reference": "SPEAK SOFTLY",
+      "on_review_hold": false,
+      "off": {
+        "hypothesis": "SPEAK SOFTLY",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 1045.22,
+        "animation_clips": 2,
+        "sentence_clip": false
+      },
+      "on": {
+        "hypothesis": "SPEAK SOFTLY",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "could you please talk slower",
+          "do not be stubborn",
+          "i am crying"
+        ],
+        "wall_ms": 1588.63,
+        "animation_clips": 2,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "do not take it to the heart",
+      "split": "val",
+      "reference": "IT HEART TAKE NOT",
+      "on_review_hold": false,
+      "on": {
+        "hypothesis": "IT HEART TAKE NOT",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "i am in dilemma what to do",
+          "you need a medicine, take this one",
+          "do not abuse him"
+        ],
+        "wall_ms": 2028.27,
+        "animation_clips": 4,
+        "sentence_clip": false
+      },
+      "off": {
+        "hypothesis": "IT HEART TAKE NOT",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 1595.51,
+        "animation_clips": 4,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "had your food",
+      "split": "test",
+      "reference": "YOUR FOOD",
+      "on_review_hold": false,
+      "off": {
+        "hypothesis": "YOUR FOOD",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 1183.38,
+        "animation_clips": 2,
+        "sentence_clip": false
+      },
+      "on": {
+        "hypothesis": "YOUR FOOD",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "serve the food",
+          "i am hungry",
+          "i got hurt"
+        ],
+        "wall_ms": 1162.98,
+        "animation_clips": 2,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "i am afraid of that",
+      "split": "val",
+      "reference": "I AFRAID",
+      "on_review_hold": true,
+      "on": {
+        "hypothesis": "I AFRAID",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "i am crying",
+          "why are you disappointed",
+          "you are bad"
+        ],
+        "wall_ms": 1297.8,
+        "animation_clips": 2,
+        "sentence_clip": false
+      },
+      "off": {
+        "hypothesis": "I AFRAID",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 1308.4,
+        "animation_clips": 2,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "i am fine. thank you sir",
+      "split": "test",
+      "reference": "I FINE THANK YOU SIR",
+      "on_review_hold": false,
+      "off": {
+        "hypothesis": "I FINE THANK YOU",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 1325.27,
+        "animation_clips": 3,
+        "sentence_clip": false
+      },
+      "on": {
+        "hypothesis": "I FINE THANK YOU",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "No need to worry dont worry",
+          "hi how are you",
+          "i am crying"
+        ],
+        "wall_ms": 2113.04,
+        "animation_clips": 3,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "can i help you",
+      "split": "val",
+      "reference": "I YOU HELP",
+      "on_review_hold": false,
+      "on": {
+        "hypothesis": "I YOU HELP",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "how can i help you",
+          "help me",
+          "i can not help you there"
+        ],
+        "wall_ms": 1350.33,
+        "animation_clips": 3,
+        "sentence_clip": false
+      },
+      "off": {
+        "hypothesis": "I YOU HELP",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 1132.84,
+        "animation_clips": 3,
+        "sentence_clip": false
+      }
+    },
+    {
+      "sentence": "do not worry",
+      "split": "test",
+      "reference": "WORRY NOT",
+      "on_review_hold": false,
+      "off": {
+        "hypothesis": "WORRY NOT",
+        "method": "t5",
+        "rag_mode": "none",
+        "context_examples": 0,
+        "retrieved": [],
+        "wall_ms": 990.59,
+        "animation_clips": 2,
+        "sentence_clip": false
+      },
+      "on": {
+        "hypothesis": "WORRY NOT",
+        "method": "t5_context",
+        "rag_mode": "context",
+        "context_examples": 2,
+        "retrieved": [
+          "No need to worry dont worry",
+          "you do anything, i do not care",
+          "i am crying"
+        ],
+        "wall_ms": 1057.07,
+        "animation_clips": 2,
+        "sentence_clip": false
+      }
+    }
+  ]
+}

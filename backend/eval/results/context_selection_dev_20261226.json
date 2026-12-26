@@ -1,0 +1,2020 @@
+{
+  "status": "development_only",
+  "split": "validation_excluding_review_hold",
+  "split_hash": "6f86b9a1df147d3139be48dc442f7cc0a47b1fadec47dc8540660d9c4bd83845",
+  "train_bank": 71,
+  "test_used": false,
+  "subset_seed": 42,
+  "note": "Bank size varies; generator training data is fixed. Latency includes shared full-bank retrieval for RAG calls, not hypothetical reduced-index runtime.",
+  "summary": {
+    "rule": {
+      "n": 14,
+      "bleu": {
+        "bleu": 100.0,
+        "precisions": [
+          100.0,
+          100.0,
+          100.0,
+          100.0
+        ],
+        "brevity_penalty": 1.0,
+        "hyp_len": 43,
+        "ref_len": 43
+      },
+      "rouge_l": {
+        "rougeL_f1_mean": 1.0,
+        "n": 14
+      },
+      "exact": 14,
+      "exact_rate": 1.0,
+      "gloss_error_rate": 0.0,
+      "mean_ms": 3.3978571428571427,
+      "fallbacks": 0
+    },
+    "off": {
+      "n": 14,
+      "bleu": {
+        "bleu": 100.0,
+        "precisions": [
+          100.0,
+          100.0,
+          100.0,
+          100.0
+        ],
+        "brevity_penalty": 1.0,
+        "hyp_len": 43,
+        "ref_len": 43
+      },
+      "rouge_l": {
+        "rougeL_f1_mean": 1.0,
+        "n": 14
+      },
+      "exact": 14,
+      "exact_rate": 1.0,
+      "gloss_error_rate": 0.0,
+      "mean_ms": 770.282142857143,
+      "fallbacks": 0
+    },
+    "dense_18": {
+      "n": 14,
+      "bleu": {
+        "bleu": 100.0,
+        "precisions": [
+          100.0,
+          100.0,
+          100.0,
+          100.0
+        ],
+        "brevity_penalty": 1.0,
+        "hyp_len": 43,
+        "ref_len": 43
+      },
+      "rouge_l": {
+        "rougeL_f1_mean": 1.0,
+        "n": 14
+      },
+      "exact": 14,
+      "exact_rate": 1.0,
+      "gloss_error_rate": 0.0,
+      "mean_ms": 841.15,
+      "fallbacks": 0
+    },
+    "selective_18": {
+      "n": 14,
+      "bleu": {
+        "bleu": 100.0,
+        "precisions": [
+          100.0,
+          100.0,
+          100.0,
+          100.0
+        ],
+        "brevity_penalty": 1.0,
+        "hyp_len": 43,
+        "ref_len": 43
+      },
+      "rouge_l": {
+        "rougeL_f1_mean": 1.0,
+        "n": 14
+      },
+      "exact": 14,
+      "exact_rate": 1.0,
+      "gloss_error_rate": 0.0,
+      "mean_ms": 834.1164285714285,
+      "fallbacks": 0
+    },
+    "dense_36": {
+      "n": 14,
+      "bleu": {
+        "bleu": 100.0,
+        "precisions": [
+          100.0,
+          100.0,
+          100.0,
+          100.0
+        ],
+        "brevity_penalty": 1.0,
+        "hyp_len": 43,
+        "ref_len": 43
+      },
+      "rouge_l": {
+        "rougeL_f1_mean": 1.0,
+        "n": 14
+      },
+      "exact": 14,
+      "exact_rate": 1.0,
+      "gloss_error_rate": 0.0,
+      "mean_ms": 811.4207142857142,
+      "fallbacks": 0
+    },
+    "selective_36": {
+      "n": 14,
+      "bleu": {
+        "bleu": 100.0,
+        "precisions": [
+          100.0,
+          100.0,
+          100.0,
+          100.0
+        ],
+        "brevity_penalty": 1.0,
+        "hyp_len": 43,
+        "ref_len": 43
+      },
+      "rouge_l": {
+        "rougeL_f1_mean": 1.0,
+        "n": 14
+      },
+      "exact": 14,
+      "exact_rate": 1.0,
+      "gloss_error_rate": 0.0,
+      "mean_ms": 824.4535714285714,
+      "fallbacks": 0
+    },
+    "dense_71": {
+      "n": 14,
+      "bleu": {
+        "bleu": 100.0,
+        "precisions": [
+          100.0,
+          100.0,
+          100.0,
+          100.0
+        ],
+        "brevity_penalty": 1.0,
+        "hyp_len": 43,
+        "ref_len": 43
+      },
+      "rouge_l": {
+        "rougeL_f1_mean": 1.0,
+        "n": 14
+      },
+      "exact": 14,
+      "exact_rate": 1.0,
+      "gloss_error_rate": 0.0,
+      "mean_ms": 820.4364285714286,
+      "fallbacks": 0
+    },
+    "selective_71": {
+      "n": 14,
+      "bleu": {
+        "bleu": 100.0,
+        "precisions": [
+          100.0,
+          100.0,
+          100.0,
+          100.0
+        ],
+        "brevity_penalty": 1.0,
+        "hyp_len": 43,
+        "ref_len": 43
+      },
+      "rouge_l": {
+        "rougeL_f1_mean": 1.0,
+        "n": 14
+      },
+      "exact": 14,
+      "exact_rate": 1.0,
+      "gloss_error_rate": 0.0,
+      "mean_ms": 814.8692857142858,
+      "fallbacks": 0
+    }
+  },
+  "records": {
+    "rule": [
+      {
+        "sentence": "are you free today",
+        "reference": "TODAY YOU FREE",
+        "hypothesis": "TODAY YOU FREE",
+        "method": "rule",
+        "ms": 0.96,
+        "examples": []
+      },
+      {
+        "sentence": "can i help you",
+        "reference": "I YOU HELP",
+        "hypothesis": "I YOU HELP",
+        "method": "rule",
+        "ms": 1.43,
+        "examples": []
+      },
+      {
+        "sentence": "can you repeat that please",
+        "reference": "YOU PLEASE REPEAT",
+        "hypothesis": "YOU PLEASE REPEAT",
+        "method": "rule",
+        "ms": 1.39,
+        "examples": []
+      },
+      {
+        "sentence": "comb your hair",
+        "reference": "YOU HAIR COMB",
+        "hypothesis": "YOU HAIR COMB",
+        "method": "rule",
+        "ms": 1.15,
+        "examples": []
+      },
+      {
+        "sentence": "do not hurt me",
+        "reference": "ME HURT NOT",
+        "hypothesis": "ME HURT NOT",
+        "method": "rule",
+        "ms": 0.61,
+        "examples": []
+      },
+      {
+        "sentence": "do not take it to the heart",
+        "reference": "IT HEART TAKE NOT",
+        "hypothesis": "IT HEART TAKE NOT",
+        "method": "rule",
+        "ms": 0.7,
+        "examples": []
+      },
+      {
+        "sentence": "he would be coming today",
+        "reference": "TODAY HE COME",
+        "hypothesis": "TODAY HE COME",
+        "method": "rule",
+        "ms": 1.67,
+        "examples": []
+      },
+      {
+        "sentence": "how are things",
+        "reference": "THINGS HOW",
+        "hypothesis": "THINGS HOW",
+        "method": "rule",
+        "ms": 0.98,
+        "examples": []
+      },
+      {
+        "sentence": "how can i trust you",
+        "reference": "I YOU TRUST HOW",
+        "hypothesis": "I YOU TRUST HOW",
+        "method": "rule",
+        "ms": 0.59,
+        "examples": []
+      },
+      {
+        "sentence": "i am not really sure",
+        "reference": "I SURE NOT",
+        "hypothesis": "I SURE NOT",
+        "method": "rule",
+        "ms": 33.69,
+        "examples": []
+      },
+      {
+        "sentence": "i am tired",
+        "reference": "I TIRED",
+        "hypothesis": "I TIRED",
+        "method": "rule",
+        "ms": 1.25,
+        "examples": []
+      },
+      {
+        "sentence": "we are all with you",
+        "reference": "WE ALL WITH YOU",
+        "hypothesis": "WE ALL WITH YOU",
+        "method": "rule",
+        "ms": 1.2,
+        "examples": []
+      },
+      {
+        "sentence": "what do you want to become",
+        "reference": "YOU WANT BECOME WHAT",
+        "hypothesis": "YOU WANT BECOME WHAT",
+        "method": "rule",
+        "ms": 1.0,
+        "examples": []
+      },
+      {
+        "sentence": "you are welcome",
+        "reference": "YOU WELCOME",
+        "hypothesis": "YOU WELCOME",
+        "method": "rule",
+        "ms": 0.95,
+        "examples": []
+      }
+    ],
+    "off": [
+      {
+        "sentence": "are you free today",
+        "reference": "TODAY YOU FREE",
+        "hypothesis": "TODAY YOU FREE",
+        "method": "t5",
+        "ms": 790.68,
+        "examples": []
+      },
+      {
+        "sentence": "can i help you",
+        "reference": "I YOU HELP",
+        "hypothesis": "I YOU HELP",
+        "method": "t5",
+        "ms": 724.07,
+        "examples": []
+      },
+      {
+        "sentence": "can you repeat that please",
+        "reference": "YOU PLEASE REPEAT",
+        "hypothesis": "YOU PLEASE REPEAT",
+        "method": "t5",
+        "ms": 784.51,
+        "examples": []
+      },
+      {
+        "sentence": "comb your hair",
+        "reference": "YOU HAIR COMB",
+        "hypothesis": "YOU HAIR COMB",
+        "method": "t5",
+        "ms": 600.76,
+        "examples": []
+      },
+      {
+        "sentence": "do not hurt me",
+        "reference": "ME HURT NOT",
+        "hypothesis": "ME HURT NOT",
+        "method": "t5",
+        "ms": 588.24,
+        "examples": []
+      },
+      {
+        "sentence": "do not take it to the heart",
+        "reference": "IT HEART TAKE NOT",
+        "hypothesis": "IT HEART TAKE NOT",
+        "method": "t5",
+        "ms": 974.94,
+        "examples": []
+      },
+      {
+        "sentence": "he would be coming today",
+        "reference": "TODAY HE COME",
+        "hypothesis": "TODAY HE COME",
+        "method": "t5",
+        "ms": 1004.39,
+        "examples": []
+      },
+      {
+        "sentence": "how are things",
+        "reference": "THINGS HOW",
+        "hypothesis": "THINGS HOW",
+        "method": "t5",
+        "ms": 783.01,
+        "examples": []
+      },
+      {
+        "sentence": "how can i trust you",
+        "reference": "I YOU TRUST HOW",
+        "hypothesis": "I YOU TRUST HOW",
+        "method": "t5",
+        "ms": 788.17,
+        "examples": []
+      },
+      {
+        "sentence": "i am not really sure",
+        "reference": "I SURE NOT",
+        "hypothesis": "I SURE NOT",
+        "method": "t5",
+        "ms": 833.89,
+        "examples": []
+      },
+      {
+        "sentence": "i am tired",
+        "reference": "I TIRED",
+        "hypothesis": "I TIRED",
+        "method": "t5",
+        "ms": 678.39,
+        "examples": []
+      },
+      {
+        "sentence": "we are all with you",
+        "reference": "WE ALL WITH YOU",
+        "hypothesis": "WE ALL WITH YOU",
+        "method": "t5",
+        "ms": 648.02,
+        "examples": []
+      },
+      {
+        "sentence": "what do you want to become",
+        "reference": "YOU WANT BECOME WHAT",
+        "hypothesis": "YOU WANT BECOME WHAT",
+        "method": "t5",
+        "ms": 983.53,
+        "examples": []
+      },
+      {
+        "sentence": "you are welcome",
+        "reference": "YOU WELCOME",
+        "hypothesis": "YOU WELCOME",
+        "method": "t5",
+        "ms": 601.35,
+        "examples": []
+      }
+    ],
+    "dense_18": [
+      {
+        "sentence": "are you free today",
+        "reference": "TODAY YOU FREE",
+        "hypothesis": "TODAY YOU FREE",
+        "method": "t5_context",
+        "ms": 1028.26,
+        "examples": [
+          {
+            "sentence": "do you need something",
+            "similarity": 0.4272,
+            "context_score": null
+          },
+          {
+            "sentence": "what are you doing",
+            "similarity": 0.4238,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "can i help you",
+        "reference": "I YOU HELP",
+        "hypothesis": "I YOU HELP",
+        "method": "t5_context",
+        "ms": 882.74,
+        "examples": [
+          {
+            "sentence": "do you need something",
+            "similarity": 0.4371,
+            "context_score": null
+          },
+          {
+            "sentence": "try to understand",
+            "similarity": 0.4311,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "can you repeat that please",
+        "reference": "YOU PLEASE REPEAT",
+        "hypothesis": "YOU PLEASE REPEAT",
+        "method": "t5_context",
+        "ms": 827.02,
+        "examples": [
+          {
+            "sentence": "shall we go outside",
+            "similarity": 0.4068,
+            "context_score": null
+          },
+          {
+            "sentence": "i am crying",
+            "similarity": 0.3985,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "comb your hair",
+        "reference": "YOU HAIR COMB",
+        "hypothesis": "YOU HAIR COMB",
+        "method": "t5_context",
+        "ms": 678.36,
+        "examples": [
+          {
+            "sentence": "take care of yourself",
+            "similarity": 0.415,
+            "context_score": null
+          },
+          {
+            "sentence": "what are you doing",
+            "similarity": 0.4054,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "do not hurt me",
+        "reference": "ME HURT NOT",
+        "hypothesis": "ME HURT NOT",
+        "method": "t5_context",
+        "ms": 659.69,
+        "examples": [
+          {
+            "sentence": "do not abuse him",
+            "similarity": 0.4873,
+            "context_score": null
+          },
+          {
+            "sentence": "i am crying",
+            "similarity": 0.46,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "do not take it to the heart",
+        "reference": "IT HEART TAKE NOT",
+        "hypothesis": "IT HEART TAKE NOT",
+        "method": "t5_context",
+        "ms": 1003.76,
+        "examples": [
+          {
+            "sentence": "i am in dilemma what to do",
+            "similarity": 0.4598,
+            "context_score": null
+          },
+          {
+            "sentence": "do not abuse him",
+            "similarity": 0.438,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "he would be coming today",
+        "reference": "TODAY HE COME",
+        "hypothesis": "TODAY HE COME",
+        "method": "t5_context",
+        "ms": 1295.97,
+        "examples": [
+          {
+            "sentence": "let him take time",
+            "similarity": 0.4206,
+            "context_score": null
+          },
+          {
+            "sentence": "shall we go outside",
+            "similarity": 0.3871,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "how are things",
+        "reference": "THINGS HOW",
+        "hypothesis": "THINGS HOW",
+        "method": "t5_context",
+        "ms": 878.26,
+        "examples": [
+          {
+            "sentence": "what are you doing",
+            "similarity": 0.4218,
+            "context_score": null
+          },
+          {
+            "sentence": "i enjoyed a lot",
+            "similarity": 0.4064,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "how can i trust you",
+        "reference": "I YOU TRUST HOW",
+        "hypothesis": "I YOU TRUST HOW",
+        "method": "t5_context",
+        "ms": 741.15,
+        "examples": [
+          {
+            "sentence": "you are bad",
+            "similarity": 0.4238,
+            "context_score": null
+          },
+          {
+            "sentence": "how old are you",
+            "similarity": 0.4124,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "i am not really sure",
+        "reference": "I SURE NOT",
+        "hypothesis": "I SURE NOT",
+        "method": "t5_context",
+        "ms": 813.19,
+        "examples": [
+          {
+            "sentence": "how old are you",
+            "similarity": 0.3896,
+            "context_score": null
+          },
+          {
+            "sentence": "how dare you",
+            "similarity": 0.3895,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "i am tired",
+        "reference": "I TIRED",
+        "hypothesis": "I TIRED",
+        "method": "t5_context",
+        "ms": 634.75,
+        "examples": [
+          {
+            "sentence": "i am crying",
+            "similarity": 0.5397,
+            "context_score": null
+          },
+          {
+            "sentence": "i am feeling cold",
+            "similarity": 0.5149,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "we are all with you",
+        "reference": "WE ALL WITH YOU",
+        "hypothesis": "WE ALL WITH YOU",
+        "method": "t5_context",
+        "ms": 668.03,
+        "examples": [
+          {
+            "sentence": "i am crying",
+            "similarity": 0.4442,
+            "context_score": null
+          },
+          {
+            "sentence": "shall we go outside",
+            "similarity": 0.4219,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "what do you want to become",
+        "reference": "YOU WANT BECOME WHAT",
+        "hypothesis": "YOU WANT BECOME WHAT",
+        "method": "t5_context",
+        "ms": 854.87,
+        "examples": [
+          {
+            "sentence": "try to understand",
+            "similarity": 0.4131,
+            "context_score": null
+          },
+          {
+            "sentence": "what are you doing",
+            "similarity": 0.4131,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "you are welcome",
+        "reference": "YOU WELCOME",
+        "hypothesis": "YOU WELCOME",
+        "method": "t5_context",
+        "ms": 810.05,
+        "examples": [
+          {
+            "sentence": "thank you so much",
+            "similarity": 0.5504,
+            "context_score": null
+          },
+          {
+            "sentence": "i really appreciate it",
+            "similarity": 0.4706,
+            "context_score": null
+          }
+        ]
+      }
+    ],
+    "selective_18": [
+      {
+        "sentence": "are you free today",
+        "reference": "TODAY YOU FREE",
+        "hypothesis": "TODAY YOU FREE",
+        "method": "t5_context",
+        "ms": 730.3,
+        "examples": [
+          {
+            "sentence": "do you need something",
+            "similarity": 0.4272,
+            "context_score": 0.3563
+          },
+          {
+            "sentence": "shall we go outside",
+            "similarity": 0.412,
+            "context_score": 0.3472
+          }
+        ]
+      },
+      {
+        "sentence": "can i help you",
+        "reference": "I YOU HELP",
+        "hypothesis": "I YOU HELP",
+        "method": "t5_context",
+        "ms": 798.75,
+        "examples": [
+          {
+            "sentence": "do you need something",
+            "similarity": 0.4371,
+            "context_score": 0.4123
+          },
+          {
+            "sentence": "shall we go outside",
+            "similarity": 0.3692,
+            "context_score": 0.3715
+          }
+        ]
+      },
+      {
+        "sentence": "can you repeat that please",
+        "reference": "YOU PLEASE REPEAT",
+        "hypothesis": "YOU PLEASE REPEAT",
+        "method": "t5_context",
+        "ms": 924.36,
+        "examples": [
+          {
+            "sentence": "shall we go outside",
+            "similarity": 0.4068,
+            "context_score": 0.3941
+          },
+          {
+            "sentence": "do you need something",
+            "similarity": 0.3685,
+            "context_score": 0.3711
+          }
+        ]
+      },
+      {
+        "sentence": "comb your hair",
+        "reference": "YOU HAIR COMB",
+        "hypothesis": "YOU HAIR COMB",
+        "method": "t5_context",
+        "ms": 740.68,
+        "examples": [
+          {
+            "sentence": "take care of yourself",
+            "similarity": 0.415,
+            "context_score": 0.399
+          },
+          {
+            "sentence": "try to understand",
+            "similarity": 0.4012,
+            "context_score": 0.3907
+          }
+        ]
+      },
+      {
+        "sentence": "do not hurt me",
+        "reference": "ME HURT NOT",
+        "hypothesis": "ME HURT NOT",
+        "method": "t5_context",
+        "ms": 740.84,
+        "examples": [
+          {
+            "sentence": "do not abuse him",
+            "similarity": 0.4873,
+            "context_score": 0.4424
+          }
+        ]
+      },
+      {
+        "sentence": "do not take it to the heart",
+        "reference": "IT HEART TAKE NOT",
+        "hypothesis": "IT HEART TAKE NOT",
+        "method": "t5_context",
+        "ms": 1010.49,
+        "examples": [
+          {
+            "sentence": "do not abuse him",
+            "similarity": 0.438,
+            "context_score": 0.4128
+          }
+        ]
+      },
+      {
+        "sentence": "he would be coming today",
+        "reference": "TODAY HE COME",
+        "hypothesis": "TODAY HE COME",
+        "method": "t5_context",
+        "ms": 1266.23,
+        "examples": [
+          {
+            "sentence": "let him take time",
+            "similarity": 0.4206,
+            "context_score": 0.3524
+          },
+          {
+            "sentence": "i am crying",
+            "similarity": 0.3836,
+            "context_score": 0.3302
+          }
+        ]
+      },
+      {
+        "sentence": "how are things",
+        "reference": "THINGS HOW",
+        "hypothesis": "THINGS HOW",
+        "method": "t5_context",
+        "ms": 803.43,
+        "examples": [
+          {
+            "sentence": "what are you doing",
+            "similarity": 0.4218,
+            "context_score": 0.4031
+          },
+          {
+            "sentence": "how old are you",
+            "similarity": 0.3942,
+            "context_score": 0.3865
+          }
+        ]
+      },
+      {
+        "sentence": "how can i trust you",
+        "reference": "I YOU TRUST HOW",
+        "hypothesis": "I YOU TRUST HOW",
+        "method": "t5_context",
+        "ms": 747.18,
+        "examples": [
+          {
+            "sentence": "how old are you",
+            "similarity": 0.4124,
+            "context_score": 0.3974
+          },
+          {
+            "sentence": "i am in dilemma what to do",
+            "similarity": 0.4093,
+            "context_score": 0.3956
+          }
+        ]
+      },
+      {
+        "sentence": "i am not really sure",
+        "reference": "I SURE NOT",
+        "hypothesis": "I SURE NOT",
+        "method": "t5",
+        "ms": 836.18,
+        "examples": []
+      },
+      {
+        "sentence": "i am tired",
+        "reference": "I TIRED",
+        "hypothesis": "I TIRED",
+        "method": "t5_context",
+        "ms": 768.8,
+        "examples": [
+          {
+            "sentence": "i am crying",
+            "similarity": 0.5397,
+            "context_score": 0.4738
+          },
+          {
+            "sentence": "i am feeling cold",
+            "similarity": 0.5149,
+            "context_score": 0.4589
+          }
+        ]
+      },
+      {
+        "sentence": "we are all with you",
+        "reference": "WE ALL WITH YOU",
+        "hypothesis": "WE ALL WITH YOU",
+        "method": "t5_context",
+        "ms": 747.98,
+        "examples": [
+          {
+            "sentence": "i am crying",
+            "similarity": 0.4442,
+            "context_score": 0.4165
+          },
+          {
+            "sentence": "i am so sorry to hear that",
+            "similarity": 0.4192,
+            "context_score": 0.4015
+          }
+        ]
+      },
+      {
+        "sentence": "what do you want to become",
+        "reference": "YOU WANT BECOME WHAT",
+        "hypothesis": "YOU WANT BECOME WHAT",
+        "method": "t5_context",
+        "ms": 886.76,
+        "examples": [
+          {
+            "sentence": "what are you doing",
+            "similarity": 0.4131,
+            "context_score": 0.3979
+          },
+          {
+            "sentence": "how old are you",
+            "similarity": 0.4056,
+            "context_score": 0.3934
+          }
+        ]
+      },
+      {
+        "sentence": "you are welcome",
+        "reference": "YOU WELCOME",
+        "hypothesis": "YOU WELCOME",
+        "method": "t5_context",
+        "ms": 675.65,
+        "examples": [
+          {
+            "sentence": "thank you so much",
+            "similarity": 0.5504,
+            "context_score": 0.4802
+          },
+          {
+            "sentence": "i really appreciate it",
+            "similarity": 0.4706,
+            "context_score": 0.4324
+          }
+        ]
+      }
+    ],
+    "dense_36": [
+      {
+        "sentence": "are you free today",
+        "reference": "TODAY YOU FREE",
+        "hypothesis": "TODAY YOU FREE",
+        "method": "t5_context",
+        "ms": 774.89,
+        "examples": [
+          {
+            "sentence": "i am feeling bored",
+            "similarity": 0.4514,
+            "context_score": null
+          },
+          {
+            "sentence": "do you need something",
+            "similarity": 0.4272,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "can i help you",
+        "reference": "I YOU HELP",
+        "hypothesis": "I YOU HELP",
+        "method": "t5_context",
+        "ms": 770.77,
+        "examples": [
+          {
+            "sentence": "do you need something",
+            "similarity": 0.4371,
+            "context_score": null
+          },
+          {
+            "sentence": "what do you do",
+            "similarity": 0.4341,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "can you repeat that please",
+        "reference": "YOU PLEASE REPEAT",
+        "hypothesis": "YOU PLEASE REPEAT",
+        "method": "t5_context",
+        "ms": 820.3,
+        "examples": [
+          {
+            "sentence": "shall we go outside",
+            "similarity": 0.4068,
+            "context_score": null
+          },
+          {
+            "sentence": "do not make me angry",
+            "similarity": 0.3991,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "comb your hair",
+        "reference": "YOU HAIR COMB",
+        "hypothesis": "YOU HAIR COMB",
+        "method": "t5_context",
+        "ms": 662.7,
+        "examples": [
+          {
+            "sentence": "what do you do",
+            "similarity": 0.4261,
+            "context_score": null
+          },
+          {
+            "sentence": "i am feeling bored",
+            "similarity": 0.4204,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "do not hurt me",
+        "reference": "ME HURT NOT",
+        "hypothesis": "ME HURT NOT",
+        "method": "t5_context",
+        "ms": 677.74,
+        "examples": [
+          {
+            "sentence": "do not make me angry",
+            "similarity": 0.5427,
+            "context_score": null
+          },
+          {
+            "sentence": "do not abuse him",
+            "similarity": 0.4873,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "do not take it to the heart",
+        "reference": "IT HEART TAKE NOT",
+        "hypothesis": "IT HEART TAKE NOT",
+        "method": "t5_context",
+        "ms": 1064.86,
+        "examples": [
+          {
+            "sentence": "i am in dilemma what to do",
+            "similarity": 0.4598,
+            "context_score": null
+          },
+          {
+            "sentence": "do not abuse him",
+            "similarity": 0.438,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "he would be coming today",
+        "reference": "TODAY HE COME",
+        "hypothesis": "TODAY HE COME",
+        "method": "t5_context",
+        "ms": 1248.32,
+        "examples": [
+          {
+            "sentence": "let him take time",
+            "similarity": 0.4206,
+            "context_score": null
+          },
+          {
+            "sentence": "shall we go outside",
+            "similarity": 0.3871,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "how are things",
+        "reference": "THINGS HOW",
+        "hypothesis": "THINGS HOW",
+        "method": "t5_context",
+        "ms": 809.62,
+        "examples": [
+          {
+            "sentence": "what are you doing",
+            "similarity": 0.4218,
+            "context_score": null
+          },
+          {
+            "sentence": "i enjoyed a lot",
+            "similarity": 0.4064,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "how can i trust you",
+        "reference": "I YOU TRUST HOW",
+        "hypothesis": "I YOU TRUST HOW",
+        "method": "t5_context",
+        "ms": 756.59,
+        "examples": [
+          {
+            "sentence": "you are bad",
+            "similarity": 0.4238,
+            "context_score": null
+          },
+          {
+            "sentence": "you do anything, i do not care",
+            "similarity": 0.4183,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "i am not really sure",
+        "reference": "I SURE NOT",
+        "hypothesis": "I SURE NOT",
+        "method": "t5_context",
+        "ms": 887.58,
+        "examples": [
+          {
+            "sentence": "what do you think",
+            "similarity": 0.4025,
+            "context_score": null
+          },
+          {
+            "sentence": "i am really grateful",
+            "similarity": 0.3898,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "i am tired",
+        "reference": "I TIRED",
+        "hypothesis": "I TIRED",
+        "method": "t5_context",
+        "ms": 622.06,
+        "examples": [
+          {
+            "sentence": "i am crying",
+            "similarity": 0.5397,
+            "context_score": null
+          },
+          {
+            "sentence": "i am feeling bored",
+            "similarity": 0.5348,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "we are all with you",
+        "reference": "WE ALL WITH YOU",
+        "hypothesis": "WE ALL WITH YOU",
+        "method": "t5_context",
+        "ms": 684.67,
+        "examples": [
+          {
+            "sentence": "i am crying",
+            "similarity": 0.4442,
+            "context_score": null
+          },
+          {
+            "sentence": "that is so kind of you",
+            "similarity": 0.4272,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "what do you want to become",
+        "reference": "YOU WANT BECOME WHAT",
+        "hypothesis": "YOU WANT BECOME WHAT",
+        "method": "t5_context",
+        "ms": 925.68,
+        "examples": [
+          {
+            "sentence": "what have you planned for your career",
+            "similarity": 0.5619,
+            "context_score": null
+          },
+          {
+            "sentence": "which college school are you from",
+            "similarity": 0.4751,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "you are welcome",
+        "reference": "YOU WELCOME",
+        "hypothesis": "YOU WELCOME",
+        "method": "t5_context",
+        "ms": 654.11,
+        "examples": [
+          {
+            "sentence": "thank you so much",
+            "similarity": 0.5504,
+            "context_score": null
+          },
+          {
+            "sentence": "i am really grateful",
+            "similarity": 0.4939,
+            "context_score": null
+          }
+        ]
+      }
+    ],
+    "selective_36": [
+      {
+        "sentence": "are you free today",
+        "reference": "TODAY YOU FREE",
+        "hypothesis": "TODAY YOU FREE",
+        "method": "t5_context",
+        "ms": 683.62,
+        "examples": [
+          {
+            "sentence": "do you need something",
+            "similarity": 0.4272,
+            "context_score": 0.3563
+          },
+          {
+            "sentence": "shall we go outside",
+            "similarity": 0.412,
+            "context_score": 0.3472
+          }
+        ]
+      },
+      {
+        "sentence": "can i help you",
+        "reference": "I YOU HELP",
+        "hypothesis": "I YOU HELP",
+        "method": "t5_context",
+        "ms": 851.36,
+        "examples": [
+          {
+            "sentence": "do you need something",
+            "similarity": 0.4371,
+            "context_score": 0.4123
+          },
+          {
+            "sentence": "shall we go outside",
+            "similarity": 0.3692,
+            "context_score": 0.3715
+          }
+        ]
+      },
+      {
+        "sentence": "can you repeat that please",
+        "reference": "YOU PLEASE REPEAT",
+        "hypothesis": "YOU PLEASE REPEAT",
+        "method": "t5_context",
+        "ms": 881.21,
+        "examples": [
+          {
+            "sentence": "shall we go outside",
+            "similarity": 0.4068,
+            "context_score": 0.3941
+          },
+          {
+            "sentence": "do you need something",
+            "similarity": 0.3685,
+            "context_score": 0.3711
+          }
+        ]
+      },
+      {
+        "sentence": "comb your hair",
+        "reference": "YOU HAIR COMB",
+        "hypothesis": "YOU HAIR COMB",
+        "method": "t5_context",
+        "ms": 690.71,
+        "examples": [
+          {
+            "sentence": "i am feeling bored",
+            "similarity": 0.4204,
+            "context_score": 0.4022
+          },
+          {
+            "sentence": "go and sleep",
+            "similarity": 0.4164,
+            "context_score": 0.3998
+          }
+        ]
+      },
+      {
+        "sentence": "do not hurt me",
+        "reference": "ME HURT NOT",
+        "hypothesis": "ME HURT NOT",
+        "method": "t5_context",
+        "ms": 693.52,
+        "examples": [
+          {
+            "sentence": "do not make me angry",
+            "similarity": 0.5427,
+            "context_score": 0.4756
+          },
+          {
+            "sentence": "do not abuse him",
+            "similarity": 0.4873,
+            "context_score": 0.4424
+          }
+        ]
+      },
+      {
+        "sentence": "do not take it to the heart",
+        "reference": "IT HEART TAKE NOT",
+        "hypothesis": "IT HEART TAKE NOT",
+        "method": "t5_context",
+        "ms": 1003.17,
+        "examples": [
+          {
+            "sentence": "do not abuse him",
+            "similarity": 0.438,
+            "context_score": 0.4128
+          },
+          {
+            "sentence": "do not make me angry",
+            "similarity": 0.4303,
+            "context_score": 0.4082
+          }
+        ]
+      },
+      {
+        "sentence": "he would be coming today",
+        "reference": "TODAY HE COME",
+        "hypothesis": "TODAY HE COME",
+        "method": "t5_context",
+        "ms": 1174.91,
+        "examples": [
+          {
+            "sentence": "let him take time",
+            "similarity": 0.4206,
+            "context_score": 0.3524
+          },
+          {
+            "sentence": "i am crying",
+            "similarity": 0.3836,
+            "context_score": 0.3302
+          }
+        ]
+      },
+      {
+        "sentence": "how are things",
+        "reference": "THINGS HOW",
+        "hypothesis": "THINGS HOW",
+        "method": "t5_context",
+        "ms": 886.13,
+        "examples": [
+          {
+            "sentence": "what are you doing",
+            "similarity": 0.4218,
+            "context_score": 0.4031
+          },
+          {
+            "sentence": "what do you think",
+            "similarity": 0.4026,
+            "context_score": 0.3916
+          }
+        ]
+      },
+      {
+        "sentence": "how can i trust you",
+        "reference": "I YOU TRUST HOW",
+        "hypothesis": "I YOU TRUST HOW",
+        "method": "t5_context",
+        "ms": 811.78,
+        "examples": [
+          {
+            "sentence": "how old are you",
+            "similarity": 0.4124,
+            "context_score": 0.3974
+          },
+          {
+            "sentence": "i am in dilemma what to do",
+            "similarity": 0.4093,
+            "context_score": 0.3956
+          }
+        ]
+      },
+      {
+        "sentence": "i am not really sure",
+        "reference": "I SURE NOT",
+        "hypothesis": "I SURE NOT",
+        "method": "t5_context",
+        "ms": 860.98,
+        "examples": [
+          {
+            "sentence": "i do not agree",
+            "similarity": 0.3857,
+            "context_score": 0.3814
+          },
+          {
+            "sentence": "you do anything, i do not care",
+            "similarity": 0.3663,
+            "context_score": 0.3698
+          }
+        ]
+      },
+      {
+        "sentence": "i am tired",
+        "reference": "I TIRED",
+        "hypothesis": "I TIRED",
+        "method": "t5_context",
+        "ms": 636.27,
+        "examples": [
+          {
+            "sentence": "i am crying",
+            "similarity": 0.5397,
+            "context_score": 0.4738
+          },
+          {
+            "sentence": "i am feeling bored",
+            "similarity": 0.5348,
+            "context_score": 0.4709
+          }
+        ]
+      },
+      {
+        "sentence": "we are all with you",
+        "reference": "WE ALL WITH YOU",
+        "hypothesis": "WE ALL WITH YOU",
+        "method": "t5_context",
+        "ms": 663.16,
+        "examples": [
+          {
+            "sentence": "i am crying",
+            "similarity": 0.4442,
+            "context_score": 0.4165
+          },
+          {
+            "sentence": "that is so kind of you",
+            "similarity": 0.4272,
+            "context_score": 0.4063
+          }
+        ]
+      },
+      {
+        "sentence": "what do you want to become",
+        "reference": "YOU WANT BECOME WHAT",
+        "hypothesis": "YOU WANT BECOME WHAT",
+        "method": "t5_context",
+        "ms": 1036.79,
+        "examples": [
+          {
+            "sentence": "what have you planned for your career",
+            "similarity": 0.5619,
+            "context_score": 0.4871
+          },
+          {
+            "sentence": "which college school are you from",
+            "similarity": 0.4751,
+            "context_score": 0.4351
+          }
+        ]
+      },
+      {
+        "sentence": "you are welcome",
+        "reference": "YOU WELCOME",
+        "hypothesis": "YOU WELCOME",
+        "method": "t5_context",
+        "ms": 668.74,
+        "examples": [
+          {
+            "sentence": "thank you so much",
+            "similarity": 0.5504,
+            "context_score": 0.4802
+          },
+          {
+            "sentence": "i am really grateful",
+            "similarity": 0.4939,
+            "context_score": 0.4463
+          }
+        ]
+      }
+    ],
+    "dense_71": [
+      {
+        "sentence": "are you free today",
+        "reference": "TODAY YOU FREE",
+        "hypothesis": "TODAY YOU FREE",
+        "method": "t5_context",
+        "ms": 712.13,
+        "examples": [
+          {
+            "sentence": "i am feeling bored",
+            "similarity": 0.4514,
+            "context_score": null
+          },
+          {
+            "sentence": "hi how are you",
+            "similarity": 0.4464,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "can i help you",
+        "reference": "I YOU HELP",
+        "hypothesis": "I YOU HELP",
+        "method": "t5_context",
+        "ms": 723.24,
+        "examples": [
+          {
+            "sentence": "how can i help you",
+            "similarity": 0.6639,
+            "context_score": null
+          },
+          {
+            "sentence": "help me",
+            "similarity": 0.5849,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "can you repeat that please",
+        "reference": "YOU PLEASE REPEAT",
+        "hypothesis": "YOU PLEASE REPEAT",
+        "method": "t5_context",
+        "ms": 892.75,
+        "examples": [
+          {
+            "sentence": "i do not mean it",
+            "similarity": 0.4262,
+            "context_score": null
+          },
+          {
+            "sentence": "could you please talk slower",
+            "similarity": 0.4109,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "comb your hair",
+        "reference": "YOU HAIR COMB",
+        "hypothesis": "YOU HAIR COMB",
+        "method": "t5_context",
+        "ms": 829.81,
+        "examples": [
+          {
+            "sentence": "what do you do",
+            "similarity": 0.4261,
+            "context_score": null
+          },
+          {
+            "sentence": "i am feeling bored",
+            "similarity": 0.4204,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "do not hurt me",
+        "reference": "ME HURT NOT",
+        "hypothesis": "ME HURT NOT",
+        "method": "t5_context",
+        "ms": 780.49,
+        "examples": [
+          {
+            "sentence": "do not make me angry",
+            "similarity": 0.5427,
+            "context_score": null
+          },
+          {
+            "sentence": "i got hurt",
+            "similarity": 0.5113,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "do not take it to the heart",
+        "reference": "IT HEART TAKE NOT",
+        "hypothesis": "IT HEART TAKE NOT",
+        "method": "t5_context",
+        "ms": 1096.89,
+        "examples": [
+          {
+            "sentence": "i am in dilemma what to do",
+            "similarity": 0.4598,
+            "context_score": null
+          },
+          {
+            "sentence": "you need a medicine, take this one",
+            "similarity": 0.4384,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "he would be coming today",
+        "reference": "TODAY HE COME",
+        "hypothesis": "TODAY HE COME",
+        "method": "t5_context",
+        "ms": 1133.81,
+        "examples": [
+          {
+            "sentence": "he is on the way",
+            "similarity": 0.4504,
+            "context_score": null
+          },
+          {
+            "sentence": "he came by train",
+            "similarity": 0.4465,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "how are things",
+        "reference": "THINGS HOW",
+        "hypothesis": "THINGS HOW",
+        "method": "t5_context",
+        "ms": 806.7,
+        "examples": [
+          {
+            "sentence": "hi how are you",
+            "similarity": 0.4651,
+            "context_score": null
+          },
+          {
+            "sentence": "what are you doing",
+            "similarity": 0.4218,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "how can i trust you",
+        "reference": "I YOU TRUST HOW",
+        "hypothesis": "I YOU TRUST HOW",
+        "method": "t5_context",
+        "ms": 787.77,
+        "examples": [
+          {
+            "sentence": "how can i help you",
+            "similarity": 0.4532,
+            "context_score": null
+          },
+          {
+            "sentence": "do not be stubborn",
+            "similarity": 0.4444,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "i am not really sure",
+        "reference": "I SURE NOT",
+        "hypothesis": "I SURE NOT",
+        "method": "t5_context",
+        "ms": 827.14,
+        "examples": [
+          {
+            "sentence": "i can not help you there",
+            "similarity": 0.4226,
+            "context_score": null
+          },
+          {
+            "sentence": "are you hiding something",
+            "similarity": 0.4094,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "i am tired",
+        "reference": "I TIRED",
+        "hypothesis": "I TIRED",
+        "method": "t5_context",
+        "ms": 711.89,
+        "examples": [
+          {
+            "sentence": "i am crying",
+            "similarity": 0.5397,
+            "context_score": null
+          },
+          {
+            "sentence": "i am feeling bored",
+            "similarity": 0.5348,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "we are all with you",
+        "reference": "WE ALL WITH YOU",
+        "hypothesis": "WE ALL WITH YOU",
+        "method": "t5_context",
+        "ms": 660.18,
+        "examples": [
+          {
+            "sentence": "i am crying",
+            "similarity": 0.4442,
+            "context_score": null
+          },
+          {
+            "sentence": "who are you",
+            "similarity": 0.4378,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "what do you want to become",
+        "reference": "YOU WANT BECOME WHAT",
+        "hypothesis": "YOU WANT BECOME WHAT",
+        "method": "t5_context",
+        "ms": 882.99,
+        "examples": [
+          {
+            "sentence": "what have you planned for your career",
+            "similarity": 0.5619,
+            "context_score": null
+          },
+          {
+            "sentence": "which college school are you from",
+            "similarity": 0.4751,
+            "context_score": null
+          }
+        ]
+      },
+      {
+        "sentence": "you are welcome",
+        "reference": "YOU WELCOME",
+        "hypothesis": "YOU WELCOME",
+        "method": "t5_context",
+        "ms": 640.32,
+        "examples": [
+          {
+            "sentence": "thank you so much",
+            "similarity": 0.5504,
+            "context_score": null
+          },
+          {
+            "sentence": "i am really grateful",
+            "similarity": 0.4939,
+            "context_score": null
+          }
+        ]
+      }
+    ],
+    "selective_71": [
+      {
+        "sentence": "are you free today",
+        "reference": "TODAY YOU FREE",
+        "hypothesis": "TODAY YOU FREE",
+        "method": "t5_context",
+        "ms": 734.58,
+        "examples": [
+          {
+            "sentence": "are you hiding something",
+            "similarity": 0.4428,
+            "context_score": 0.3657
+          },
+          {
+            "sentence": "do you need something",
+            "similarity": 0.4272,
+            "context_score": 0.3563
+          }
+        ]
+      },
+      {
+        "sentence": "can i help you",
+        "reference": "I YOU HELP",
+        "hypothesis": "I YOU HELP",
+        "method": "t5_context",
+        "ms": 805.87,
+        "examples": [
+          {
+            "sentence": "how can i help you",
+            "similarity": 0.6639,
+            "context_score": 0.6883
+          },
+          {
+            "sentence": "help me",
+            "similarity": 0.5849,
+            "context_score": 0.6409
+          }
+        ]
+      },
+      {
+        "sentence": "can you repeat that please",
+        "reference": "YOU PLEASE REPEAT",
+        "hypothesis": "YOU PLEASE REPEAT",
+        "method": "t5_context",
+        "ms": 821.99,
+        "examples": [
+          {
+            "sentence": "could you please talk slower",
+            "similarity": 0.4109,
+            "context_score": 0.3965
+          },
+          {
+            "sentence": "shall we go outside",
+            "similarity": 0.4068,
+            "context_score": 0.3941
+          }
+        ]
+      },
+      {
+        "sentence": "comb your hair",
+        "reference": "YOU HAIR COMB",
+        "hypothesis": "YOU HAIR COMB",
+        "method": "t5_context",
+        "ms": 729.24,
+        "examples": [
+          {
+            "sentence": "i am feeling bored",
+            "similarity": 0.4204,
+            "context_score": 0.4022
+          },
+          {
+            "sentence": "go and sleep",
+            "similarity": 0.4164,
+            "context_score": 0.3998
+          }
+        ]
+      },
+      {
+        "sentence": "do not hurt me",
+        "reference": "ME HURT NOT",
+        "hypothesis": "ME HURT NOT",
+        "method": "t5_context",
+        "ms": 706.55,
+        "examples": [
+          {
+            "sentence": "do not make me angry",
+            "similarity": 0.5427,
+            "context_score": 0.4756
+          },
+          {
+            "sentence": "do not abuse him",
+            "similarity": 0.4873,
+            "context_score": 0.4424
+          }
+        ]
+      },
+      {
+        "sentence": "do not take it to the heart",
+        "reference": "IT HEART TAKE NOT",
+        "hypothesis": "IT HEART TAKE NOT",
+        "method": "t5_context",
+        "ms": 971.63,
+        "examples": [
+          {
+            "sentence": "do not abuse him",
+            "similarity": 0.438,
+            "context_score": 0.4128
+          },
+          {
+            "sentence": "do not make me angry",
+            "similarity": 0.4303,
+            "context_score": 0.4082
+          }
+        ]
+      },
+      {
+        "sentence": "he would be coming today",
+        "reference": "TODAY HE COME",
+        "hypothesis": "TODAY HE COME",
+        "method": "t5_context",
+        "ms": 1063.8,
+        "examples": [
+          {
+            "sentence": "he is on the way",
+            "similarity": 0.4504,
+            "context_score": 0.3702
+          },
+          {
+            "sentence": "he came by train",
+            "similarity": 0.4465,
+            "context_score": 0.3679
+          }
+        ]
+      },
+      {
+        "sentence": "how are things",
+        "reference": "THINGS HOW",
+        "hypothesis": "THINGS HOW",
+        "method": "t5_context",
+        "ms": 868.38,
+        "examples": [
+          {
+            "sentence": "hi how are you",
+            "similarity": 0.4651,
+            "context_score": 0.4291
+          },
+          {
+            "sentence": "what are you doing",
+            "similarity": 0.4218,
+            "context_score": 0.4031
+          }
+        ]
+      },
+      {
+        "sentence": "how can i trust you",
+        "reference": "I YOU TRUST HOW",
+        "hypothesis": "I YOU TRUST HOW",
+        "method": "t5_context",
+        "ms": 858.74,
+        "examples": [
+          {
+            "sentence": "how can i help you",
+            "similarity": 0.4532,
+            "context_score": 0.4219
+          },
+          {
+            "sentence": "who are you",
+            "similarity": 0.4302,
+            "context_score": 0.4081
+          }
+        ]
+      },
+      {
+        "sentence": "i am not really sure",
+        "reference": "I SURE NOT",
+        "hypothesis": "I SURE NOT",
+        "method": "t5_context",
+        "ms": 908.21,
+        "examples": [
+          {
+            "sentence": "i can not help you there",
+            "similarity": 0.4226,
+            "context_score": 0.4036
+          },
+          {
+            "sentence": "i do not mean it",
+            "similarity": 0.4069,
+            "context_score": 0.3941
+          }
+        ]
+      },
+      {
+        "sentence": "i am tired",
+        "reference": "I TIRED",
+        "hypothesis": "I TIRED",
+        "method": "t5_context",
+        "ms": 573.35,
+        "examples": [
+          {
+            "sentence": "i am crying",
+            "similarity": 0.5397,
+            "context_score": 0.4738
+          },
+          {
+            "sentence": "i am feeling bored",
+            "similarity": 0.5348,
+            "context_score": 0.4709
+          }
+        ]
+      },
+      {
+        "sentence": "we are all with you",
+        "reference": "WE ALL WITH YOU",
+        "hypothesis": "WE ALL WITH YOU",
+        "method": "t5_context",
+        "ms": 768.16,
+        "examples": [
+          {
+            "sentence": "i am crying",
+            "similarity": 0.4442,
+            "context_score": 0.4165
+          },
+          {
+            "sentence": "that is so kind of you",
+            "similarity": 0.4272,
+            "context_score": 0.4063
+          }
+        ]
+      },
+      {
+        "sentence": "what do you want to become",
+        "reference": "YOU WANT BECOME WHAT",
+        "hypothesis": "YOU WANT BECOME WHAT",
+        "method": "t5_context",
+        "ms": 942.05,
+        "examples": [
+          {
+            "sentence": "what have you planned for your career",
+            "similarity": 0.5619,
+            "context_score": 0.4871
+          },
+          {
+            "sentence": "which college school are you from",
+            "similarity": 0.4751,
+            "context_score": 0.4351
+          }
+        ]
+      },
+      {
+        "sentence": "you are welcome",
+        "reference": "YOU WELCOME",
+        "hypothesis": "YOU WELCOME",
+        "method": "t5_context",
+        "ms": 655.62,
+        "examples": [
+          {
+            "sentence": "thank you so much",
+            "similarity": 0.5504,
+            "context_score": 0.4802
+          },
+          {
+            "sentence": "i am really grateful",
+            "similarity": 0.4939,
+            "context_score": 0.4463
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -36,6 +36,7 @@ function App() {
   const [pipelineStage, setPipelineStage] = useState(null);
   const [wsConnected, setWsConnected] = useState(false);
   const timeoutRef = useRef(null);
+  const avatarRef = useRef(null);
   const handleWsMessageRef = useRef(null);
 
   const clearPending = useCallback(() => {
@@ -105,15 +106,23 @@ function App() {
     return () => disconnectPipeline();
   }, []);
 
+  // On a phone, bring the signing area into view when a requested result
+  // arrives. Otherwise the short animation can finish below the fold.
+  useEffect(() => {
+    if (result && window.matchMedia?.('(max-width: 1023px)')?.matches) {
+      avatarRef.current?.scrollIntoView?.({ block: 'start', behavior: 'instant' });
+    }
+  }, [result]);
+
   // Release the timeout if the component unmounts mid-request.
   useEffect(() => clearPending, [clearPending]);
 
-  const startRequest = useCallback(() => {
+  const startRequest = useCallback((initialStage = 'transcribing') => {
     clearPending();
     setLoading(true);
     setError(null);
     setResult(null);
-    setPipelineStage('transcribing');
+    setPipelineStage(initialStage);
     timeoutRef.current = setTimeout(() => {
       fail('The request timed out. Is the backend running? See the README quick start.');
     }, REQUEST_TIMEOUT_MS);
@@ -123,7 +132,7 @@ function App() {
   // back to REST when the socket is unavailable.
   const handleTextTranslate = useCallback(
     async (text, useRag, topK = 5) => {
-      startRequest();
+      startRequest('retrieving');
       if (isConnected()) {
         try {
           sendTextForTranslation(text, useRag, topK);
@@ -193,11 +202,12 @@ function App() {
             </div>
           </header>
 
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-6 xl:gap-8 items-start">
-            <div className="min-w-0 space-y-6">
-              <div className="glass-panel p-6">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[auto_1fr] gap-6 xl:gap-8 items-start">
+            <div className="glass-panel min-w-0 p-6 lg:col-start-1 lg:row-start-1">
                 <div className="glass-tabs flex gap-2 mb-5">
                   <button
+                    type="button"
+                    aria-pressed={mode === 'text'}
                     onClick={() => setMode('text')}
                     className={`px-5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 flex-1 ${
                       mode === 'text'
@@ -208,6 +218,8 @@ function App() {
                     Text Input
                   </button>
                   <button
+                    type="button"
+                    aria-pressed={mode === 'voice'}
                     onClick={() => setMode('voice')}
                     className={`px-5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 flex-1 ${
                       mode === 'voice'
@@ -226,7 +238,7 @@ function App() {
                 )}
 
                 {loading && (
-                  <div className="mt-5 space-y-3">
+                  <div className="mt-5 space-y-3" role="status" aria-live="polite">
                     <div className="flex items-center gap-3 text-[#7AB8A4]">
                       <div className="relative w-5 h-5">
                         <svg className="animate-spin w-full h-full" viewBox="0 0 24 24" aria-hidden="true">
@@ -275,12 +287,9 @@ function App() {
                     {error}
                   </div>
                 )}
-              </div>
-
-              <GlossDisplay result={result} />
             </div>
 
-            <div className="glass-panel glass-viewport-panel min-w-0 p-4 sm:p-6">
+            <div ref={avatarRef} className="glass-panel glass-viewport-panel min-w-0 p-4 sm:p-6 lg:col-start-2 lg:row-start-1 lg:row-span-2 scroll-mt-4">
               <h2 className="text-lg font-semibold mb-5 text-center text-[#E5E3DD]">Avatar Viewport</h2>
 
               <div className="glass-stage rounded-xl overflow-hidden border">
@@ -291,7 +300,19 @@ function App() {
                 sentenceSource={result?.animation?.sentence_source}
               />
             </div>
+            {result && (
+              <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+                <GlossDisplay result={result} />
+              </div>
+            )}
           </div>
+          <footer className="mt-8 pb-2 text-center text-sm text-[#B7C5C4]">
+            <p>Research prototype. Not a substitute for a qualified ISL interpreter.</p>
+            <details className="mt-2 mx-auto max-w-xl">
+              <summary className="cursor-pointer">About accuracy and privacy</summary>
+              <p className="mt-2">Generated signs may be incomplete or inaccurate. Source clips are references, not proof of linguistic validation. Avoid sensitive or high-stakes conversations. The production service processes text and audio to translate; it does not retain translation history. Optional feedback may be stored only when deliberately shared.</p>
+            </details>
+          </footer>
         </div>
       </div>
     </div>

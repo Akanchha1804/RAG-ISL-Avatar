@@ -23,7 +23,8 @@ DATABASE_URL = normalize_database_url(
     )
 )
 
-engine = create_async_engine(DATABASE_URL, echo=False, pool_size=20, max_overflow=10)
+engine = create_async_engine(DATABASE_URL, echo=False, pool_size=5, max_overflow=5, pool_pre_ping=True, pool_timeout=5,
+    connect_args={"timeout": 5, "command_timeout": 15})
 AsyncSessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 

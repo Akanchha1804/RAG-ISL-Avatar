@@ -114,7 +114,7 @@ set "ISL_WARMUP_STT=1"
 echo [1/3] Backend  http://127.0.0.1:!PORT!
 if defined LANIP echo          LAN     http://!LANIP!:!PORT!
 pushd "%ROOT%\backend"
-start "ISL Backend" cmd /k ""%ROOT%\backend\.venv\Scripts\python.exe" -m uvicorn main:app --host 0.0.0.0 --port !PORT!"
+start "ISL Backend" cmd /k ""%ROOT%\backend\.venv\Scripts\python.exe" serve.py --host 127.0.0.1 --port !PORT! --strict-port"
 popd
 
 set /a TRIES=0

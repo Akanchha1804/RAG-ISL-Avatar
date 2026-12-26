@@ -274,3 +274,35 @@ cd backend
 Backend suite at the time of writing: **264 passed, 0 failed**. Frontend: **41 passed** (8 files).
 
 
+
+
+## Re-evaluation — 2026-12-26 production QA runtime
+
+The patched Docker QA backend was evaluated through the actual translation API,
+with top_k=3 and allow_exact_match=false in both conditions. The 30 original
+held-out test+validation sentences were paired, with alternating ON/OFF order.
+Every retrieved example was checked against the normalized training-split
+manifest (no held-out sentence was retrieved). References remain provisional:
+review_hold.txt contains five entries, one in the combined 30; none in strict test.
+
+| Slice | RAG ON BLEU | RAG OFF BLEU | Exact ON/OFF | Identical outputs |
+|---|---:|---:|---:|---:|
+| Strict test (15) | 83.31 | 83.31 | 12/15 (80%) | 15/15 |
+| Test + validation (30) | 91.38 | 91.38 | 27/30 (90%) | 30/30 |
+| Combined excluding review hold (29) | 91.29 | 91.29 | 26/29 (89.66%) | 29/29 |
+
+Combined ROUGE-L F1: 0.9885 both modes. Mean end-to-end HTTP latency:
+1.708 s ON vs 1.428 s OFF (shared local CPU/Docker deployment; unlike the
+previous internal stage timings, these include API overhead and are not directly
+comparable). RAG ON used t5_context for 29 sentences and guarded fallback once;
+OFF used t5 for all 30. The context did not improve output in this evaluation.
+
+Three exact-match discrepancies (both conditions): INTO, ONWARDS and SIR were
+omitted. These require analysis and independent ISL review rather than
+blindly editing references or optimizing the same held-out set.
+
+Artifact: backend/eval/results/rag_ablation_production_20261226.json.
+
+These new measurements supersede the December 3 numbers for the current
+production runtime; historical results remain above for comparison. BLEU is a
+gloss-text metric, not a claim about signing comprehension or mesh quality.

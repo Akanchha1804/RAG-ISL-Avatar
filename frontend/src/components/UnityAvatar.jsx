@@ -1,6 +1,6 @@
 // Unity WebGL is the sole avatar viewport; plays the backend's baked clips.
 //
-// The player is an iframe (/unity/index.html) so a Unity crash or a slow WASM
+// The player is a versioned same-origin iframe so a Unity crash or a slow WASM
 // boot cannot take the React app down with it. Messages are exchanged with
 // postMessage in both directions:
 //
@@ -26,7 +26,7 @@ export default function UnityAvatar({ result, hasResult = false }) {
 
   useEffect(() => {
     const onMessage = (event) => {
-      if (event.source !== frameRef.current?.contentWindow) return;
+      if (event.source !== frameRef.current?.contentWindow || event.origin !== window.location.origin) return;
       const data = event.data;
       if (!data || data.source !== 'isl-unity') return;
 
@@ -82,10 +82,10 @@ export default function UnityAvatar({ result, hasResult = false }) {
 
     setMissing([]);
     if (!payload) {
-      target.postMessage({ source: 'isl-host', type: 'stop' }, '*');
+      target.postMessage({ source: 'isl-host', type: 'stop' }, window.location.origin);
       return;
     }
-    target.postMessage({ source: 'isl-host', type: 'play', payload }, '*');
+    target.postMessage({ source: 'isl-host', type: 'play', payload }, window.location.origin);
   }, [status, result, payload, replay]);
 
   return (

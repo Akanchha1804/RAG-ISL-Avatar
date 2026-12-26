@@ -150,6 +150,31 @@ def transcribe(audio_path: str, language: str | None = None) -> dict:
     }
 
 
+MAX_AUDIO_SECONDS = 60.0
+
+
+def validate_audio_duration(audio_bytes: bytes) -> None:
+    import io
+    import av
+    seconds = 0.0
+    try:
+        with av.open(io.BytesIO(audio_bytes)) as container:
+            if not container.streams.audio:
+                raise ValueError("No audio stream in upload")
+            for frame in container.decode(audio=0):
+                if frame.sample_rate <= 0:
+                    raise ValueError("Invalid audio sample rate")
+                seconds += frame.samples / frame.sample_rate
+                if seconds > MAX_AUDIO_SECONDS:
+                    raise ValueError("Audio must be 60 seconds or shorter")
+    except ValueError:
+        raise
+    except Exception:
+        raise ValueError("Invalid or unsupported audio file") from None
+    if seconds <= 0:
+        raise ValueError("Empty audio upload")
+
+
 def transcribe_bytes(
     audio_bytes: bytes,
     filename: str = "audio.wav",
@@ -170,6 +195,12 @@ def transcribe_bytes(
     suffix = Path(safe_name).suffix.lower()
     if suffix not in {".wav", ".mp3", ".m4a", ".mp4", ".webm", ".ogg", ".flac"}:
         safe_name = "audio.wav"
+
+    # Public callers can upload a highly compressed multi-hour file even
+    # within a byte cap. Decode only as far as the permitted duration before
+    # allowing Whisper to allocate its full input buffer.
+    if os.environ.get("ISL_ENV", "development").lower() == "production":
+        validate_audio_duration(audio_bytes)
 
     tmp_dir = tempfile.mkdtemp(prefix="isl-stt-", dir=_temp_parent())
     tmp_path = os.path.join(tmp_dir, safe_name)

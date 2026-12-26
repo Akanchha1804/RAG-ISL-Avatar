@@ -1,0 +1,29 @@
+# Compose 2.24.4+; use with docker-compose.yml, never alone.
+services:
+  postgres:
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?generate a strong database password}
+  backend:
+    ports: !reset []
+    environment:
+      ISL_ENV: production
+      DATABASE_URL: postgresql+asyncpg://isl_user:${POSTGRES_PASSWORD:?generate a strong database password}@postgres:5432/isl_avatar
+      API_KEY: ${API_KEY:?generate a strong admin key}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?set the public HTTPS origin}
+      ENABLE_API_DOCS: "0"
+      ISL_REQUIRE_MODELS: "1"
+      ISL_WARMUP_MODELS: "1"
+      ISL_WARMUP_MT: "1"
+      ISL_STORE_TRANSLATIONS: "0"
+      ISL_ALLOW_LEGACY_AVATAR: "0"
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      TRUST_PROXY_HEADERS: "1"
+    # Only the private compose network can connect to the backend.
+    healthcheck:
+      start_period: 300s
+      retries: 20
+  frontend:
+    ports: !override
+      - "127.0.0.1:${FRONTEND_PORT:-8080}:80"

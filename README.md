@@ -151,7 +151,7 @@ cd backend
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt      # Windows
 # source .venv/bin/activate && pip install -r requirements.txt   # macOS/Linux
-.venv\Scripts\python -m uvicorn main:app --host 0.0.0.0 --port 8000
+.venv\Scripts\python serve.py --host 127.0.0.1 --port 8000 --strict-port
 
 # Frontend (second terminal)
 cd frontend
@@ -165,14 +165,11 @@ one-click launcher does this automatically).
 
 ### Another device on the same Wi-Fi
 
-Both servers bind to `0.0.0.0` (`--host` for Vite is in `vite.config.js`,
-`--host` for uvicorn is in `start-dev.bat`), so a phone or a second computer can
-open the UI. Run `ipconfig` on the host and use the **IPv4 Address** of the Wi-Fi
+Vite listens on the development LAN while the backend remains loopback-only. A phone or a second computer can open the proxied UI. Run `ipconfig` on the host and use the **IPv4 Address** of the Wi-Fi
 adapter:
 
 ```text
 http://192.168.1.15:5173      # UI — Vite proxies /api, so this is all you need
-http://192.168.1.15:8000/docs # API docs, only with ENABLE_API_DOCS=1
 ```
 
 Only port 5173 has to be reachable for the app itself; the proxy on the host
@@ -193,7 +190,7 @@ If the second device times out, in this order:
 
    ```powershell
    New-NetFirewallRule -DisplayName "ISL Avatar dev" -Direction Inbound `
-     -Protocol TCP -LocalPort 5173,8000,8010 -Action Allow -Profile Private,Public
+     -Protocol TCP -LocalPort 5173 -Action Allow -Profile Private
    ```
 
 2. **Network profile** — if the Wi-Fi is marked *Public*, Windows applies
@@ -202,9 +199,7 @@ If the second device times out, in this order:
    traffic even when the firewall is open. Use a phone hotspot or a normal home
    network for the demo.
 
-Docker publishes the frontend on all interfaces, but binds the backend API and
-Postgres to `127.0.0.1` by default, so only the firewall rule for `5173` is
-needed. Set `BACKEND_BIND=0.0.0.0` if a device must call the API directly.
+Docker publishes the frontend on loopback by default. For public deployment, use the strict production overlay and a trusted HTTPS reverse proxy described in [Docs/PRODUCTION.md](Docs/PRODUCTION.md). Do not expose the database or backend API directly.
 
 ```bash
 # Tests — no GPU and no real models required
@@ -798,3 +793,8 @@ MIT - see `LICENSE`.
 
 Academic final-year project. No auth or rate limiting in demo scope; CORS is
 `*`, so do not expose it publicly without adding both (see API spec §5).
+
+
+### Production release
+
+Use [Docs/PRODUCTION.md](Docs/PRODUCTION.md) for the secure Unity-only Docker deployment and release acceptance criteria. The local demo and public release have different configuration; do not use demo credentials publicly.

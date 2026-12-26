@@ -94,6 +94,62 @@ def origin_allowed(origin: str | None) -> bool:
     return bool(_default_cors_mode() and _LOCAL_ORIGIN_RE.match(normalized))
 
 
+def production_mode() -> bool:
+    return os.environ.get("ISL_ENV", "development").lower() == "production"
+
+
+def allow_legacy_avatar() -> bool:
+    # The legacy native-player socket broadcasts every user's signs to every
+    # connected avatar. The Unity WebGL iframe uses private postMessage instead.
+    return not production_mode() and os.environ.get("ISL_ALLOW_LEGACY_AVATAR", "0") == "1"
+
+
+def validate_production_config() -> None:
+    """Fail before serving when a public deployment is misconfigured."""
+    if not production_mode():
+        return
+    from sqlalchemy.engine import make_url
+    errors = []
+    if len(admin_api_key()) < 32:
+        errors.append("API_KEY must be a random secret of at least 32 characters")
+    raw_db = os.environ.get("DATABASE_URL", "")
+    try:
+        password = make_url(raw_db).password or ""
+    except Exception:
+        password = ""
+    if len(password) < 24 or password in {"isl_password", "replace-with-a-long-random-secret"}:
+        errors.append("DATABASE_URL must contain a non-default database password")
+    origins = configured_origins()
+    # The local Docker launcher publishes only to loopback. Retain every
+    # production security/readiness check while explicitly allowing its two
+    # local browser addresses. Public deployments never set this flag.
+    local_release = os.environ.get("ISL_LOCAL_LOOPBACK_RELEASE", "0") == "1"
+    if local_release:
+        if _default_cors_mode() or not origins or any(
+            not re.fullmatch(r"http://(?:127\.0\.0\.1|localhost):8082", origin)
+            for origin in origins
+        ):
+            errors.append("Local release requires explicit loopback HTTP origins on port 8082")
+    elif _default_cors_mode() or not origins or any(
+        not re.fullmatch(r"https://[^/\s*]+", origin) for origin in origins
+    ):
+        errors.append("ALLOWED_ORIGINS must list explicit HTTPS frontend origins")
+    if docs_enabled():
+        errors.append("ENABLE_API_DOCS must be disabled in production")
+    try:
+        limit = int(os.environ.get("RATE_LIMIT_PER_MINUTE", "120"))
+    except ValueError:
+        limit = 0
+    if limit <= 0:
+        errors.append("RATE_LIMIT_PER_MINUTE must be a positive integer in production")
+    if os.environ.get("ISL_WARMUP_MODELS", "1") != "1":
+        errors.append("production requires model warmup")
+    if os.environ.get("ISL_REQUIRE_MODELS", "1") != "1":
+        errors.append("production requires the fine-tuned gloss model")
+    if errors:
+        raise RuntimeError("Invalid production configuration: " + "; ".join(errors))
+
+
 def admin_api_key() -> str:
     return os.environ.get("API_KEY", "").strip()
 
@@ -101,15 +157,16 @@ def admin_api_key() -> str:
 async def require_admin_key(request: Request) -> None:
     """Dependency for read endpoints that expose stored user text.
 
-    When API_KEY is unset the endpoints stay open for the local demo (and
-    startup logs a warning). Setting API_KEY requires X-API-Key on those
-    routes; the public translation and rating paths are unaffected.
+    Without a key, sensitive endpoints fail closed. A local fixture/demo can
+    explicitly opt into unauthenticated reads; production never allows this.
     """
     expected = admin_api_key()
     if not expected:
-        return
+        if not production_mode() and os.environ.get("ISL_ALLOW_UNAUTHENTICATED_ADMIN", "0") == "1":
+            return
+        raise HTTPException(status_code=503, detail="Admin access is not configured")
     provided = request.headers.get("x-api-key", "")
-    if not provided or not hmac.compare_digest(provided, expected):
+    if not provided or not hmac.compare_digest(provided.encode("utf-8"), expected.encode("utf-8")):
         raise HTTPException(
             status_code=401,
             detail="Missing or invalid API key",
@@ -124,7 +181,7 @@ def client_key(request: Request) -> str:
     loopback by default. Set TRUST_PROXY_HEADERS=0 when exposing uvicorn
     directly and clients must be keyed by the socket address.
     """
-    if os.environ.get("TRUST_PROXY_HEADERS", "1") == "1":
+    if os.environ.get("TRUST_PROXY_HEADERS", "0") == "1":
         forwarded = request.headers.get("x-forwarded-for", "")
         if forwarded:
             return forwarded.split(",", 1)[0].strip()[:64] or "unknown"
@@ -155,41 +212,55 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
         forwarded_proto = request.headers.get("x-forwarded-proto", "")
         forwarded_proto = forwarded_proto.split(",", 1)[0].strip().lower()
-        if request.url.scheme == "https" or forwarded_proto == "https":
+        if request.url.scheme == "https" or (os.environ.get("TRUST_PROXY_HEADERS", "0") == "1" and forwarded_proto == "https"):
             headers.setdefault(
                 "Strict-Transport-Security", "max-age=31536000"
             )
         return response
 
 
-class RequestSizeLimitMiddleware(BaseHTTPMiddleware):
-    """Reject oversized declared bodies before FastAPI parses them.
+class RequestSizeLimitMiddleware:
+    """Enforce the real body size, including chunked uploads, before parsing."""
 
-    Multipart uploads are limited to the audio cap plus multipart overhead;
-    JSON endpoints get a small cap that comfortably fits the schema limits.
-    Chunked bodies without Content-Length are still bounded by the endpoint
-    read cap and the WebSocket guards.
-    """
+    def __init__(self, app):
+        self.app = app
 
-    async def dispatch(self, request: Request, call_next):
-        if request.method in _MUTATING_METHODS and request.url.path.startswith("/api/"):
-            raw_length = request.headers.get("content-length")
-            if raw_length:
-                try:
-                    declared = int(raw_length)
-                except ValueError:
-                    declared = 0
-                if request.url.path in _AUDIO_PATHS:
-                    max_bytes = MAX_AUDIO_BYTES + 1024 * 1024
-                else:
-                    max_bytes = MAX_JSON_BYTES
-                if declared > max_bytes:
-                    return JSONResponse(
-                        {"detail": "Request body too large"},
-                        status_code=413,
-                        headers={"Connection": "close"},
-                    )
-        return await call_next(request)
+    async def __call__(self, scope, receive, send):
+        if (scope["type"] != "http" or scope["method"] not in _MUTATING_METHODS
+                or not scope["path"].startswith("/api/")):
+            return await self.app(scope, receive, send)
+        cap = MAX_AUDIO_BYTES + 1024 * 1024 if scope["path"] in _AUDIO_PATHS else MAX_JSON_BYTES
+        headers = dict(scope.get("headers", []))
+        declared = headers.get(b"content-length", b"0")
+        try:
+            too_large = int(declared) > cap or int(declared) < 0
+        except ValueError:
+            too_large = True
+        if too_large:
+            return await JSONResponse({"detail": "Request body too large"}, status_code=413)(
+                scope, receive, send)
+        chunks = []
+        size = 0
+        while True:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            size += len(message.get("body", b""))
+            if size > cap:
+                return await JSONResponse({"detail": "Request body too large"}, status_code=413)(
+                    scope, receive, send)
+            chunks.append(message)
+            if not message.get("more_body", False):
+                break
+        buffered = iter(chunks)
+
+        async def replay():
+            try:
+                return next(buffered)
+            except StopIteration:
+                return await receive()
+
+        return await self.app(scope, replay, send)
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
@@ -220,24 +291,30 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         hits.append(now)
         return 0
 
+    def check(self, key: str) -> int:
+        if self.limit <= 0:
+            return 0
+        with self._lock:
+            now = time.monotonic()
+            if len(self._hits) >= 10000:
+                # Expire inactive callers rather than granting a new quota to
+                # every caller when the table fills.
+                for old_key in list(self._hits):
+                    if self._hits[old_key][-1] <= now - 60.0:
+                        del self._hits[old_key]
+                if key not in self._hits and len(self._hits) >= 10000:
+                    return 60
+            return self._retry_after(key, now)
+
     async def dispatch(self, request: Request, call_next):
         if (
             self.limit <= 0
-            or request.method not in _MUTATING_METHODS
+            or (request.method not in _MUTATING_METHODS and request.url.path != "/api/search")
             or not request.url.path.startswith("/api/")
         ):
             return await call_next(request)
 
-        key = client_key(request)
-        now = time.monotonic()
-        with self._lock:
-            # X-Forwarded-For is client-controlled. Bound the table so a
-            # spoofing client cannot grow it without limit.
-            if len(self._hits) > 10_000:
-                self._hits.clear()
-            retry_after = self._retry_after(key, now)
-            if not self._hits[key]:
-                self._hits.pop(key, None)
+        retry_after = self.check(client_key(request))
         if retry_after:
             return JSONResponse(
                 {"detail": "Too many requests"},
@@ -258,6 +335,6 @@ def startup_warnings() -> list[str]:
     if not admin_api_key():
         warnings.append(
             "API_KEY is unset: /api/history, /api/sessions and "
-            "/api/evaluation/runs are readable without authentication."
+            "/api/evaluation/runs are closed unless development-only access is explicitly enabled."
         )
     return warnings

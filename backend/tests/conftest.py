@@ -20,6 +20,12 @@ os.environ["ISL_WARMUP_MODELS"] = "0"
 os.environ["ISL_WARMUP_STT"] = "0"
 # Keep the suite usable without waiting on the production rate limiter.
 os.environ["RATE_LIMIT_PER_MINUTE"] = "0"
+os.environ["ISL_ENV"] = "development"
+os.environ["ISL_ALLOW_UNAUTHENTICATED_ADMIN"] = "1"
+os.environ["ISL_ALLOW_LEGACY_AVATAR"] = "1"
+os.environ["ISL_STORE_TRANSLATIONS"] = "1"
+os.environ["HF_HUB_OFFLINE"] = "1"
+os.environ["TRANSFORMERS_OFFLINE"] = "1"
 
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))

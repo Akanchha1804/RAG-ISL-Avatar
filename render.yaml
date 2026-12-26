@@ -1,3 +1,5 @@
+# LEGACY backend-only blueprint: not a complete production Unity web release.
+# Use Docs/PRODUCTION.md and docker-compose.production.yml for the supported deployment.
 services:
   - type: web
     name: isl-avatar-backend
@@ -7,12 +9,13 @@ services:
     # CPU-only torch first, exactly like backend/Dockerfile and CI; without the
     # index the default wheel is the 2.5 GB CUDA build for a CPU service.
     buildCommand: >-
-      pip install --no-cache-dir torch
+      pip install --no-cache-dir pip==26.2 setuptools==84.1.0 &&
+      pip install --no-cache-dir torch==2.14.1
       --index-url https://download.pytorch.org/whl/cpu &&
       pip install --no-cache-dir -r requirements.txt
       --extra-index-url https://download.pytorch.org/whl/cpu &&
       python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')" &&
-      python -c "from transformers import AutoTokenizer, AutoModelForSeq2SeqLM; n='Helsinki-NLP/opus-mt-hi-en'; AutoTokenizer.from_pretrained(n); AutoModelForSeq2SeqLM.from_pretrained(n)" &&
+      python -c "from transformers import MarianTokenizer, MarianMTModel; n='Helsinki-NLP/opus-mt-hi-en'; MarianTokenizer.from_pretrained(n); MarianMTModel.from_pretrained(n)" &&
       if [ -n "${T5_MODEL_URL:-}" ]; then
         python scripts/fetch_model_bundle.py
         --url "$T5_MODEL_URL"
@@ -41,7 +44,13 @@ services:
       - key: ISL_REQUIRE_MODELS
         value: "0"
       - key: ALLOWED_ORIGINS
-        value: "*"
+        sync: false
+      - key: API_KEY
+        generateValue: true
+      - key: ISL_STORE_TRANSLATIONS
+        value: "0"
+      - key: ISL_ALLOW_LEGACY_AVATAR
+        value: "0"
       - key: T5_MODEL_URL
         sync: false
       - key: T5_MODEL_SHA256

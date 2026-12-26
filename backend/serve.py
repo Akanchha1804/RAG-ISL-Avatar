@@ -14,6 +14,7 @@ Usage (same interpreter/PYTHONPATH as `uvicorn main:app`):
 """
 
 import argparse
+import asyncio
 import os
 import socket
 import sys
@@ -38,11 +39,17 @@ def pick_port(start: int, host: str, attempts: int = 50) -> int:
     )
 
 
+def selector_loop_factory():
+    # Windows Proactor sockets can lose their accept loop after Docker/WSL
+    # restarts (WinError 64). The local HTTP/WS API needs no subprocess I/O.
+    return asyncio.SelectorEventLoop()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run the ISL backend on a free port.")
     parser.add_argument(
-        "--host", default=os.environ.get("ISL_HOST", "0.0.0.0"),
-        help="Bind address (default 0.0.0.0, so phones on the LAN can connect).",
+        "--host", default=os.environ.get("ISL_HOST", "127.0.0.1"),
+        help="Bind address (default loopback; use the frontend proxy for LAN access).",
     )
     parser.add_argument(
         "--port", type=int, default=None,
@@ -75,7 +82,9 @@ def main() -> int:
 
     import uvicorn
 
-    uvicorn.run("main:app", host=args.host, port=port)
+    uvicorn.run("main:app", host=args.host, port=port,
+                loop="serve:selector_loop_factory" if sys.platform == "win32" else "auto",
+                server_header=False, ws_max_size=16777216)
     return 0
 
 
