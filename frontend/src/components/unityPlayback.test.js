@@ -19,6 +19,12 @@ describe('playbackSegments', () => {
     ]);
   });
 
+  it('reloads the reviewed FOOD clip without changing the signing order', () => {
+    expect(playbackSegments({animation_clips: [
+      {gloss: 'FOOD', url: '/animations/anim_gloss_food.json'}
+    ]})).toEqual([{gloss: 'FOOD', url: '/animations/anim_gloss_food.json?rev=20261226-food-wrist-roll'}]);
+  });
+
   it('uses the letter for fingerspelling entries', () => {
     const result = {
       animation_clips: [

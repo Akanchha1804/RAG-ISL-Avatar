@@ -226,7 +226,7 @@ public class SignPreview : EditorWindow
     void Apply()
     {
         if (rig == null || clip == null) return;
-        rig.Apply(clip.frames[Mathf.Clamp(frame, 0, clip.frames.Length - 1)], clip);
+        rig.ApplyFrame(Mathf.Clamp(frame, 0, clip.frames.Length - 1), clip);
         SceneView.RepaintAll();
         EditorApplication.QueuePlayerLoopUpdate();
     }

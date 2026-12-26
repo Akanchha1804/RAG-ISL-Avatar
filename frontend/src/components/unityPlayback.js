@@ -7,7 +7,7 @@
 // not re-resolve glosses or invent a fallback order; the existing backend
 // resolver stays the single source of truth.
 
-export const UNITY_PLAYER_URL = '/unity/index.html';
+export const UNITY_PLAYER_URL = '/unity/wrist-adaptive-view-20261226/index.html?mesh=wrist-adaptive';
 
 // Ordered playback segments, preserving the backend's signing order.
 export function playbackSegments(result) {
@@ -25,7 +25,15 @@ export function playbackSegments(result) {
           clip.kind === 'fingerspelling'
             ? clip.letter || clip.gloss || null
             : clip.gloss || clip.letter || null,
-        url: clip.url,
+        // The browser/Unity cache keys by URL. Force the corrected reviewed
+        // Congratulations dictionary clip to reload.
+        url: clip.url === '/animations/anim_gloss_congratulations.json'
+          ? clip.url + '?rev=20261226-congratulations-thumbsup'
+          : clip.url === '/animations/anim_gloss_good.json'
+            ? clip.url + '?rev=20261226-good-pinch'
+            : clip.url === '/animations/anim_gloss_food.json'
+              ? clip.url + '?rev=20261226-food-wrist-roll'
+              : clip.url,
       }));
   }
 

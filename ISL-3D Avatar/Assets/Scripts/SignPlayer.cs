@@ -64,7 +64,7 @@ public class SignPlayer : MonoBehaviour
         if (next == frame) return;
         frame = next;
 
-        rig.Apply(data.frames[frame], data);
+        rig.ApplyFrame(frame, data);
     }
 
     void OnDisable()

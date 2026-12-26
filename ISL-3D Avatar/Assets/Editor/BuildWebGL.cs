@@ -36,6 +36,7 @@ public static class BuildWebGL
         "VRM10/Universal Render Pipeline/MToon10",
         "VRM10/MToon10",
         "UniGLTF/UniUnlit",
+        "Universal Render Pipeline/Lit",
         "Hidden/UniGLTF/StandardMapImporter",
     };
 

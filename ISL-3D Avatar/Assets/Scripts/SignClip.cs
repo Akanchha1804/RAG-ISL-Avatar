@@ -56,6 +56,73 @@ public class PoseFrame
     public PoseFrameData pose;
 }
 
+// Reviewed animation metadata is opt-in and separate from raw landmarks.
+// Each four-frame phase is [start, full-strength, hold-through, end].
+[Serializable]
+public class ReviewedPalmContact
+{
+    public int[] phase;
+}
+
+[Serializable]
+public class ReviewedPalmKey
+{
+    public int frame;
+    public float up, forward, across;
+}
+
+[Serializable]
+public class ReviewedSupportGesture
+{
+    public int[] contact, open, fist, chest_guide, settle, right_open;
+    public ReviewedPalmKey[] right_open_keys;
+    public int[] smooth_left, smooth_right, chest_mix;
+    public bool chest_before, support_thumb_tucked;
+}
+
+
+[Serializable]
+public class ReviewedDirectionalGesture
+{
+    public int[] phase;
+    public bool left;
+    public string target;
+    public float forward, up, medial;
+}
+
+[Serializable]
+public class ReviewedPinchGesture
+{
+    public int[] phase;
+    public bool left;
+    public bool span_clip;
+    public int[] close_extended;
+}
+
+[Serializable]
+public class ReviewedFingertipTarget
+{
+    public int[] phase;
+    public bool left;
+    public string target;
+    public float up, forward, lateral;
+    public float forearm_roll, gather_scale, thumb_base_scale;
+}
+
+[Serializable]
+public class ReviewedFingerExtension
+{
+    public int[] phase;
+    public bool left;
+}
+[Serializable]
+public class ReviewedThumbsUpGesture
+{
+    public int[] phase;
+    public bool left, right;
+    public float medial, forward, up;
+}
+
 [Serializable]
 public class SignClipData
 {
@@ -69,6 +136,13 @@ public class SignClipData
     public bool has_pose;
     public PoseFrame[] frames;
     public int cleaned_frame_count;
+    public ReviewedSupportGesture[] reviewed_support_gestures;
+    public ReviewedPalmContact[] reviewed_palm_contacts;
+    public ReviewedDirectionalGesture[] reviewed_directional_gestures;
+    public ReviewedThumbsUpGesture[] reviewed_thumbs_up;
+    public ReviewedFingerExtension[] reviewed_finger_extensions;
+    public ReviewedPinchGesture[] reviewed_pinch_gestures;
+    public ReviewedFingertipTarget[] reviewed_fingertip_targets;
 }
 
 public static class SignClip
@@ -77,6 +151,8 @@ public static class SignClip
     // clip that has not been re-extracted yet still loads from the old folder.
     public static readonly string[] FoldersRelativeToProject =
     {
+        // Review overrides are explicitly curated animation sources, separate from raw data.
+        "ISL_MediaPipe/output_landmarks_pose_reviewed",
         "ISL_MediaPipe/output_landmarks_pose",
         "ISL_MediaPipe/output_landmarks_pose_fingerspell",
         "ISL_MediaPipe/output_landmarks",

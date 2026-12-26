@@ -37,11 +37,44 @@
       #isl-status[data-hidden="true"] {
         opacity: 0;
       }
+      #isl-view-controls {
+        position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 2;
+        display: flex; align-items: center; justify-content: center; gap: 5px;
+        flex-wrap: wrap; padding: 6px; background: rgba(15,18,24,.88);
+        border: 1px solid rgba(150,175,190,.25); border-radius: 10px;
+        color: #e4e9ee; font: 11px/1.2 system-ui, sans-serif;
+      }
+      #isl-view-controls[hidden] { display: none; }
+      #isl-view-controls button {
+        background: #252d38; color: #e4e9ee; border: 1px solid #455263;
+        border-radius: 6px; padding: 6px 8px; cursor: pointer;
+      }
+      #isl-view-controls button[aria-pressed="true"] {
+        background: #7ab8a4; border-color: #7ab8a4; color: #17221f;
+      }
+      #isl-view-controls button:focus-visible, #isl-view-controls input:focus-visible {
+        outline: 2px solid #7dd3fc;
+      }
+      #isl-angle { width: min(110px, 24vw); accent-color: #7ab8a4; }
+      #isl-view-controls label { display: flex; align-items: center; gap: 5px; }
+      #isl-view-label { min-width: 34px; text-align: center; }
     </style>
   </head>
   <body>
     <canvas id="unity-canvas" tabindex="-1"></canvas>
     <div id="isl-status">Loading avatar…</div>
+
+    <div id="isl-view-controls" role="group" aria-label="Unity view and playback controls" hidden>
+      <button type="button" data-yaw="0" aria-pressed="false">Front</button>
+      <button type="button" data-yaw="30" aria-pressed="true">Angle</button>
+      <button type="button" data-yaw="65" aria-pressed="false">Side</button>
+      <label title="Rotate the view without changing the sign">
+        <span id="isl-view-label">30°</span>
+        <input type="range" id="isl-angle" min="-70" max="70" value="30" step="1" aria-label="View angle">
+      </label>
+      <button type="button" id="isl-slow" aria-pressed="false">0.5×</button>
+      <button type="button" id="isl-pause" aria-pressed="false">Pause</button>
+    </div>
 
     <script src="Build/{{{ LOADER_FILENAME }}}"></script>
     <script>
@@ -51,6 +84,40 @@
         var instance = null;
         var ready = false;
         var pendingPlayback = null;
+        var controls = document.getElementById('isl-view-controls');
+        var angle = document.getElementById('isl-angle');
+        var angleLabel = document.getElementById('isl-view-label');
+        var slow = document.getElementById('isl-slow');
+        var pause = document.getElementById('isl-pause');
+        var paused = false, speed = 1;
+        var yawFrame = null;
+        function setYaw(value) {
+          angle.value = String(value);
+          angleLabel.textContent = angle.value + '°';
+          post({ type: 'view', yaw: Number(angle.value) });
+          controls.querySelectorAll('[data-yaw]').forEach(function(button) {
+            button.setAttribute('aria-pressed', String(Number(button.dataset.yaw) === Number(angle.value)));
+          });
+          if (!instance || !ready) return;
+          if (yawFrame !== null) cancelAnimationFrame(yawFrame);
+          yawFrame = requestAnimationFrame(function() {
+            instance.SendMessage('SignWebPlayer', 'SetViewYaw', angle.value);
+            yawFrame = null;
+          });
+        }
+        function setRate() {
+          if (instance && ready) instance.SendMessage('SignWebPlayer', 'SetPlaybackRate', String(paused ? 0 : speed));
+          pause.textContent = paused ? 'Resume' : 'Pause';
+          pause.setAttribute('aria-pressed', String(paused));
+          slow.setAttribute('aria-pressed', String(speed === 0.5));
+        }
+        controls.querySelectorAll('[data-yaw]').forEach(function(button) {
+          button.addEventListener('click', function(){ setYaw(button.dataset.yaw); });
+        });
+        angle.addEventListener('input', function(){ setYaw(angle.value); });
+        slow.addEventListener('click', function(){ speed = speed === 1 ? 0.5 : 1; setRate(); });
+        pause.addEventListener('click', function(){ paused = !paused; setRate(); });
+
 
         function setStatus(text) {
           if (!status) return;
@@ -99,6 +166,9 @@
           if (parsed.type === 'ready') {
             ready = true;
             setStatus('');
+            controls.hidden = false;
+            setYaw(angle.value);
+            setRate();
           } else if (parsed.type === 'error') {
             setStatus('Avatar error: ' + (parsed.message || 'unknown'));
           }

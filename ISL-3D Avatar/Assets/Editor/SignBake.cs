@@ -156,6 +156,17 @@ public static class SignBake
     {
         var root = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
         var outDir = Path.Combine(root, OutRoot);
+        // Selected-only QA staging: keep live clips untouched until review.
+        var stage = Environment.GetEnvironmentVariable("ISL_BAKE_STAGE");
+        if (!string.IsNullOrWhiteSpace(stage))
+        {
+            if (selected == null) throw new InvalidOperationException("Staging requires selected clips");
+            var allowed = Path.GetFullPath(Path.Combine(root, ".bake-temp")) + Path.DirectorySeparatorChar;
+            var candidate = Path.GetFullPath(Path.Combine(root, stage));
+            if (!candidate.StartsWith(allowed, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Stage directory must be inside .bake-temp");
+            outDir = candidate;
+        }
         Directory.CreateDirectory(outDir);
 
         // Never delete valid outputs at the start of a bake. A cancelled or
@@ -218,7 +229,12 @@ public static class SignBake
                         aborted = true;
                         break;
                     }
-                    BakeClip(instance, file, outDir, skinned, written, ref baked, ref failed);
+                    // Human-reviewed animation overrides are separate from raw
+                    // detections, so a curated repair never rewrites source data.
+                    var reviewed = Path.Combine(root, "ISL_MediaPipe/output_landmarks_pose_reviewed", Path.GetFileName(file));
+                    var source = File.Exists(reviewed) ? reviewed : file;
+                    if (source != file) Debug.Log("[SignBake] using reviewed animation source " + Path.GetFileName(reviewed));
+                    BakeClip(instance, source, outDir, skinned, written, ref baked, ref failed);
                 }
             }
 
@@ -327,7 +343,7 @@ public static class SignBake
             var framesOut = new List<FramePose>();
             for (var i = 0; i < clip.frames.Length; i++)
             {
-                rig.Apply(clip.frames[i], clip);
+                rig.ApplyFrame(i, clip);
                 framesOut.Add(MakeFramePose(i, rig));
             }
 
@@ -340,6 +356,10 @@ public static class SignBake
             var ramp = Mathf.Max(1, Mathf.RoundToInt(0.2f * (clip.fps > 0f ? clip.fps : 25f)));
             EaseHandReentry(framesOut, leftHasHand, "Left", ramp);
             EaseHandReentry(framesOut, rightHasHand, "Right", ramp);
+            EasePalmDiscontinuities(framesOut, "Left", ramp);
+            EasePalmDiscontinuities(framesOut, "Right", ramp);
+            StabilizeWristTracks(framesOut, clip);
+            StabilizeFingerTracks(framesOut, clip.fps > 0f ? clip.fps : 25f);
 
             var payload = new AnimationPayload
             {
@@ -550,6 +570,179 @@ public static class SignBake
                 }
             }
         }
+    }
+
+    // At 25 fps, a >100-degree wrist-local jump in one frame is a tracking
+    // discontinuity, not readable signing motion. Keep the measured poses on
+    // both sides and spread the rotation across at most 200 ms. Smooth the
+    // hand and fingers together so the palm does not turn underneath a fixed
+    // handshape; do not modify any upper/lower-arm bone or clip timing.
+    static void EasePalmDiscontinuities(List<FramePose> frames, string side, int ramp)
+    {
+        if (frames == null || frames.Count < 3) return;
+        var radius = Mathf.Max(1, ramp / 2);
+        var handName = side + "Hand";
+        var jumps = new List<int>();
+        for (var i = 1; i < frames.Count; i++)
+        {
+            var from = FindBone(frames[i - 1].bones, handName);
+            var to = FindBone(frames[i].bones, handName);
+            if (from == null || to == null) continue;
+            if (Quaternion.Angle(AsQuaternion(from), AsQuaternion(to)) > 100f) jumps.Add(i);
+        }
+        for (var j = 0; j < jumps.Count; j++)
+        {
+            var start = Mathf.Max(0, jumps[j] - radius - 1);
+            var end = Mathf.Min(frames.Count - 1, jumps[j] + radius);
+            while (j + 1 < jumps.Count && jumps[j + 1] - radius - 1 <= end)
+            {
+                j++;
+                end = Mathf.Min(frames.Count - 1, jumps[j] + radius);
+            }
+            for (var k = start + 1; k < end; k++)
+            {
+                var t = (k - start) / (float)(end - start);
+                foreach (var bone in frames[k].bones)
+                {
+                    if (bone == null || !bone.name.StartsWith(side, StringComparison.Ordinal)
+                        || bone.name.EndsWith("Arm", StringComparison.Ordinal)) continue;
+                    var a = FindBone(frames[start].bones, bone.name);
+                    var b = FindBone(frames[end].bones, bone.name);
+                    if (a == null || b == null) continue;
+                    bone.rotation = new QuaternionRotation(Quaternion.Slerp(AsQuaternion(a), AsQuaternion(b), t));
+                }
+            }
+        }
+    }
+
+    // MediaPipe's per-frame finger estimates can oscillate around an otherwise
+    // held handshape. Work on local bone rotations (not world-space wrist or
+    // elbow) and use a centred filter, so a held sign does not lag behind the
+    // recorded movement. Fast intentional transitions are preserved; only
+    // isolated reversals and low-motion neighbourhoods are damped.
+    static void StabilizeFingerTracks(List<FramePose> frames, float fps)
+    {
+        if (frames == null || frames.Count < 3) return;
+        foreach (var first in frames[0].bones)
+        {
+            if (first == null || first.name.EndsWith("Arm", StringComparison.Ordinal)
+                || first.name.EndsWith("Hand", StringComparison.Ordinal)) continue;
+            var bones = new BoneRotationEntry[frames.Count];
+            var original = new Quaternion[frames.Count];
+            var filtered = new Quaternion[frames.Count];
+            bool complete = true;
+            for (var i = 0; i < frames.Count; i++)
+            {
+                bones[i] = FindBone(frames[i].bones, first.name);
+                if (bones[i] == null) { complete = false; break; }
+                original[i] = AsQuaternion(bones[i]);
+                filtered[i] = original[i];
+            }
+            if (!complete) continue;
+            for (var i = 1; i < original.Length - 1; i++)
+            {
+                var before = original[i - 1];
+                var current = original[i];
+                var after = original[i + 1];
+                var approach = Quaternion.Angle(before, current);
+                var depart = Quaternion.Angle(current, after);
+                var across = Quaternion.Angle(before, after);
+                var midpoint = Quaternion.Slerp(before, after, 0.5f);
+                var reversal = Mathf.Min(approach, depart);
+                if (reversal > 12f && across < Mathf.Min(20f, 0.65f * reversal))
+                {
+                    // Both neighbours agree but this one frame jumps away and
+                    // returns: a detector spike, not a measured transition.
+                    filtered[i] = midpoint;
+                }
+                else if (across < 24f && Mathf.Max(approach, depart) < 35f)
+                {
+                    // A small symmetric correction of local vibration; zero
+                    // phase delay and much lighter than averaging a whole sign.
+                    filtered[i] = Quaternion.Slerp(current, midpoint, 0.6f);
+                }
+            }
+            // Bounded, bidirectional rate limiting after spike rejection.
+            // A 146-degree PIP change in a 40 ms source frame is not useful
+            // motion. A generous 700 degrees/s ceiling preserves fast
+            // gestures; filtering from both directions reduces phase lag.
+            // Restrict this to fingers: do not move contact wrists or arms.
+            var maxStep = Mathf.Clamp(700f / Mathf.Max(1f, fps), 10f, 55f);
+            var forward = (Quaternion[])filtered.Clone();
+            var backward = (Quaternion[])filtered.Clone();
+            for (var i = 1; i < forward.Length; i++)
+                forward[i] = Quaternion.RotateTowards(forward[i - 1], forward[i], maxStep);
+            for (var i = backward.Length - 2; i >= 0; i--)
+                backward[i] = Quaternion.RotateTowards(backward[i + 1], backward[i], maxStep);
+            for (var i = 0; i < filtered.Length; i++)
+                filtered[i] = Quaternion.Slerp(forward[i], backward[i], 0.5f);
+            for (var i = 1; i < filtered.Length; i++)
+                filtered[i] = Quaternion.RotateTowards(filtered[i - 1], filtered[i], maxStep);
+            for (var i = 0; i < filtered.Length; i++)
+                bones[i].rotation = new QuaternionRotation(filtered[i]);
+        }
+    }
+
+    // A wrist can flip the entire hand even when all finger channels are
+    // smooth. Limit abrupt rotations outside reviewed contact holds, which
+    // remain exact anchors of the source-verified gesture constraint.
+    static void StabilizeWristTracks(List<FramePose> frames, SignClipData clip)
+    {
+        if (frames == null || frames.Count < 3) return;
+        float maxStep = Mathf.Clamp(900f / Mathf.Max(1f, clip.fps > 0f ? clip.fps : 25f), 10f, 65f);
+        var anchor = new bool[frames.Count];
+        if (clip.reviewed_support_gestures != null)
+            foreach (var gesture in clip.reviewed_support_gestures)
+                if (gesture?.contact != null && gesture.contact.Length == 4)
+                    for (var i = Mathf.Max(0,gesture.contact[1]); i <= Mathf.Min(frames.Count-1,gesture.contact[2]); i++)
+                        anchor[i] = true;
+        if (clip.reviewed_palm_contacts != null)
+            foreach (var contact in clip.reviewed_palm_contacts)
+                if (contact?.phase != null && contact.phase.Length == 4)
+                    for (var i = Mathf.Max(0,contact.phase[1]); i <= Mathf.Min(frames.Count-1,contact.phase[2]); i++) anchor[i] = true;
+        if (clip.reviewed_thumbs_up != null)
+            foreach (var gesture in clip.reviewed_thumbs_up)
+                if (gesture?.phase != null && gesture.phase.Length == 4)
+                    for (var i = Mathf.Max(0, gesture.phase[1]); i <= Mathf.Min(frames.Count - 1, gesture.phase[2]); i++) anchor[i] = true;
+        foreach (var name in new[] { "LeftHand", "RightHand" })
+        {
+            var bones = new BoneRotationEntry[frames.Count];
+            var original = new Quaternion[frames.Count];
+            bool complete = true;
+            for (var i = 0; i < frames.Count; i++)
+            {
+                bones[i] = FindBone(frames[i].bones,name);
+                if (bones[i] == null) { complete = false; break; }
+                original[i] = AsQuaternion(bones[i]);
+            }
+            if (!complete) continue;
+            var filtered = (Quaternion[])original.Clone();
+            for (var i = 1; i < original.Length-1; i++)
+            {
+                if (anchor[i]) continue;
+                var a = original[i-1]; var b = original[i]; var c = original[i+1];
+                float change = Mathf.Min(Quaternion.Angle(a,b),Quaternion.Angle(b,c));
+                if (change > 22f && Quaternion.Angle(a,c) < Mathf.Min(35f,change*0.65f))
+                    filtered[i] = Quaternion.Slerp(a,c,0.5f);
+                else if (Quaternion.Angle(a,c) < 22f && change < 20f)
+                    filtered[i] = Quaternion.Slerp(b,Quaternion.Slerp(a,c,0.5f),0.25f);
+            }
+            var forward = (Quaternion[])filtered.Clone();
+            var backward = (Quaternion[])filtered.Clone();
+            for (var i = 1; i < forward.Length; i++)
+                if (!anchor[i]) forward[i] = Quaternion.RotateTowards(forward[i-1],forward[i],maxStep);
+            for (var i = backward.Length-2; i >= 0; i--)
+                if (!anchor[i]) backward[i] = Quaternion.RotateTowards(backward[i+1],backward[i],maxStep);
+            for (var i=0; i < bones.Length; i++)
+                if (!anchor[i]) bones[i].rotation = new QuaternionRotation(Quaternion.Slerp(forward[i],backward[i],0.5f));
+        }
+    }
+
+
+    static Quaternion AsQuaternion(BoneRotationEntry bone)
+    {
+        var r = bone.rotation;
+        return new Quaternion(r.x, r.y, r.z, r.w);
     }
 
     static BoneRotationEntry FindBone(BoneRotationEntry[] bones, string name)

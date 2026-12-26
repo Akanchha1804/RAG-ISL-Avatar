@@ -45,7 +45,10 @@ public class SignWebPlayer : MonoBehaviour
 
     Vrm10Instance _instance;
     SignRig _rig;
+    WristPoseCorrectives _wristCorrectives;
     Camera _camera;
+    float _viewYaw = 30f;
+    float _playbackRate = 1f;
     BakedClip _idle;
 
     readonly Dictionary<string, Transform> _bones = new Dictionary<string, Transform>();
@@ -109,7 +112,34 @@ public class SignWebPlayer : MonoBehaviour
     // --- setup --------------------------------------------------------------
     IEnumerator Bootstrap()
     {
-        string avatarUrl = Resolve(avatarPath);
+        // Allow only this known local mesh variant. The standard avatar
+        // endpoint remains the default for all other clients and builds.
+        var path = avatarPath;
+        bool pbrVariant = false;
+        bool softArmVariant = false;
+        if (Uri.TryCreate(Application.absoluteURL, UriKind.Absolute, out var pageUrl))
+        {
+            if (pageUrl.Query == "?mesh=smoothed")
+                path = "/unity/mesh-variants/model_isl_smoothed.vrm";
+            else if (pageUrl.Query == "?mesh=pbr")
+            {
+                path = "/unity/mesh-variants/model_isl_pbr_skin.vrm";
+                pbrVariant = true;
+            }
+            else if (pageUrl.Query == "?mesh=wrist-adaptive")
+            {
+                path = "/unity/mesh-variants/model_isl_wrist_adaptive.vrm";
+                pbrVariant = true;
+                softArmVariant = true;
+            }
+            else if (pageUrl.Query == "?mesh=arm-soft")
+            {
+                path = "/unity/mesh-variants/model_isl_arm_soft.vrm";
+                pbrVariant = true;
+                softArmVariant = true;
+            }
+        }
+        string avatarUrl = Resolve(path);
         byte[] bytes = null;
         using (var request = UnityWebRequest.Get(avatarUrl))
         {
@@ -179,6 +209,9 @@ public class SignWebPlayer : MonoBehaviour
         }
 
         BuildBoneMap();
+        _wristCorrectives = new WristPoseCorrectives(_instance.transform, _rig);
+        if (pbrVariant) ApplyPbrSkinLighting(softArmVariant);
+        else ApplyReadableSkinLighting();
         FrameCamera();
 
         yield return LoadIdle();
@@ -209,6 +242,83 @@ public class SignWebPlayer : MonoBehaviour
             ApplyFrame(_idle.frames[0], fadeSeconds);
     }
 
+    // Camera angle and playback rate affect presentation only: neither
+    // changes the avatar's baked rotations or sign sequence.
+    public void SetViewYaw(string value)
+    {
+        if (!float.TryParse(value, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var degrees) ||
+            float.IsNaN(degrees) || float.IsInfinity(degrees)) return;
+        _viewYaw = Mathf.Clamp(degrees, -70f, 70f);
+        FrameCamera();
+    }
+
+    public void SetPlaybackRate(string value)
+    {
+        if (!float.TryParse(value, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var rate) ||
+            float.IsNaN(rate) || float.IsInfinity(rate)) return;
+        _playbackRate = Mathf.Clamp(rate, 0f, 1.5f);
+    }
+
+    void ApplyPbrSkinLighting(bool softenArms = false)
+    {
+        var space = _rig.Space;
+        var keyObject = GameObject.Find("Directional Light");
+        var key = keyObject != null ? keyObject.GetComponent<Light>() : null;
+        if (key != null)
+        {
+            key.color = new Color(1f, 0.96f, 0.92f);
+            key.intensity = 1.05f;
+            key.transform.rotation = Quaternion.LookRotation((-space.forward * 0.82f - space.right * 0.75f - Vector3.up * 0.95f).normalized);
+        }
+        var fillObject = new GameObject("PBR fill");
+        var fill = fillObject.AddComponent<Light>();
+        fill.type = LightType.Directional;
+        fill.color = new Color(0.88f, 0.93f, 1f);
+        fill.intensity = 0.24f;
+        fill.transform.rotation = Quaternion.LookRotation((-space.forward * 0.6f + space.right * 0.9f - Vector3.up * 0.35f).normalized);
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+        RenderSettings.ambientLight = new Color(0.27f, 0.27f, 0.27f);
+        if (softenArms)
+        {
+            // Balanced key, fill and bounce preserve the PBR shading without
+            // the severe grey patches on the underside of wrists and elbows.
+            if (key != null) key.intensity = 0.70f;
+            fill.intensity = 0.48f;
+            fill.transform.rotation = Quaternion.LookRotation((-space.forward * 0.80f + space.right * 0.80f + Vector3.up * 0.30f).normalized);
+            var bounceObject = new GameObject("Soft skin bounce");
+            var bounce = bounceObject.AddComponent<Light>();
+            bounce.type = LightType.Directional;
+            bounce.color = new Color(1f,0.96f,0.92f);
+            bounce.intensity = 0.30f;
+            bounce.transform.rotation = Quaternion.LookRotation((-space.forward * 0.55f - space.right * 0.35f + Vector3.up * 0.80f).normalized);
+            RenderSettings.ambientLight = new Color(0.42f,0.42f,0.42f);
+        }
+    }
+
+    void ApplyReadableSkinLighting()
+    {
+        if (_instance == null) return;
+        // The avatar's original MToon body skin has nearly binary shading,
+        // high GI equalization, and a bright matcap. These flattened the
+        // fingers into a pale silhouette. Adjust the downloaded instance's
+        // body material only; keep the VRM file and face styling intact.
+        foreach (var renderer in _instance.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        foreach (var material in renderer.sharedMaterials)
+        {
+            if (material == null || material.name.IndexOf("Body", StringComparison.OrdinalIgnoreCase) < 0 ||
+                material.name.IndexOf("SKIN", StringComparison.OrdinalIgnoreCase) < 0) continue;
+            if (material.HasProperty("_ShadingToonyFactor")) material.SetFloat("_ShadingToonyFactor", 0.48f);
+            if (material.HasProperty("_GiEqualization")) material.SetFloat("_GiEqualization", 0.45f);
+            if (material.HasProperty("_MatcapColor"))
+            {
+                var color = material.GetColor("_MatcapColor");
+                material.SetColor("_MatcapColor", new Color(color.r * 0.3f, color.g * 0.3f, color.b * 0.3f, color.a));
+            }
+        }
+    }
+
     void FrameCamera()
     {
         if (_camera == null) _camera = Camera.main;
@@ -220,9 +330,10 @@ public class SignWebPlayer : MonoBehaviour
         if (forward.sqrMagnitude < 1e-4f) forward = Vector3.forward;
         forward.Normalize();
 
-        _camera.transform.position = anchor + forward * 2.35f + Vector3.up * 0.04f;
+        var view = Quaternion.AngleAxis(_viewYaw, Vector3.up) * forward;
+        _camera.transform.position = anchor + view * 2.35f + Vector3.up * 0.07f;
         _camera.transform.LookAt(anchor + Vector3.up * 0.02f);
-        _camera.fieldOfView = 30f;
+        _camera.fieldOfView = 32f;
         _camera.nearClipPlane = 0.05f;
         _camera.farClipPlane = 20f;
         _camera.clearFlags = CameraClearFlags.SolidColor;
@@ -287,8 +398,8 @@ public class SignWebPlayer : MonoBehaviour
             }
         } while (request.loop);
 
+        yield return EaseToIdle();
         _playback = null;
-        RestoreIdle();
         Emit("done", null);
     }
 
@@ -301,17 +412,17 @@ public class SignWebPlayer : MonoBehaviour
         CaptureBlendFrom();
 
         float elapsed = 0f;
-        int lastFrame = -1;
         while (elapsed < duration)
         {
-            int index = Mathf.Clamp(Mathf.FloorToInt(elapsed * fps), 0, frames.Length - 1);
-            if (index != lastFrame)
-            {
-                ApplyFrame(frames[index], elapsed);
-                lastFrame = index;
-            }
+            // Preserve every baked keyframe at its recorded timestamp, but
+            // interpolate on the display clock rather than hold 25-fps poses.
+            // This removes visible finger/arm stepping at higher refresh rates.
+            float position = Mathf.Clamp(elapsed * fps, 0f, frames.Length - 1);
+            int index = Mathf.FloorToInt(position);
+            int next = Mathf.Min(index + 1, frames.Length - 1);
+            ApplyInterpolatedFrame(frames[index], frames[next], position - index, elapsed);
             yield return null;
-            elapsed += Time.deltaTime;
+            elapsed += Time.unscaledDeltaTime * _playbackRate;
         }
 
         ApplyFrame(frames[frames.Length - 1], duration);
@@ -328,21 +439,62 @@ public class SignWebPlayer : MonoBehaviour
 
     void ApplyFrame(BakedFrame frame, float clipTime)
     {
-        if (frame?.bones == null) return;
+        ApplyInterpolatedFrame(frame, null, 0f, clipTime);
+    }
 
+    static Quaternion UnityRotation(BakedBone entry)
+    {
+        var r = entry.rotation;
+        return new Quaternion(r.x, -r.y, -r.z, r.w);
+    }
+
+    void ApplyInterpolatedFrame(BakedFrame frame, BakedFrame next, float fraction, float clipTime)
+    {
+        if (frame?.bones == null) return;
         float blend = fadeSeconds > 0f ? Mathf.Clamp01(clipTime / fadeSeconds) : 1f;
-        foreach (BakedBone entry in frame.bones)
+        for (var i = 0; i < frame.bones.Length; i++)
         {
+            var entry = frame.bones[i];
             if (entry == null || string.IsNullOrEmpty(entry.name)) continue;
             if (!_bones.TryGetValue(entry.name, out Transform bone) || bone == null) continue;
-
-            BakedRotation r = entry.rotation;
-            var target = new Quaternion(r.x, -r.y, -r.z, r.w);
+            var target = UnityRotation(entry);
+            if (fraction > 0f && next?.bones != null)
+            {
+                // Unity's baker emits a stable bone order. Check it nonetheless
+                // so an incomplete imported/legacy frame never blends wrong joints.
+                BakedBone following = i < next.bones.Length ? next.bones[i] : null;
+                if (following == null || following.name != entry.name)
+                {
+                    following = null;
+                    foreach (var candidate in next.bones)
+                        if (candidate != null && candidate.name == entry.name) { following = candidate; break; }
+                }
+                if (following != null) target = Quaternion.Slerp(target, UnityRotation(following), fraction);
+            }
             if (blend < 1f && _blendFrom.TryGetValue(entry.name, out Quaternion from))
                 bone.localRotation = Quaternion.Slerp(from, target, blend);
             else
                 bone.localRotation = target;
         }
+        _wristCorrectives?.Apply();
+    }
+
+    IEnumerator EaseToIdle()
+    {
+        if (_idle?.frames == null || _idle.frames.Length == 0 || fadeSeconds <= 0f)
+        {
+            RestoreIdle();
+            yield break;
+        }
+        CaptureBlendFrom();
+        float elapsed = 0f;
+        while (elapsed < fadeSeconds)
+        {
+            ApplyFrame(_idle.frames[0], elapsed);
+            yield return null;
+            elapsed += Time.unscaledDeltaTime * _playbackRate;
+        }
+        ApplyFrame(_idle.frames[0], fadeSeconds);
     }
 
     void RestoreIdle()
@@ -355,6 +507,7 @@ public class SignWebPlayer : MonoBehaviour
         else if (_rig != null)
         {
             _rig.RestoreRest();
+            _wristCorrectives?.Apply();
         }
     }
 

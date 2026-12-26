@@ -60,7 +60,7 @@ public static class SignRender
             if (clip.Length == 0) continue;
             string folder = names.Length == 1 && !string.IsNullOrWhiteSpace(folderOverride)
                 ? folderOverride
-                : Path.Combine(OutFolder, Path.GetFileNameWithoutExtension(clip));
+                : Path.Combine(string.IsNullOrWhiteSpace(folderOverride) ? OutFolder : folderOverride, Path.GetFileNameWithoutExtension(clip));
             Run(clip, folder);
         }
         if (Application.isBatchMode) EditorApplication.Exit(0);
@@ -75,6 +75,9 @@ public static class SignRender
     static void Run(string clipName, string folder)
     {
         Vrm10Instance createdInstance = null;
+        GameObject qaKey = null, qaFill = null, qaBounce = null;
+        var previousAmbientMode = RenderSettings.ambientMode;
+        var previousAmbientLight = RenderSettings.ambientLight;
         try
         {
             var instance = UnityEngine.Object.FindFirstObjectByType<Vrm10Instance>();
@@ -82,7 +85,7 @@ public static class SignRender
             {
                 // Batchmode opens no scene. Load the same VRM the bake uses and
                 // destroy it again below, so the project is not modified.
-                var vrmAsset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/model_isl.vrm");
+                var modelOverride = Environment.GetEnvironmentVariable("ISL_RENDER_MODEL"); var modelPath = string.IsNullOrWhiteSpace(modelOverride) ? "Assets/model_isl.vrm" : modelOverride; var vrmAsset = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
                 if (vrmAsset)
                 {
                     var go = GameObject.Instantiate(vrmAsset);
@@ -95,8 +98,47 @@ public static class SignRender
             if (!instance) { Debug.LogError("[SignRender] no Vrm10Instance"); return; }
 
             var rig = new SignRig(instance);
+            var wristCorrectives = new WristPoseCorrectives(instance.transform, rig);
             if (rig.Left == null || rig.Right == null) { Debug.LogError("[SignRender] hands missing"); return; }
 
+            if (Environment.GetEnvironmentVariable("ISL_RENDER_PBR_LIGHTING") == "1")
+            {
+                var space = rig.Space;
+                qaKey = new GameObject("PBR QA key") { hideFlags = HideFlags.HideAndDontSave };
+                var key = qaKey.AddComponent<Light>();
+                key.type = LightType.Directional;
+                key.color = new Color(1f, 0.96f, 0.92f);
+                key.intensity = 1.05f;
+                qaKey.transform.rotation = Quaternion.LookRotation((-space.forward * 0.82f - space.right * 0.75f - Vector3.up * 0.95f).normalized);
+                qaFill = new GameObject("PBR QA fill") { hideFlags = HideFlags.HideAndDontSave };
+                var fill = qaFill.AddComponent<Light>();
+                fill.type = LightType.Directional;
+                fill.color = new Color(0.88f, 0.93f, 1f);
+                fill.intensity = 0.24f;
+                qaFill.transform.rotation = Quaternion.LookRotation((-space.forward * 0.6f + space.right * 0.9f - Vector3.up * 0.35f).normalized);
+                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+                RenderSettings.ambientLight = new Color(0.27f, 0.27f, 0.27f);
+                if (Environment.GetEnvironmentVariable("ISL_RENDER_SOFT_SKIN_LIGHTING") == "1")
+                {
+                    // Fill the underside and opposing faces of acute bends;
+                    // avoid the hard grey elbows produced by key-only lighting.
+                    key.intensity = 0.70f;
+                    fill.intensity = 0.48f;
+                    qaFill.transform.rotation = Quaternion.LookRotation((-space.forward * 0.80f + space.right * 0.80f + Vector3.up * 0.30f).normalized);
+                    qaBounce = new GameObject("Soft skin bounce") { hideFlags = HideFlags.HideAndDontSave };
+                    var bounce = qaBounce.AddComponent<Light>();
+                    bounce.type = LightType.Directional;
+                    bounce.color = new Color(1f,0.96f,0.92f);
+                    bounce.intensity = 0.30f;
+                    qaBounce.transform.rotation = Quaternion.LookRotation((-space.forward * 0.55f - space.right * 0.35f + Vector3.up * 0.80f).normalized);
+                    RenderSettings.ambientLight = new Color(0.42f,0.42f,0.42f);
+                }
+                foreach (var renderer in instance.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    foreach (var material in renderer.sharedMaterials)
+                        if (material != null && material.name.IndexOf("Body", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                            material.name.IndexOf("SKIN", StringComparison.OrdinalIgnoreCase) >= 0)
+                    Debug.Log("[PBR QA] body material " + material.name + ", shader " + material.shader.name);
+            }
             // Baked clips (backend/animations/anim_*.json) hold the bone rotations
             // the browser plays, so they are rendered as stored. That checks the
             // clip that actually ships instead of a fresh retarget of its source.
@@ -111,7 +153,7 @@ public static class SignRender
                 }
                 var map = BakedBoneMap(rig);
                 Debug.Log("[SignRender] baked " + bakedPath + " (" + baked.frames.Length + " frames)");
-                ShowClip(instance, rig, baked.frames.Length, folder, i => ApplyBaked(baked.frames[i], map));
+                ShowClip(instance, rig, baked.frames.Length, folder, i => { ApplyBaked(baked.frames[i], map); wristCorrectives.Apply(); });
                 return;
             }
 
@@ -120,7 +162,7 @@ public static class SignRender
             if (clip == null) { Debug.LogError("[SignRender] " + error); return; }
 
             rig.Calibrate(clip);
-            ShowClip(instance, rig, clip.frames.Length, folder, i => rig.Apply(clip.frames[i], clip));
+            ShowClip(instance, rig, clip.frames.Length, folder, i => { rig.ApplyFrame(i, clip); wristCorrectives.Apply(); });
         }
         catch (Exception ex)
         {
@@ -128,9 +170,22 @@ public static class SignRender
         }
         finally
         {
+            if (qaKey) UnityEngine.Object.DestroyImmediate(qaKey);
+            if (qaFill) UnityEngine.Object.DestroyImmediate(qaFill);
+            if (qaBounce) UnityEngine.Object.DestroyImmediate(qaBounce);
+            RenderSettings.ambientMode = previousAmbientMode;
+            RenderSettings.ambientLight = previousAmbientLight;
             if (createdInstance)
                 UnityEngine.Object.DestroyImmediate(createdInstance.gameObject);
         }
+    }
+
+    static Vector3 ReviewViewDirection(Vector3 forward)
+    {
+        var raw = Environment.GetEnvironmentVariable("ISL_RENDER_YAW");
+        if (!float.TryParse(raw, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out float yaw)) yaw = 0f;
+        return Quaternion.AngleAxis(Mathf.Clamp(yaw, -80f, 80f), Vector3.up) * forward;
     }
 
     static void ShowClip(Vrm10Instance instance, SignRig rig, int frameCount, string folder,
@@ -195,7 +250,7 @@ public static class SignRender
         cam.nearClipPlane = 0.05f;
         cam.farClipPlane = 30f;
         cam.enabled = false;
-        cam.transform.position = focus + space.forward * 2.30f + Vector3.up * 0.03f;
+        cam.transform.position = focus + ReviewViewDirection(space.forward) * 2.30f + Vector3.up * 0.03f;
         cam.transform.LookAt(focus);
 
         var rt = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
@@ -403,7 +458,7 @@ public static class SignRender
                 var handRig = isLeft ? rig.Left : rig.Right;
                 if (handRig == null) continue;
                 var focus = handRig.Hand.position + (handRig.Middle[0].position - handRig.Hand.position) * 0.5f;
-                cam.transform.position = focus + space.forward * 0.55f + Vector3.up * 0.01f;
+                cam.transform.position = focus + ReviewViewDirection(space.forward) * 0.55f + Vector3.up * 0.01f;
                 cam.transform.LookAt(focus);
                 cam.Render();
 

@@ -136,6 +136,7 @@ public class SignRig
     readonly Vrm10Instance vrm;
     readonly Dictionary<Transform, Quaternion> restRotation = new Dictionary<Transform, Quaternion>();
     readonly Dictionary<Transform, Vector3> restPosition = new Dictionary<Transform, Vector3>();
+    readonly Dictionary<Transform, Quaternion> restWorldRotation = new Dictionary<Transform, Quaternion>();
 
     public HandRig Left, Right;
     public SignSpace Space;
@@ -232,6 +233,7 @@ public class SignRig
         if (!t || restRotation.ContainsKey(t)) return;
         restRotation[t] = t.localRotation;
         restPosition[t] = t.position;
+        restWorldRotation[t] = t.rotation;
     }
 
     // Each bone's own pointing axis, in its local space, measured at rest. The
@@ -1326,6 +1328,17 @@ public class SignRig
     }
 
 
+    // Single entry point for retargeted playback and baking. It keeps the
+    // same measured wrist and reviewed gesture constraints in the editor,
+    // direct Unity player and WebGL's offline-generated animation payload.
+    public void ApplyFrame(int index, SignClipData clip)
+    {
+        if (clip?.frames == null || index < 0 || index >= clip.frames.Length) return;
+        Apply(clip.frames[index], clip);
+        ApplyMotionQuality(index, clip);
+        ApplyReviewedGestures(index, clip);
+    }
+
     public void Apply(PoseFrame frame, SignClipData clip)
     {
         if (frame == null) return;
@@ -1345,7 +1358,7 @@ public class SignRig
             var bestRight = BestHand(frame.hands, false, frame.pose);
             if (bestLeft != null)
             {
-                ApplyHand(Left, bestLeft, clip, frame.pose);
+                ApplyHand(Left, bestLeft, clip, frame);
                 posedLeft = true;
             }
             else if (Left != null)
@@ -1359,7 +1372,7 @@ public class SignRig
             }
             if (bestRight != null)
             {
-                ApplyHand(Right, bestRight, clip, frame.pose);
+                ApplyHand(Right, bestRight, clip, frame);
                 posedRight = true;
             }
             else if (Right != null)
@@ -1375,6 +1388,625 @@ public class SignRig
         // keeps the shape it last had.
         if (!posedLeft) PoseArmOnly(Left, frame.pose, clip);
         if (!posedRight) PoseArmOnly(Right, frame.pose, clip);
+    }
+
+
+    // A reusable, source-reviewed gesture constraint. The clip supplies the
+    // timing of a palm-supported thumbs-up and any preceding/following chest
+    // gesture. No sentence-name matching or copied animation is involved.
+    public void ApplyReviewedGestures(int frame, SignClipData clip)
+    {
+        if (Left == null || Right == null || clip == null) return;
+        if (clip.reviewed_support_gestures != null)
+            foreach (var gesture in clip.reviewed_support_gestures)
+                if (gesture != null) ApplySupportGesture(frame, clip, gesture);
+        if (clip.reviewed_palm_contacts != null)
+            foreach (var contact in clip.reviewed_palm_contacts)
+                if (contact != null) ApplyPalmsTogether(frame, clip, contact);
+        if (clip.reviewed_directional_gestures != null)
+            foreach (var gesture in clip.reviewed_directional_gestures)
+                if (gesture != null) ApplyDirectionalGesture(frame, gesture);
+        if (clip.reviewed_thumbs_up != null)
+            foreach (var thumbs in clip.reviewed_thumbs_up)
+                if (thumbs != null) ApplyReviewedThumbsUp(frame, clip, thumbs);
+        if (clip.reviewed_finger_extensions != null)
+            foreach (var extension in clip.reviewed_finger_extensions)
+                if (extension != null) ApplyReviewedFingerExtension(frame, extension);
+        if (clip.reviewed_pinch_gestures != null)
+            foreach (var pinch in clip.reviewed_pinch_gestures)
+                if (pinch != null) ApplyReviewedPinch(frame, pinch);
+        if (clip.reviewed_fingertip_targets != null)
+            foreach (var target in clip.reviewed_fingertip_targets)
+                if (target != null)
+                {
+                    ApplyReviewedFingertipTarget(frame, target);
+                    RefineReviewedHand(frame, target);
+                }
+    }
+
+    // Distribute pronation across the forearm rather than twisting the wrist
+    // skin by the entire measured roll. This exactly preserves wrist position,
+    // global hand rotation and finger positions. Opt-in reviewed targets only.
+    void RefineReviewedHand(int frame, ReviewedFingertipTarget target)
+    {
+        var rig = target.left ? Left : Right;
+        if (rig == null || !rig.Hand || !rig.LowerArm) return;
+        if (target.forearm_roll > 0f)
+        {
+            var axis = rig.Hand.localPosition.normalized;
+            if (axis.sqrMagnitude > 0.5f)
+            {
+                var delta = rig.Hand.localRotation * Quaternion.Inverse(restRotation[rig.Hand]);
+                float angle = Mathf.DeltaAngle(0f, 2f * Mathf.Atan2(Vector3.Dot(new Vector3(delta.x, delta.y, delta.z), axis), delta.w) * Mathf.Rad2Deg);
+                var roll = Quaternion.AngleAxis(Mathf.Clamp(angle * target.forearm_roll, -80f, 80f), axis);
+                rig.LowerArm.localRotation *= roll;
+                rig.Hand.localRotation = Quaternion.Inverse(roll) * rig.Hand.localRotation;
+            }
+        }
+        float weight = ReviewedWeight(frame, target.phase);
+        if (weight <= 0f) return;
+        if (target.gather_scale > 0f && target.gather_scale < 1f)
+        {
+            var chains = new[] {rig.Index, rig.Middle, rig.Ring, rig.Little};
+            var axes = new[] {rig.IndexAxis, rig.MiddleAxis, rig.RingAxis, rig.LittleAxis};
+            var ratios = new[] {1.17f, 1.10f, 1.07f, 1.05f};
+            var caps = new[] {9f, 12f, 20f, 26f};
+            var tips = new Vector3[4];
+            for (int i = 0; i < 4; i++) tips[i] = PadTip(chains[i], axes[i], ratios[i]);
+            var center = Vector3.Lerp(tips[0], tips[1], 0.55f);
+            for (int i = 0; i < 4; i++)
+            {
+                var bone = chains[i][0];
+                var desired = Vector3.Lerp(tips[i], center, (1f - target.gather_scale) * weight);
+                var from = tips[i] - bone.position;
+                var to = desired - bone.position;
+                if (from.sqrMagnitude < 1e-8f || to.sqrMagnitude < 1e-8f) continue;
+                bone.rotation = Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(from,to), caps[i]*weight) * bone.rotation;
+            }
+        }
+        // Share thumb opposition with its two distal joints. Preserve the pad
+        // target while relieving the fold at the base of the thumb.
+        if (target.thumb_base_scale > 0f && target.thumb_base_scale < 1f)
+        {
+            var goal = PadTip(rig.Thumb, rig.ThumbAxis, 0.79f);
+            var old = new Quaternion[3];
+            for (int i=0;i<3;i++) old[i]=rig.Thumb[i].localRotation;
+            rig.Thumb[0].localRotation=Quaternion.Slerp(old[0],restRotation[rig.Thumb[0]],(1f-target.thumb_base_scale)*weight);
+            for (int iter=0;iter<8;iter++)
+            {
+                for (int i=2;i>=1;i--)
+                {
+                    var bone=rig.Thumb[i];
+                    var from=PadTip(rig.Thumb,rig.ThumbAxis,0.79f)-bone.position;
+                    var to=goal-bone.position;
+                    if (from.sqrMagnitude<1e-8f || to.sqrMagnitude<1e-8f) continue;
+                    bone.rotation=Quaternion.RotateTowards(Quaternion.identity,Quaternion.FromToRotation(from,to),15f)*bone.rotation;
+                    bone.localRotation=Quaternion.RotateTowards(old[i],bone.localRotation,35f);
+                }
+                if (Vector3.Distance(PadTip(rig.Thumb,rig.ThumbAxis,0.79f),goal)<0.002f) break;
+            }
+            if (Vector3.Distance(PadTip(rig.Thumb,rig.ThumbAxis,0.79f),goal)>0.006f)
+                for (int i=0;i<3;i++) rig.Thumb[i].localRotation=old[i];
+        }
+    }
+
+    // Source-reviewed near-mouth contact. Move the measured, curled hand as a
+    // unit using its actual rig pad locations rather than flattening depth or
+    // inventing a new finger pose. The clip specifies the contact phase.
+    void ApplyReviewedFingertipTarget(int frame, ReviewedFingertipTarget target)
+    {
+        float weight = ReviewedWeight(frame, target.phase);
+        if (weight <= 0f || target.target != "mouth") return;
+        var rig = target.left ? Left : Right;
+        var head = Bone(HumanBodyBones.Head);
+        if (rig == null || !head) return;
+        // Offsets measured from the current avatar mouth morph geometry,
+        // plus positive front clearance to avoid pushing pads into the face.
+        var goal = head.position + Space.up * target.up + Space.forward * target.forward
+                   + Space.right * target.lateral;
+        // In the source FOOD pose, the thumb meets the gathered fingertips,
+        // rather than staying separated as an open C. Fit its pad using bounded
+        // rotations, preserving the recovered four-finger curl and palm frame.
+        var indexTip = PadTip(rig.Index, rig.IndexAxis, 1.17f);
+        var middleTip = PadTip(rig.Middle, rig.MiddleAxis, 1.10f);
+        var thumbBefore = PadTip(rig.Thumb, rig.ThumbAxis, 0.79f);
+        var gather = Vector3.Lerp(indexTip, middleTip, 0.32f);
+        var thumbGoal = Vector3.MoveTowards(gather, thumbBefore, 0.006f);
+        var oldThumb = new Quaternion[3];
+        for (int j = 0; j < 3; j++) oldThumb[j] = rig.Thumb[j].localRotation;
+        var limits = new[] { 40f, 45f, 30f };
+        for (int iter = 0; iter < 10; iter++)
+        {
+            for (int j = 2; j >= 0; j--)
+            {
+                var b = rig.Thumb[j];
+                var from = PadTip(rig.Thumb, rig.ThumbAxis, 0.79f) - b.position;
+                var to = thumbGoal - b.position;
+                if (from.sqrMagnitude < 1e-8f || to.sqrMagnitude < 1e-8f) continue;
+                var q = Quaternion.FromToRotation(from, to);
+                b.rotation = Quaternion.RotateTowards(Quaternion.identity, q, 12f) * b.rotation;
+                b.localRotation = Quaternion.RotateTowards(oldThumb[j], b.localRotation, limits[j]);
+            }
+            if (Vector3.Distance(PadTip(rig.Thumb, rig.ThumbAxis, 0.79f), thumbGoal) < 0.003f) break;
+        }
+        if (Vector3.Distance(PadTip(rig.Thumb, rig.ThumbAxis, 0.79f), thumbGoal) < Vector3.Distance(thumbBefore, thumbGoal))
+            for (int j = 0; j < 3; j++) rig.Thumb[j].localRotation = Quaternion.Slerp(oldThumb[j], rig.Thumb[j].localRotation, weight);
+        else
+            for (int j = 0; j < 3; j++) rig.Thumb[j].localRotation = oldThumb[j];
+        var center = (PadTip(rig.Index, rig.IndexAxis, 1.17f)
+                    + PadTip(rig.Middle, rig.MiddleAxis, 1.10f)
+                    + PadTip(rig.Ring, rig.RingAxis, 1.07f)
+                    + PadTip(rig.Little, rig.LittleAxis, 1.05f)
+                    + PadTip(rig.Thumb, rig.ThumbAxis, 0.79f)) / 5f;
+        MoveReviewedWrist(rig, rig.Hand.position + (goal - center) * weight);
+    }
+
+    // Restore the spatial meaning of a reviewed deictic sign, rather than
+    // merely matching its projected finger angles. Metadata is added only
+    // after checking the exact source video; no word names drive behavior.
+    void ApplyDirectionalGesture(int frame, ReviewedDirectionalGesture gesture)
+    {
+        float weight = ReviewedWeight(frame, gesture.phase);
+        if (weight <= 0f) return;
+        var rig = gesture.left ? Left : Right;
+        if (rig == null) return;
+        var across = (Left.UpperArm.position - Right.UpperArm.position).normalized;
+        var medial = rig.Left ? -across : across;
+        var direction = (Space.forward * gesture.forward + Space.up * gesture.up
+                         + medial * gesture.medial).normalized;
+        if (direction.sqrMagnitude < 0.5f) return;
+        var before = new Dictionary<Transform, Quaternion>();
+        foreach (var bone in rig.Bones()) before[bone] = bone.localRotation;
+        var wristBefore = rig.Hand.position;
+        // Thumb side up for a forward or self-pointing hand. The secondary
+        // vector must not be collinear with the finger axis.
+        var secondary = Vector3.ProjectOnPlane(Space.up, direction).normalized;
+        if (secondary.sqrMagnitude < 0.5f) secondary = medial;
+        var pose = ReviewedHandFrame(rig, direction, secondary, true);
+        bool thumbSelf = gesture.target == "chest_thumb";
+        BlendReviewedShape(rig, pose, true, 1f, thumbSelf ? 1f : 0f);
+        if (!thumbSelf)
+        {
+            // Extend index only; the other digits stay naturally curled.
+            for (int j = 0; j < rig.Index.Length; j++)
+            {
+                var bone = rig.Index[j];
+                if (!bone) continue;
+                bone.localRotation = restRotation[bone];
+                AimBone(bone, rig.IndexAxis[j], direction);
+            }
+            FoldThumbAgainstFist(rig);
+        }
+
+        // Position the wrist using a body-relative target instead of
+        // trusting ambiguous single-view depth. The target is data-driven and
+        // the original motion still controls the entrance/exit and phase.
+        Vector3 goal = wristBefore;
+        var chest = Space.origin + Space.forward * 0.125f - Space.up * 0.035f;
+        if (gesture.target == "chest_index")
+        {
+            var tip = PadTip(rig.Index, rig.IndexAxis, 1.17f);
+            goal += chest - tip;
+        }
+        else if (thumbSelf)
+        {
+            // The source uses an upright thumb against the upper chest,
+            // not an index pointing at the viewer.
+            var palm = PalmCenter(rig);
+            goal += chest + Space.forward * 0.018f - palm;
+        }
+        else if (gesture.target == "viewer")
+        {
+            // Source-reviewed outward point: guide the observed wrist into
+            // actual signing space in front of the torso while retaining
+            // the original lateral and vertical coordinates.
+            var depth = Vector3.Dot(goal - Space.origin, Space.forward);
+            goal += Space.forward * Mathf.Max(0f, 0.33f - depth);
+        }
+        foreach (var bone in rig.Bones()) bone.localRotation = Quaternion.Slerp(before[bone], bone.localRotation, weight);
+        MoveReviewedWrist(rig, Vector3.Lerp(wristBefore, goal, weight));
+    }
+
+    // The visible thumb of a pointing hand rests against the curled
+    // middle finger instead of extending sideways. This is only used on
+    // explicitly reviewed directional phases.
+    void FoldThumbAgainstFist(HandRig rig)
+    {
+        if (rig?.Thumb == null || rig.Thumb.Length != 3 || !rig.Middle[1]) return;
+        var across = Vector3.ProjectOnPlane(rig.Index[0].position - rig.Little[0].position,
+            (rig.Hand.rotation * Quaternion.Inverse(rig.RestHandRotation)) * rig.RestForward).normalized;
+        var palm = (rig.Hand.rotation * Quaternion.Inverse(rig.RestHandRotation)) * -Space.up;
+        var goal = rig.Middle[1].position + across * 0.011f + palm.normalized * 0.008f;
+        var saved = new Quaternion[3];
+        for (int j = 0; j < 3; ++j) saved[j] = rig.Thumb[j].localRotation;
+        var initial = Vector3.Distance(PadTip(rig.Thumb, rig.ThumbAxis, 0.79f), goal);
+        var limit = new[] { 42f, 45f, 32f };
+        for (int iter = 0; iter < 7; ++iter)
+        {
+            for (int j = 0; j < 3; ++j)
+            {
+                var b = rig.Thumb[j];
+                var from = PadTip(rig.Thumb, rig.ThumbAxis, 0.79f) - b.position;
+                var to = goal - b.position;
+                if (from.sqrMagnitude < 1e-8f || to.sqrMagnitude < 1e-8f) continue;
+                var delta = Quaternion.FromToRotation(from, to);
+                b.rotation = Quaternion.RotateTowards(Quaternion.identity, delta, 15f) * b.rotation;
+                b.localRotation = Quaternion.RotateTowards(saved[j], b.localRotation, limit[j]);
+            }
+            if (Vector3.Distance(PadTip(rig.Thumb, rig.ThumbAxis, 0.79f), goal) < 0.006f) break;
+        }
+        if (Vector3.Distance(PadTip(rig.Thumb, rig.ThumbAxis, 0.79f), goal) >= initial)
+            for (int j = 0; j < 3; ++j) rig.Thumb[j].localRotation = saved[j];
+    }
+
+    // Both hands make one source-reviewed thumbs-up handshape. Keep the
+    // wrist trajectory from body pose but stop one hand dropping into
+    // unrelated finger shapes when the detector loses or mirrors it.
+    void ApplyReviewedThumbsUp(int frame, SignClipData clip, ReviewedThumbsUpGesture gesture)
+    {
+        var weight = ReviewedWeight(frame, gesture.phase);
+        if (weight <= 0f) return;
+        var across = (Left.UpperArm.position - Right.UpperArm.position).normalized;
+        foreach (var rig in new[] { Left, Right })
+        {
+            if (rig == null || (rig.Left ? !gesture.left : !gesture.right)) continue;
+            var medial = rig.Left ? -across : across;
+            var direction = (medial * gesture.medial + Space.forward * gesture.forward
+                             + Space.up * gesture.up).normalized;
+            if (direction.sqrMagnitude < 0.5f) continue;
+            var sourceWrist = rig.Hand.position;
+            // Independent body landmarks still describe the raised wrist
+            // even when the close/occluded hand itself was not detected.
+            SmoothReviewedWrist(rig, clip, frame);
+            MoveReviewedWrist(rig, Vector3.Lerp(sourceWrist, rig.Hand.position, weight));
+            var thumbUp = Vector3.ProjectOnPlane(Space.up, direction).normalized;
+            if (thumbUp.sqrMagnitude < .5f) thumbUp = Space.up;
+            var desired = ReviewedHandFrame(rig, direction, thumbUp, true);
+            BlendReviewedShape(rig, desired, true, weight, 1f);
+        }
+    }
+
+    // A video-reviewed open, close-together finger phase. Preserve the
+    // measured hand orientation, thumb, and arm; correct only four digits.
+    void ApplyReviewedFingerExtension(int frame, ReviewedFingerExtension gesture)
+    {
+        var weight = ReviewedWeight(frame, gesture.phase);
+        if (weight <= 0f) return;
+        var rig = gesture.left ? Left : Right;
+        if (rig == null) return;
+        var wrist = rig.Hand.localRotation;
+        var thumb = new Quaternion[rig.Thumb.Length];
+        for (int i = 0; i < rig.Thumb.Length; i++) thumb[i] = rig.Thumb[i].localRotation;
+        BlendReviewedShape(rig, rig.Hand.rotation, false, weight, 1f, true);
+        rig.Hand.localRotation = wrist;
+        for (int i = 0; i < rig.Thumb.Length; i++) rig.Thumb[i].localRotation = thumb[i];
+    }
+
+    // Source-reviewed thumb-index circle. Three other digits remain extended;
+    // orient the volar palm toward the viewer, not along a noisy landmark normal.
+    // The directional coefficients are from the visibly held reference pose,
+    // in anatomical up/medial/forward coordinates, not a word-name lookup.
+    void ApplyReviewedPinch(int frame, ReviewedPinchGesture gesture)
+    {
+        var weight = gesture.span_clip ? 1f : ReviewedWeight(frame, gesture.phase);
+        if (weight <= 0f) return;
+        var rig = gesture.left ? Left : Right;
+        if (rig == null) return;
+        var across = (Left.UpperArm.position - Right.UpperArm.position).normalized;
+        var medial = rig.Left ? -across : across;
+        var up = Space.up;
+        var front = Space.forward;
+        var before = new Dictionary<Transform, Quaternion>();
+        foreach (var b in rig.Bones()) before[b] = b.localRotation;
+        // The reference shows an upright hand, with the palm largely visible.
+        var axis = (up + medial * 0.045f + front * 0.035f).normalized;
+        var palm = (front - medial * 0.12f).normalized;
+        rig.Hand.rotation = ReviewedHandFrame(rig, axis, palm, false);
+        foreach (var chain in new[] { rig.Thumb, rig.Index, rig.Middle, rig.Ring, rig.Little })
+            foreach (var b in chain) if (b) b.localRotation = restRotation[b];
+        Vector3 Direction(float m, float u, float f) => (medial*m + up*u + front*f).normalized;
+        var chains = new[] { rig.Middle, rig.Ring, rig.Little };
+        var axes = new[] { rig.MiddleAxis, rig.RingAxis, rig.LittleAxis };
+        float closing = gesture.close_extended != null && gesture.close_extended.Length == 2
+            ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(gesture.close_extended[0], gesture.close_extended[1], frame)) : 0f;
+        for (int d = 0; d < chains.Length; d++)
+            for (int i = 0; i < 3; i++)
+            {
+                var openDir = Direction(0.08f - 0.08f*d, 1f, 0.12f + 0.035f*i);
+                // In the reference, the three extended fingers relax/curl as
+                // the hand drops, while the thumb-index circle faces forward.
+                var closeDir = i == 0 ? Direction(-0.03f*d, 0.65f, 0.76f)
+                    : i == 1 ? Direction(-0.04f*d, -0.4f, 0.91f)
+                    : Direction(-0.05f*d, -0.93f, 0.35f);
+                AimBone(chains[d][i], axes[d][i], Vector3.Slerp(openDir, closeDir, closing).normalized);
+            }
+        AimBone(rig.Index[0], rig.IndexAxis[0], Direction(0.48f, 0.75f, 0.46f));
+        AimBone(rig.Index[1], rig.IndexAxis[1], Direction(0.77f, -0.20f, 0.61f));
+        AimBone(rig.Index[2], rig.IndexAxis[2], Direction(0.72f, -0.56f, 0.41f));
+        AimBone(rig.Thumb[0], rig.ThumbAxis[0], Direction(0.54f, 0.84f, 0.10f));
+        AimBone(rig.Thumb[1], rig.ThumbAxis[1], Direction(0.63f, 0.75f, 0.20f));
+        AimBone(rig.Thumb[2], rig.ThumbAxis[2], Direction(0.66f, 0.72f, 0.22f));
+        // Bridge the small retargeting-size mismatch at the visible tip contact.
+        // Bound each joint around its reference pose; do not collapse the circle.
+        var thumbBefore = new Quaternion[3];
+        for (int j = 0; j < 3; j++) thumbBefore[j] = rig.Thumb[j].localRotation;
+        var indexTip = PadTip(rig.Index, rig.IndexAxis, 1.17f);
+        var thumbTip = PadTip(rig.Thumb, rig.ThumbAxis, 0.79f);
+        var clearance = Mathf.Clamp(rig.WristToKnuckle * 0.065f, 0.004f, 0.006f);
+        var goal = indexTip + (thumbTip - indexTip).normalized * clearance;
+        var bounds = new[] { 38f, 38f, 34f };
+        for (int pass = 0; pass < 14; pass++)
+        {
+            for (int j = 2; j >= 0; j--)
+            {
+                var b = rig.Thumb[j];
+                var from = PadTip(rig.Thumb, rig.ThumbAxis, 0.79f) - b.position;
+                var to = goal - b.position;
+                if (from.sqrMagnitude < 1e-8f || to.sqrMagnitude < 1e-8f) continue;
+                b.rotation = Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(from,to), 12f) * b.rotation;
+                b.localRotation = Quaternion.RotateTowards(thumbBefore[j], b.localRotation, bounds[j]);
+            }
+            if (Vector3.Distance(PadTip(rig.Thumb, rig.ThumbAxis, 0.79f), goal) < 0.002f) break;
+        }
+        if (weight >= 0.999f)
+            Debug.Log("[ReviewedPinch] frame " + frame + " tip gap=" + Vector3.Distance(indexTip, PadTip(rig.Thumb, rig.ThumbAxis, 0.79f)).ToString("F4"));
+        foreach (var b in rig.Bones()) b.localRotation = Quaternion.Slerp(before[b], b.localRotation, weight);
+    }
+
+    void ApplySupportGesture(int frame, SignClipData clip, ReviewedSupportGesture gesture)
+    {
+        float contact = ReviewedWeight(frame, gesture.contact);
+        float open = ReviewedWeight(frame, gesture.open);
+        float fist = ReviewedWeight(frame, gesture.fist);
+        var across = (Left.UpperArm.position - Right.UpperArm.position).normalized;
+        var up = Space.up;
+        var front = Space.forward;
+
+        if (InReviewedRange(frame, gesture.smooth_left)) SmoothReviewedWrist(Left, clip, frame);
+        if (InReviewedRange(frame, gesture.smooth_right)) SmoothReviewedWrist(Right, clip, frame);
+        GuideReviewedWristSide(Left, across, open, 0.025f);
+        var settle = ReviewedWeight(frame, gesture.settle);
+        GuideReviewedWristSide(Left, across, settle, 0.025f);
+        GuideReviewedWristSide(Right, -across, settle, 0.035f);
+
+        var lForward = (-across * 0.86f + front * 0.50f).normalized;
+        var rForward = (across * 0.90f + up * 0.21f + front * 0.38f).normalized;
+        var chestForward = (up * 0.50f + across * 0.84f + front * 0.17f).normalized;
+        float chestMix = 0f;
+        if (gesture.chest_mix != null && gesture.chest_mix.Length == 2)
+        {
+            chestMix = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(gesture.chest_mix[0], gesture.chest_mix[1], frame));
+            if (gesture.chest_before) chestMix = 1f - chestMix;
+        }
+        if (open > 0f)
+            BlendReviewedShape(Left, ReviewedHandFrame(Left, lForward, up, false), false, open);
+        if (fist > 0f)
+        {
+            var forward = Vector3.Slerp(rForward, chestForward, chestMix);
+            BlendReviewedShape(Right, ReviewedHandFrame(Right, forward, up, true), true, fist, gesture.support_thumb_tucked ? 0f : 1f - chestMix);
+        }
+
+        var openRight = ReviewedWeight(frame, gesture.right_open);
+        if (openRight > 0f) BlendReviewedShape(Right, ReviewedOpenRotation(frame, gesture, across), false, openRight);
+
+        if (contact > 0f)
+        {
+            var leftPalm = Vector3.Lerp(Left.Hand.position,
+                (Left.Index[0].position + Left.Middle[0].position + Left.Ring[0].position + Left.Little[0].position) * 0.25f, 0.67f);
+            var rightBottom = Vector3.Lerp(Right.Little[0].position, Right.Little[1].position, 0.35f);
+            var goal = Right.Hand.position + (leftPalm + up * 0.024f - rightBottom) * contact;
+            MoveReviewedWrist(Right, goal);
+            if (contact >= 0.999f)
+                Debug.Log("[ReviewedContact] frame " + frame + " residual="
+                    + Vector3.Distance(leftPalm + up * 0.024f,
+                    Vector3.Lerp(Right.Little[0].position, Right.Little[1].position, 0.35f)).ToString("F4"));
+        }
+
+        var chestGuide = ReviewedWeight(frame, gesture.chest_guide);
+        if (chestGuide > 0f)
+        {
+            var current = Right.Hand.position;
+            var ownSide = -across;
+            float lateral = Vector3.Dot(current - Space.shoulderMid, ownSide);
+            var goal = current + ownSide * Mathf.Max(0f, 0.040f - lateral) * chestGuide;
+            goal -= front * (0.045f * chestGuide * chestMix);
+            MoveReviewedWrist(Right, goal);
+        }
+    }
+
+    // A reusable second contact primitive: opposed, flat hands at prayer
+    // position. Match palm surfaces, rather than treating their wrists
+    // independently or forcing a supported-fist shape onto this gesture.
+    void ApplyPalmsTogether(int frame, SignClipData clip, ReviewedPalmContact contact)
+    {
+        var weight = ReviewedWeight(frame, contact.phase);
+        if (weight <= 0f) return;
+        var across = (Left.UpperArm.position - Right.UpperArm.position).normalized;
+        var fingers = (Space.up + Space.forward * 0.08f).normalized;
+        SmoothReviewedWrist(Left, clip, frame);
+        SmoothReviewedWrist(Right, clip, frame);
+        BlendReviewedShape(Left, ReviewedHandFrame(Left, fingers, -across, false), false, weight, 1f, true);
+        BlendReviewedShape(Right, ReviewedHandFrame(Right, fingers, across, false), false, weight, 1f, true);
+        var left = PalmCenter(Left); var right = PalmCenter(Right);
+        var mid = (left + right) * 0.5f;
+        MoveReviewedWrist(Left, Left.Hand.position + (mid + across * 0.012f - left) * weight);
+        MoveReviewedWrist(Right, Right.Hand.position + (mid - across * 0.012f - right) * weight);
+    }
+
+    static Vector3 PalmCenter(HandRig rig)
+    {
+        return Vector3.Lerp(rig.Hand.position,
+            (rig.Index[0].position+rig.Middle[0].position+rig.Ring[0].position+rig.Little[0].position)*0.25f,0.67f);
+    }
+
+
+    // Interpolate artist-reviewed palm directions in the avatar's anatomical
+    // body space. These phase keys are reusable for open-hand gestures whose
+    // original landmark extraction missed or curled the fingers.
+    Quaternion ReviewedOpenRotation(int frame, ReviewedSupportGesture gesture, Vector3 across)
+    {
+        var keys = gesture.right_open_keys;
+        if (keys == null || keys.Length == 0) return Right.Hand.rotation;
+        var a = keys[0];
+        var b = keys[keys.Length - 1];
+        for (int i = 0; i < keys.Length - 1; i++)
+            if (frame >= keys[i].frame && frame <= keys[i + 1].frame) { a = keys[i]; b = keys[i+1]; break; }
+        var t = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(a.frame,b.frame,frame));
+        var ca = (Space.up * a.up + Space.forward * a.forward + across * a.across).normalized;
+        var cb = (Space.up * b.up + Space.forward * b.forward + across * b.across).normalized;
+        var direction = Vector3.Slerp(ca,cb,t).normalized;
+        var palm = Space.up - Space.forward * Mathf.Max(0.10f,Vector3.Dot(direction,Space.up));
+        return ReviewedHandFrame(Right,direction,palm,false);
+    }
+
+
+    static bool InReviewedRange(int frame, int[] range)
+    {
+        return range != null && range.Length == 2 && frame >= range[0] && frame <= range[1];
+    }
+
+    static float ReviewedWeight(int frame, int[] phase)
+    {
+        if (phase == null || phase.Length != 4 || phase[0] >= phase[1] || phase[1] > phase[2] || phase[2] >= phase[3]) return 0f;
+        return ReviewedWeight(frame, phase[0], phase[1], phase[2], phase[3]);
+    }
+
+    // Shared correction for isolated position spikes rather than indiscriminate
+    // low-pass filtering: two reliable neighbours must agree, the middle
+    // observation must be the outlier, and only the wrist is moved. Genuine
+    // movement and clips with incomplete pose data are left alone.
+    public void ApplyMotionQuality(int frame, SignClipData clip)
+    {
+        if (clip?.frames == null || frame < 1 || frame + 1 >= clip.frames.Length) return;
+        foreach (var rig in new[] { Left, Right })
+        {
+            if (rig == null) continue;
+            if (!MeasuredWristGoal(rig, clip, frame - 1, out var a)
+                || !MeasuredWristGoal(rig, clip, frame, out var b)
+                || !MeasuredWristGoal(rig, clip, frame + 1, out var c)) continue;
+            var midpoint = (a + c) * 0.5f;
+            if (Vector3.Distance(a, c) > 0.035f || Vector3.Distance(midpoint, b) < 0.035f) continue;
+            if (Vector3.Distance(rig.Hand.position, b) > 0.020f) continue;
+            // Limit correction to the physically supported neighbouring path.
+            MoveReviewedWrist(rig, Vector3.MoveTowards(b, midpoint, 0.075f));
+        }
+    }
+
+    bool MeasuredWristGoal(HandRig rig, SignClipData clip, int frame, out Vector3 goal)
+    {
+        goal = Vector3.zero;
+        var pose = clip.frames[frame].pose;
+        if (!SignerArm(pose, rig.Left, out _, out _, out var wrist)
+            || !SignerShoulderMid(pose, rig.Left, out var mid, out _, clip)) return false;
+        goal = KeepOutOfTorso(Space.shoulderMid + Space.ArmOffset(wrist - mid));
+        return true;
+    }
+
+
+    void GuideReviewedWristSide(HandRig rig, Vector3 side, float weight, float margin)
+    {
+        if (weight <= 0f) return;
+        var current = rig.Hand.position;
+        var lateral = Vector3.Dot(current - Space.shoulderMid, side);
+        if (lateral < margin)
+            MoveReviewedWrist(rig, current + side * ((margin - lateral) * weight));
+    }
+
+    void SmoothReviewedWrist(HandRig rig, SignClipData clip, int frame)
+    {
+        var sum = Vector3.zero;
+        float total = 0f;
+        for (int offset = -3; offset <= 3; offset++)
+        {
+            int at = Mathf.Clamp(frame + offset, 0, clip.frames.Length - 1);
+            var pose = clip.frames[at].pose;
+            if (!SignerArm(pose, rig.Left, out _, out _, out var wrist)
+                || !SignerShoulderMid(pose, rig.Left, out var mid, out _, clip)) continue;
+            var weight = 4 - Mathf.Abs(offset);
+            sum += KeepOutOfTorso(Space.shoulderMid + Space.ArmOffset(wrist - mid)) * weight;
+            total += weight;
+        }
+        if (total > 0f)
+            MoveReviewedWrist(rig, Vector3.Lerp(rig.Hand.position, sum / total, 0.90f));
+    }
+
+    void MoveReviewedWrist(HandRig rig, Vector3 goal)
+    {
+        var hand = rig.Hand.rotation;
+        var pole = rig.LowerArm.position - rig.UpperArm.position;
+        goal = KeepOutOfTorso(goal);
+        pole = ChooseClearElbowPole(rig, goal, pole);
+        ArmIK.Solve(rig.UpperArm, rig.LowerArm, rig.Hand, goal, pole);
+        rig.Hand.rotation = hand;
+    }
+
+
+    static float ReviewedWeight(int frame, int start, int full, int hold, int end)
+    {
+        if (frame <= start || frame >= end) return 0f;
+        if (frame >= full && frame <= hold) return 1f;
+        return Mathf.SmoothStep(0f, 1f, frame < full
+            ? (frame - start) / (float)(full - start) : (end - frame) / (float)(end - hold));
+    }
+
+    Quaternion ReviewedHandFrame(HandRig rig, Vector3 forward, Vector3 secondary, bool thumbUp)
+    {
+        // This specific VRM has flat, DOWN-facing palms in its T pose.
+        // Choose physical palm direction or anatomical thumb side as the
+        // second axis, independent of the landmark cross-product convention.
+        var reference = thumbUp
+            ? (restPosition[rig.Index[0]] - restPosition[rig.Little[0]]).normalized
+            : -Space.up;
+        return Quaternion.LookRotation(forward, secondary)
+            * Quaternion.Inverse(Quaternion.LookRotation(rig.RestForward, reference))
+            * rig.RestHandRotation;
+    }
+
+    void BlendReviewedShape(HandRig rig, Quaternion desired, bool fist, float weight, float thumbExtension = 1f, bool prayer = false)
+    {
+        var previous = new Dictionary<Transform, Quaternion>();
+        foreach (var b in rig.Bones()) previous[b] = b.localRotation;
+        rig.Hand.rotation = desired;
+        var physicalPalm = (desired * Quaternion.Inverse(rig.RestHandRotation)) * -Space.up;
+        var forward = desired * Quaternion.Inverse(rig.RestHandRotation) * rig.RestForward;
+        foreach (var chain in new[] { rig.Index, rig.Middle, rig.Ring, rig.Little })
+        {
+            var axes = chain == rig.Index ? rig.IndexAxis : chain == rig.Middle ? rig.MiddleAxis
+                : chain == rig.Ring ? rig.RingAxis : rig.LittleAxis;
+            for (int i = 0; i < chain.Length; i++)
+            {
+                var b = chain[i];
+                if (!b) continue;
+                b.localRotation = restRotation[b];
+                var digit = chain == rig.Index ? 0 : chain == rig.Middle ? 1 : chain == rig.Ring ? 2 : 3;
+                var bend = fist ? (i == 0 ? 62f + 3f * digit : i == 1 ? 89f + 3f * digit : 55f + 3f * digit) : (i == 0 ? 3f + 2f * digit : i == 1 ? 5f + 2f * digit : 3f + digit);
+                if (prayer) bend = i == 0 ? 1.5f : i == 1 ? 3f : 1.5f;
+                if (!fist && !prayer && i == 0)
+                {
+                    var dir = (b.rotation * axes[i]).normalized;
+                    var side = Vector3.ProjectOnPlane(rig.Index[0].position - rig.Little[0].position, dir).normalized;
+                    var target = (dir + side * (1.5f - digit) * 0.045f).normalized;
+                    if (target.sqrMagnitude > 1e-6f) b.rotation = Quaternion.FromToRotation(dir,target) * b.rotation;
+                }
+                var flexAxis = Vector3.Cross(forward, physicalPalm).normalized;
+                b.rotation = Quaternion.AngleAxis(bend, flexAxis) * b.rotation;
+            }
+        }
+        // Thumb remains separate and extended on the thumbs-up fist.
+        foreach (var b in rig.Thumb) if (b) b.localRotation = restRotation[b];
+        if (prayer)
+        {
+            AimBone(rig.Thumb[0], rig.ThumbAxis[0], (forward - Space.forward * 0.36f).normalized);
+            AimBone(rig.Thumb[1], rig.ThumbAxis[1], forward);
+            AimBone(rig.Thumb[2], rig.ThumbAxis[2], forward);
+        }
+        else if (fist)
+        {
+            AimBone(rig.Thumb[0], rig.ThumbAxis[0], Vector3.Slerp((forward + physicalPalm * 0.45f).normalized, (Space.up * 0.66f + forward * 0.75f).normalized, thumbExtension));
+            AimBone(rig.Thumb[1], rig.ThumbAxis[1], Vector3.Slerp((forward + physicalPalm).normalized, (Space.up * 0.94f + forward * 0.12f).normalized, thumbExtension));
+            AimBone(rig.Thumb[2], rig.ThumbAxis[2], Vector3.Slerp(physicalPalm, (Space.up * 0.94f + physicalPalm * 0.24f).normalized, thumbExtension));
+        }
+        foreach (var b in rig.Bones()) b.localRotation = Quaternion.Slerp(previous[b], b.localRotation, weight);
     }
 
     void PoseArmOnly(HandRig rig, PoseFrameData pose, SignClipData clip)
@@ -1531,14 +2163,47 @@ public class SignRig
         return w3;
     }
 
-    void ApplyHand(HandRig rig, HandFrame hand, SignClipData clip, PoseFrameData pose)
+    // A signer's palm can genuinely turn over. A single erroneous normal must
+    // not select the opposite hemisphere for the rest of a continuous track.
+    // Accept or reject that hemisphere only when nearby metric samples agree
+    // with both the detector's anatomical side and the independent body wrist.
+    // Otherwise the existing continuity hold remains the conservative fallback.
+    static int PalmNormalConsensus(HandRig rig, SignClipData clip, PoseFrame frame, Vector3 normal)
     {
+        if (!UseWorldHand || clip?.frames == null || frame == null) return 0;
+        var index = System.Array.IndexOf(clip.frames, frame);
+        if (index < 0) return 0;
+        var expected = rig.Left ? "Left" : "Right";
+        int same = 0, opposite = 0;
+        for (var i = Mathf.Max(0, index - 2); i <= Mathf.Min(clip.frames.Length - 1, index + 2); i++)
+        {
+            var candidate = clip.frames[i];
+            if (candidate?.hands == null) continue;
+            var h = BestHand(candidate.hands, rig.Left, candidate.pose);
+            if (h?.world == null || h.world.Length < 21 || h.handedness_score < 0.9f) continue;
+            if (!string.Equals(h.handedness, expected, System.StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(PoseSide(h, candidate.pose), expected, System.StringComparison.OrdinalIgnoreCase)) continue;
+            var points = HandSource(h, clip);
+            PalmFrame(points[0], points[5], points[9], points[13], points[17], out var f, out var n, out _);
+            if (float.IsNaN(f.x) || n.sqrMagnitude < 0.5f) continue;
+            var agreement = Vector3.Dot(normal, n);
+            if (agreement > 0.7f) same++;
+            else if (agreement < -0.7f) opposite++;
+        }
+        if (same >= 3 && same - opposite >= 2) return 1;
+        if (opposite >= 3 && opposite - same >= 2) return -1;
+        return 0;
+    }
+
+    void ApplyHand(HandRig rig, HandFrame hand, SignClipData clip, PoseFrame frame)
+    {
+        var pose = frame.pose;
         var px = new Vector3[21];
         for (var i = 0; i < 21; i++) px[i] = SignClip.ToPixels(hand.landmarks[i], clip.width, clip.height);
 
         // Orientation and finger directions come from the metric 3D set when the
-        // clip has one. The image landmarks carry a z that is only weakly scaled —
-        // measured at about a third of the metric depth — so fingertips aimed at
+        // clip has one. The image landmarks carry a z that is only weakly scaled â€”
+        // measured at about a third of the metric depth â€” so fingertips aimed at
         // the camera flatten into the palm plane: 28 degrees of finger-direction
         // error against the metric set, which is the difference between a
         // handshape that reads and one that looks like a mitten. Position still
@@ -1573,9 +2238,10 @@ public class SignRig
         // every handshape channel: leaving the sign alone is 1.59 deg but brings
         // the 982 one-frame rolls back, and a 5-frame median on the sign (which
         // lets a sustained reversal through) is 2.61 deg without a visual gain.
-        // So a reversal is treated as a mirror, not as a turnover.
+        // Only corroborated metric and anatomical-side evidence can overturn the continuity prior.
         var carry = HandRig.PalmSignContinuity && rig.LastPalmNormal.HasValue;
-        var flipped = carry && Vector3.Dot(nSigner, rig.LastPalmNormal.Value) < 0f;
+        var consensus = HandRig.PalmSignContinuity ? PalmNormalConsensus(rig, clip, frame, nSigner) : 0;
+        var flipped = consensus < 0 || (consensus == 0 && carry && Vector3.Dot(nSigner, rig.LastPalmNormal.Value) < 0f);
         if (flipped)
         {
             nSigner = -nSigner;
@@ -1639,17 +2305,33 @@ public class SignRig
         // normal from hand forward x forearm then collapses to a meaningless frame
         // and rolls the hand onto its edge. Noise in the raw frame is reduced in
         // PalmFrame instead, by averaging four knuckle measurements.
-        var delta = Quaternion.LookRotation(fWorld, palmUp)
-                  * Quaternion.Inverse(Quaternion.LookRotation(rig.RestForward, rig.RestNormal));
+        // Align polar axes directly (finger direction and thumb side). This
+        // avoids palm-normal chirality ambiguity under the camera reflection.
+        var thumbSide = Vector3.ProjectOnPlane(h3[5] - h3[17], fSigner).normalized;
+        var restThumbSide = Vector3.ProjectOnPlane(restPosition[rig.Index[0]] - restPosition[rig.Little[0]], rig.RestForward).normalized;
+        var measuredThumbSide = Space.Direction(flipped ? -thumbSide : thumbSide);
+        var delta = thumbSide.sqrMagnitude > 1e-6f && restThumbSide.sqrMagnitude > 1e-6f
+            ? Quaternion.LookRotation(fWorld, measuredThumbSide) * Quaternion.Inverse(Quaternion.LookRotation(rig.RestForward, restThumbSide))
+            : Quaternion.LookRotation(fWorld, palmUp) * Quaternion.Inverse(Quaternion.LookRotation(rig.RestForward, rig.RestNormal));
         var handRotation = delta * rig.RestHandRotation;
         var handFinal = ClampWrist(rig, handRotation);
         rig.Hand.rotation = handFinal;
-        // --- fingers: transfer each direction through the palm frame --------
-        AimChain(rig.Thumb, rig.ThumbAxis, h3, 1, fSigner, nSigner, sSigner, fWorld, nWorld, sWorld);
-        AimChain(rig.Index, rig.IndexAxis, h3, 5, fSigner, nSigner, sSigner, fWorld, nWorld, sWorld);
-        AimChain(rig.Middle, rig.MiddleAxis, h3, 9, fSigner, nSigner, sSigner, fWorld, nWorld, sWorld);
-        AimChain(rig.Ring, rig.RingAxis, h3, 13, fSigner, nSigner, sSigner, fWorld, nWorld, sWorld);
-        AimChain(rig.Little, rig.LittleAxis, h3, 17, fSigner, nSigner, sSigner, fWorld, nWorld, sWorld);
+        // Transfer thumb directions in the actual clamped palm frame.
+        var actualDelta = handFinal * Quaternion.Inverse(rig.RestHandRotation);
+        var actualF = actualDelta * rig.RestForward;
+        var actualThumb = actualDelta * restThumbSide;
+        var sourceThumb = flipped ? -thumbSide : thumbSide;
+        var sourceThird = Vector3.Cross(fSigner, sourceThumb).normalized;
+        var actualThird = -Vector3.Cross(actualF, actualThumb).normalized;
+        if (thumbSide.sqrMagnitude > 1e-6f && actualThumb.sqrMagnitude > 1e-6f)
+            AimChain(rig.Thumb, rig.ThumbAxis, h3, 1, fSigner, sourceThird, sourceThumb, actualF, actualThird, actualThumb);
+        else AimChain(rig.Thumb, rig.ThumbAxis, h3, 1, fSigner, nSigner, sSigner, fWorld, nWorld, sWorld);
+        AimAnatomicalFinger(rig, rig.Index, rig.IndexAxis, h3, 5, fSigner);
+        AimAnatomicalFinger(rig, rig.Middle, rig.MiddleAxis, h3, 9, fSigner);
+        AimAnatomicalFinger(rig, rig.Ring, rig.RingAxis, h3, 13, fSigner);
+        AimAnatomicalFinger(rig, rig.Little, rig.LittleAxis, h3, 17, fSigner);
+        FitThumbContact(rig, clip, frame, h3);
+
     }
 
     // Poses the arm from measured joints: put the wrist where the signer's wrist
@@ -1712,8 +2394,79 @@ public class SignRig
             var outward = rig.Left ? -Space.right : Space.right;
             pole = (Space.up * -0.55f + outward * 0.55f + Space.forward * 0.12f).normalized;
         }
+        pole = ChooseClearElbowPole(rig, goal, pole);
         ArmIK.Solve(rig.UpperArm, rig.LowerArm, rig.Hand, goal, pole);
         return true;
+    }
+
+    // The wrist can be clear of the torso while its forearm passes through it.
+    // In particular, the inboard shoulder joint of this VRM puts the elbow of
+    // a close-to-body sign inside the shirt even with a correct wrist target.
+    // Search the analytic elbow circle for the smallest bend-plane correction
+    // that keeps the arm outside the measured body cross-section. This changes
+    // neither segment length nor wrist target, and leaves already-clear poses
+    // alone. The small angular cost favours the measured elbow direction.
+    Vector3 ChooseClearElbowPole(HandRig rig, Vector3 target, Vector3 measuredPole)
+    {
+        var shoulder = rig.UpperArm.position;
+        var l1 = Vector3.Distance(shoulder, rig.LowerArm.position);
+        var l2 = Vector3.Distance(rig.LowerArm.position, rig.Hand.position);
+        var toTarget = target - shoulder;
+        if (l1 < 1e-4f || l2 < 1e-4f || toTarget.sqrMagnitude < 1e-8f) return measuredPole;
+        var direction = toTarget.normalized;
+        var distance = Mathf.Clamp(toTarget.magnitude, Mathf.Abs(l1 - l2) + 1e-3f, l1 + l2 - 1e-3f);
+        var cosine = Mathf.Clamp((l1 * l1 + distance * distance - l2 * l2) / (2f * l1 * distance), -1f, 1f);
+        var perpendicular = Vector3.ProjectOnPlane(measuredPole, direction);
+        if (perpendicular.sqrMagnitude < 1e-6f) return measuredPole;
+        perpendicular.Normalize();
+        var center = shoulder + direction * (cosine * l1);
+        var radius = l1 * Mathf.Sqrt(Mathf.Max(0f, 1f - cosine * cosine));
+        var elbow = center + perpendicular * radius;
+        var bestPenalty = ArmIntersectionPenalty(shoulder, elbow, target);
+        if (bestPenalty < 1e-6f) return measuredPole;
+        var best = perpendicular;
+        for (var angle = -100; angle <= 100; angle += 5)
+        {
+            if (angle == 0) continue;
+            var candidate = Quaternion.AngleAxis(angle, direction) * perpendicular;
+            var point = center + candidate * radius;
+            var normalizedAngle = angle / 45f;
+            var score = ArmIntersectionPenalty(shoulder, point, target)
+                + 0.0003f * normalizedAngle * normalizedAngle;
+            if (score < bestPenalty)
+            {
+                bestPenalty = score;
+                best = candidate;
+            }
+        }
+        return best;
+    }
+
+    float ArmIntersectionPenalty(Vector3 shoulder, Vector3 elbow, Vector3 wrist)
+    {
+        // Skip the rig's deliberately inboard shoulder; sample the lower part
+        // of the upper arm and the complete forearm where clipping is visible.
+        float score = 0f;
+        foreach (var t in new[] { 0.6f, 0.8f, 1f })
+            score += Sq(ArmBodyPenetration(Vector3.Lerp(shoulder, elbow, t)));
+        foreach (var t in new[] { 0.25f, 0.5f, 0.75f })
+            score += Sq(ArmBodyPenetration(Vector3.Lerp(elbow, wrist, t)));
+        return score;
+    }
+
+    float ArmBodyPenetration(Vector3 point)
+    {
+        var rel = point - Space.origin;
+        var lateral = Mathf.Abs(Vector3.Dot(rel, Space.right));
+        var depth = Vector3.Dot(rel, Space.forward);
+        BodyProfile(Vector3.Dot(rel, Space.up), out var width, out var front);
+        const float margin = 0.022f; // allow the arm mesh some thickness
+        var lateralDistance = width + margin - lateral;
+        if (lateralDistance <= 0f) return 0f;
+        var u = Mathf.Clamp01(lateral / Mathf.Max(width, 1e-4f));
+        var shape = Mathf.Pow(Mathf.Max(0f, 1f - u * u * u), 1f / 3f);
+        var depthDistance = front * shape + margin - depth;
+        return Mathf.Max(0f, Mathf.Min(lateralDistance, depthDistance));
     }
 
     // The signer's shoulder midpoint in pose metres and in pixels. Both are
@@ -1871,6 +2624,228 @@ public class SignRig
         return Quaternion.AngleAxis(flexion - MaxWristFlexion, axis) * desired;
     }
 
+    // Extract signed angles in an anatomical palm frame. An unsigned angle
+    // turns even a backwards or sideways landmark error into a tight curl.
+    // The VRM's neutral fingers are nearly parallel, so use palm forward for
+    // abduction rather than the radial wrist-to-knuckle line.
+    struct FingerAngles
+    {
+        public float spread, mcp, pip, dip, quality;
+    }
+
+    static Vector3 SourcePalmFacing(HandRig rig, Vector3[] points, Vector3 forward, Vector3 thumbSide)
+    {
+        // MediaPipe's image/metric axes have the opposite palm chirality to
+        // the imported avatar. The labels here have already been assigned
+        // against body wrists. A strongly flexed fist can independently
+        // resolve an occasional mirrored detection: four fingers cannot
+        // all hyperextend by forty degrees.
+        var palm = Vector3.Cross(forward, thumbSide).normalized * (rig.Left ? 1f : -1f);
+        int forwardBends = 0, backwardBends = 0;
+        foreach (var k in new[] { 5, 9, 13, 17 })
+        {
+            var proximal = (points[k + 1] - points[k]).normalized;
+            var middle = (points[k + 2] - points[k + 1]).normalized;
+            if (proximal.sqrMagnitude < 0.5f || middle.sqrMagnitude < 0.5f) continue;
+            var p = Vector3.Dot(proximal, palm);
+            // Count only strong MCP flexion accompanied by the next segment
+            // pointing back towards the palm, not an isolated splay.
+            if (Vector3.Dot(middle, forward) > 0.25f) continue;
+            if (p > 0.50f) forwardBends++;
+            if (p < -0.50f) backwardBends++;
+        }
+        if (backwardBends >= 3 && forwardBends == 0) palm = -palm;
+        return palm;
+    }
+
+    static FingerAngles MeasureFinger(Vector3[] joints, int start, Vector3 forward, Vector3 side, Vector3 palm)
+    {
+        var p = joints[start + 1] - joints[start];
+        var m = joints[start + 2] - joints[start + 1];
+        var d = joints[start + 3] - joints[start + 2];
+        if (p.sqrMagnitude < 1e-10f || m.sqrMagnitude < 1e-10f || d.sqrMagnitude < 1e-10f) return default;
+        p.Normalize(); m.Normalize(); d.Normalize();
+        var planar = Vector3.ProjectOnPlane(p, palm);
+        // Azimuth is poorly determined when the proximal phalanx is curled
+        // perpendicular to the palm. Bias to its neutral straight-ahead axis
+        // rather than allowing arbitrary spread in a closed fist.
+        var strength = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.15f, 0.65f, planar.magnitude));
+        var az = Mathf.Atan2(Vector3.Dot(p, side), Vector3.Dot(p, forward)) * Mathf.Rad2Deg;
+        var spread = Mathf.Clamp(az, -22f, 22f) * strength;
+        var theta = spread * Mathf.Deg2Rad;
+        var baseDir = (Mathf.Cos(theta) * forward + Mathf.Sin(theta) * side).normalized;
+        float Elevation(Vector3 v) => Mathf.Atan2(Vector3.Dot(v, palm), Vector3.Dot(v, baseDir)) * Mathf.Rad2Deg;
+        var a = Elevation(p); var b = Elevation(m); var c = Elevation(d);
+        var mcp = Mathf.Clamp(a, -12f, 82f);
+        var pip = Mathf.Clamp(Mathf.DeltaAngle(a, b), -5f, 105f);
+        var dip = Mathf.Clamp(Mathf.DeltaAngle(b, c), -8f, Mathf.Min(75f, 28f + 0.85f * Mathf.Max(0f, pip)));
+        // Where a segment lies mostly outside this flexion plane there is
+        // little evidence for its angle. Blend toward the coupled hinge
+        // rather than treating lateral noise as another joint bend.
+        float PlaneConfidence(Vector3 v)
+        {
+            var xy = new Vector2(Vector3.Dot(v, baseDir), Vector3.Dot(v, palm));
+            return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.35f, 0.80f, xy.magnitude));
+        }
+        var mq = PlaneConfidence(m); var dq = PlaneConfidence(d);
+        pip = Mathf.Lerp(Mathf.Max(0f, mcp) * 0.7f, pip, mq);
+        dip = Mathf.Lerp(Mathf.Max(0f, pip) * 0.55f, dip, dq);
+        return new FingerAngles { spread = spread, mcp = mcp, pip = pip, dip = dip, quality = Mathf.Min(mq, dq) };
+    }
+
+    void AimAnatomicalFinger(HandRig rig, Transform[] chain, Vector3[] axes,
+                             Vector3[] joints, int start, Vector3 sourceForward)
+    {
+        if (chain == null || axes == null || chain.Length != 3) return;
+        var side = Vector3.ProjectOnPlane(joints[5] - joints[17], sourceForward).normalized;
+        if (side.sqrMagnitude < 0.5f) return;
+        var sourcePalm = SourcePalmFacing(rig, joints, sourceForward, side);
+        var fit = MeasureFinger(joints, start, sourceForward, side, sourcePalm);
+        var delta = rig.Hand.rotation * Quaternion.Inverse(rig.RestHandRotation);
+        var fwd = (delta * rig.RestForward).normalized;
+        var rigSide = Vector3.ProjectOnPlane(rig.Index[0].position - rig.Little[0].position, fwd).normalized;
+        // Derive the physical palm plane from the model's measured knuckles.
+        // In the asset's palms-down neutral pose the side facing down is volar.
+        var restPalm = Vector3.ProjectOnPlane(-Space.up, rig.RestForward).normalized;
+        var restSide = Vector3.ProjectOnPlane(restPosition[rig.Index[0]] - restPosition[rig.Little[0]], rig.RestForward).normalized;
+        restPalm = Vector3.ProjectOnPlane(restPalm, restSide).normalized;
+        var palm = (delta * restPalm).normalized;
+        if (palm.sqrMagnitude < 0.5f || rigSide.sqrMagnitude < 0.5f) return;
+
+        float t = fit.spread * Mathf.Deg2Rad;
+        var baseDir = (Mathf.Cos(t) * fwd + Mathf.Sin(t) * rigSide).normalized;
+        var hinge = Vector3.Cross(baseDir, palm).normalized;
+        if (hinge.sqrMagnitude < 0.5f) return;
+        var cumulative = 0f;
+        // Each segment targets the measured *absolute* planar elevation. The
+        // actual rest orientation of each bone may already contain a bend;
+        // aiming it absolutely avoids adding that rest curl a second time.
+        // PIP and DIP share one flexion plane and cannot twist sideways.
+        var angles = new[] { fit.mcp, fit.pip, fit.dip };
+        for (var i = 0; i < 3; i++)
+        {
+            var bone = chain[i];
+            if (!bone || !restRotation.TryGetValue(bone, out var neutral)) continue;
+            bone.localRotation = neutral;
+            cumulative += angles[i];
+            var target = Quaternion.AngleAxis(cumulative, hinge) * baseDir;
+            var current = (bone.rotation * axes[i]).normalized;
+            if (current.sqrMagnitude < 0.5f) continue;
+            if (i == 0)
+            {
+                // Rotate from neutral with the same plane orientation, then
+                // flex around the new knuckle hinge; no uncontrolled roll.
+                var neutralPlanar = Vector3.ProjectOnPlane(current, palm).normalized;
+                if (neutralPlanar.sqrMagnitude > 0.5f)
+                {
+                    var yaw = Vector3.SignedAngle(neutralPlanar, baseDir, palm);
+                    bone.rotation = Quaternion.AngleAxis(yaw, palm) * bone.rotation;
+                    current = (bone.rotation * axes[i]).normalized;
+                }
+            }
+            var projected = Vector3.ProjectOnPlane(current, hinge).normalized;
+            if (projected.sqrMagnitude < 0.5f) continue;
+            var correction = Vector3.SignedAngle(projected, target, hinge);
+            // Remove the tiny off-plane component of the measured rest axis,
+            // without rotating any phalanx around its own length.
+            if (Vector3.Dot(current, projected) < 0.99999f)
+                bone.rotation = Quaternion.FromToRotation(current, projected) * bone.rotation;
+            bone.rotation = Quaternion.AngleAxis(correction, hinge) * bone.rotation;
+        }
+    }
+
+
+    // Distal bone ends lack tip transforms in this VRM. Ratios measured from
+    // the 98th-percentile distal-weighted mesh vertices (both hands) are
+    // relative to the medial segment: thumb .79, index 1.17, middle 1.10,
+    // ring 1.07 and little 1.05. Scale with the actual rig rather than meters.
+    static Vector3 PadTip(Transform[] chain, Vector3[] axes, float lengthRatio)
+    {
+        if (chain == null || chain.Length != 3 || !chain[1] || !chain[2]) return Vector3.zero;
+        float length = Vector3.Distance(chain[1].position, chain[2].position) * lengthRatio;
+        return chain[2].position + (chain[2].rotation * axes[2]).normalized * length;
+    }
+
+    static float TipGap(Vector3[] joints, int digit)
+    {
+        var scale = Vector3.Distance(joints[0], joints[9]);
+        if (scale < 1e-6f) return 10f;
+        return Vector3.Distance(joints[4], joints[8 + digit * 4]) / scale;
+    }
+
+    // Restore evidence-backed thumb opposition. Joint angles alone do not
+    // preserve a tip contact after transferring between different limb ratios.
+    // Only the thumb moves, and only if one specific fingertip is consistently
+    // close in the measured 3D/2.5D track and the other fingertips are not.
+    void FitThumbContact(HandRig rig, SignClipData clip, PoseFrame frame, Vector3[] points)
+    {
+        var digit = -1;
+        float nearest = 10f, second = 10f;
+        for (int k = 0; k < 4; ++k)
+        {
+            float g = TipGap(points, k);
+            if (g < nearest) { second = nearest; nearest = g; digit = k; }
+            else if (g < second) second = g;
+        }
+        if (digit < 0 || nearest > 0.27f || second - nearest < 0.08f) return;
+        var at = System.Array.IndexOf(clip.frames, frame);
+        if (at < 0) return;
+        int votes = 0;
+        for (int i = Mathf.Max(0, at - 2); i <= Mathf.Min(clip.frames.Length - 1, at + 2); ++i)
+        {
+            var candidate = clip.frames[i];
+            if (candidate?.hands == null) continue;
+            var h = BestHand(candidate.hands, rig.Left, candidate.pose);
+            if (h?.landmarks == null || h.landmarks.Length < 21) continue;
+            var q = HandSource(h, clip);
+            float g = TipGap(q, digit);
+            bool distinct = true;
+            for (int k = 0; k < 4; ++k)
+                if (k != digit && TipGap(q, k) < g + 0.06f) distinct = false;
+            if (distinct && g < 0.23f) votes++;
+        }
+        if (votes < 3) return;
+        float strength = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.27f, 0.12f, nearest));
+        var targetChain = new[] { rig.Index, rig.Middle, rig.Ring, rig.Little }[digit];
+        var targetAxes = new[] { rig.IndexAxis, rig.MiddleAxis, rig.RingAxis, rig.LittleAxis }[digit];
+        var target = PadTip(targetChain, targetAxes, new[] { 1.17f, 1.10f, 1.07f, 1.05f }[digit]);
+        var thumbTip = PadTip(rig.Thumb, rig.ThumbAxis, 0.79f);
+        if (target == Vector3.zero || thumbTip == Vector3.zero) return;
+        var gap = Vector3.Distance(target, thumbTip);
+        // A real finger pad is not a zero-volume joint. Maintain a small
+        // millimeter-scale separation, and reject grossly mismatched tracks.
+        float clearance = Mathf.Clamp(rig.WristToKnuckle * 0.07f, 0.004f, 0.008f);
+        if (gap <= clearance || gap > rig.WristToKnuckle * 1.20f) return;
+        var goal = Vector3.Lerp(thumbTip, target + (thumbTip - target).normalized * clearance, strength);
+        var before = new Quaternion[3];
+        for (int j = 0; j < 3; ++j)
+        {
+            if (!rig.Thumb[j]) return;
+            before[j] = rig.Thumb[j].localRotation;
+        }
+        // Bounded iterative correction, closest to the already fitted thumb
+        // pose. Avoid an unrestricted IK solution that can dislocate the CMC.
+        var maxChange = new[] { 30f, 24f, 14f };
+        for (int iteration = 0; iteration < 5; ++iteration)
+        {
+            for (int j = 0; j < 3; ++j)
+            {
+                var bone = rig.Thumb[j];
+                var from = PadTip(rig.Thumb, rig.ThumbAxis, 0.79f) - bone.position;
+                var to = goal - bone.position;
+                if (from.sqrMagnitude < 1e-8f || to.sqrMagnitude < 1e-8f) continue;
+                var correction = Quaternion.FromToRotation(from.normalized, to.normalized);
+                bone.rotation = Quaternion.RotateTowards(Quaternion.identity, correction, 12f) * bone.rotation;
+                bone.localRotation = Quaternion.RotateTowards(before[j], bone.localRotation, maxChange[j] * strength);
+            }
+            if (Vector3.Distance(PadTip(rig.Thumb, rig.ThumbAxis, 0.79f), goal) < 0.002f) break;
+        }
+        // Keep the original pose if the small correction did not improve the
+        // measured contact. This is not a synthetic sign-shape classifier.
+        if (Vector3.Distance(PadTip(rig.Thumb, rig.ThumbAxis, 0.79f), target) >= gap)
+            for (int j = 0; j < 3; ++j) rig.Thumb[j].localRotation = before[j];
+    }
+
     void AimChain(Transform[] chain, Vector3[] axes, Vector3[] px, int start,
                   Vector3 fSigner, Vector3 nSigner, Vector3 sSigner,
                   Vector3 fWorld, Vector3 nWorld, Vector3 sWorld)
@@ -1890,8 +2865,34 @@ public class SignRig
             var local = new Vector3(Vector3.Dot(d, sSigner), Vector3.Dot(d, fSigner), Vector3.Dot(d, nSigner));
             var worldDir = (sWorld * local.x + fWorld * local.y + nWorld * local.z).normalized;
 
+            // Landmark segments specify a direction, not phalanx roll. Starting
+            // from the previous frame lets unconstrained axial twist accumulate
+            // until the finger visibly spirals. Aim each measured joint from its
+            // own calibrated local rest rotation under the already-posed parent.
+            if (restRotation.TryGetValue(bone, out var neutral)) bone.localRotation = neutral;
             var current = (bone.rotation * axes[i]).normalized;
             if (current.sqrMagnitude < 1e-8f) continue;
+
+            // The interphalangeal joints of the four fingers are hinges, not
+            // ball joints. Landmarks corrupted by occlusion can otherwise
+            // turn a PIP sideways or bend a fingertip backwards by 90 degrees.
+            // Derive the flex axis from this VRM's known flat palms-down
+            // neutral pose; carry that axis with the already posed parent.
+            // The MCP and thumb retain their multi-axis movement.
+            if (start != 1 && i > 0 && restWorldRotation.TryGetValue(bone, out var restWorld))
+            {
+                var palmLocal = Quaternion.Inverse(restWorld) * -Space.up;
+                var hingeLocal = Vector3.Cross(axes[i], palmLocal).normalized;
+                var hingeWorld = bone.rotation * hingeLocal;
+                var projected = Vector3.ProjectOnPlane(worldDir, hingeWorld);
+                if (hingeLocal.sqrMagnitude > 1e-6f && projected.sqrMagnitude > 1e-6f)
+                {
+                    var flex = Vector3.SignedAngle(current, projected.normalized, hingeWorld);
+                    flex = Mathf.Clamp(flex, i == 1 ? -8f : -5f, i == 1 ? 105f : 75f);
+                    bone.rotation = Quaternion.AngleAxis(flex, hingeWorld) * bone.rotation;
+                    continue;
+                }
+            }
 
             // Clamp each finger joint to anatomical limits so fingers stop
             // curling into the palm and intersecting each other. Joint index
@@ -2010,6 +3011,8 @@ public class SignRig
             rig.RestHandRotation = rig.Hand.rotation;
         }
         restRotation.Clear();
+        restPosition.Clear();
+        restWorldRotation.Clear();
         foreach (var rig in new[] { Left, Right })
             if (rig != null)
             {
