@@ -58,6 +58,10 @@ jobs:
       # conftest.py pins DATA_DIR at tests/fixtures and warms no models, so
       # this runs offline: no T5 weights, no FAISS index, no PostgreSQL.
       - name: Run tests
+        env:
+          # Generated gloss landmark intermediates are intentionally gitignored.
+          # Audit tracked sources here; local pytest retains the full audit.
+          ISL_CI_TRACKED_LANDMARKS_ONLY: "1"
         run: pytest -q
 
   migrations:
@@ -194,7 +198,8 @@ jobs:
             fi
             sleep 2
           done
-          jq -e '.status == "healthy" and .paths.vrm_model.exists' /tmp/health.json
+          # Health intentionally omits deployment paths; the next request verifies the VRM directly.
+          jq -e '.status == "healthy"' /tmp/health.json
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/avatar/model.vrm)" = 200
           # Strict readiness must fail when Postgres is absent, even though the
           # diagnostic endpoint above stays 200. This is what orchestrators use.

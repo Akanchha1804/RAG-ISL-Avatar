@@ -9,6 +9,8 @@ clip's `video_name`.
 """
 
 import json
+import os
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -35,18 +37,34 @@ def test_every_ready_gloss_has_a_source_uid():
 
 
 def test_reference_uid_matches_the_baked_recording():
+    # The full per-gloss landmark working set is local-only (~1.3 GB). CI
+    # must still validate every tracked source and must not silently pass if
+    # a tracked source is missing. Local runs keep the full, strict audit.
+    tracked_only = os.environ.get("ISL_CI_TRACKED_LANDMARKS_ONLY") == "1"
+    tracked = set()
+    if tracked_only:
+        files = subprocess.check_output(
+            ["git", "ls-files", "-z", "--", str(CLIPS.relative_to(ROOT))],
+            cwd=ROOT,
+        ).decode("utf-8").split("\0")
+        tracked = {ROOT / path for path in files if path}
+
     mismatched = []
+    inspected = 0
     for gloss, entry in _ready_entries():
         clip = CLIPS / (entry.get("file") or "")
         if not clip.is_file():
-            mismatched.append((gloss, entry.get("uid"), "clip missing"))
+            if not tracked_only or clip in tracked or not entry.get("file"):
+                mismatched.append((gloss, entry.get("uid"), "clip missing"))
             continue
+        inspected += 1
         data = json.loads(clip.read_text(encoding="utf-8"))
         stem = Path(data.get("video_name") or "").stem
         uid = entry.get("uid") or ""
         if not (stem == uid or stem.startswith(uid + "_")):
             mismatched.append((gloss, uid, stem))
     assert not mismatched, f"reference uid does not match baked clip: {mismatched}"
+    assert inspected > 0, "no ready gloss landmark sources were validated"
 
 
 def test_best_cislr_row_selects_the_baked_recording():
