@@ -126,6 +126,12 @@ public class SignWebPlayer : MonoBehaviour
                 path = "/unity/mesh-variants/model_isl_pbr_skin.vrm";
                 pbrVariant = true;
             }
+            else if (pageUrl.Query == "?mesh=palm-pose")
+            {
+                path = "/unity/mesh-variants/model_isl_palm_pose_candidate.vrm";
+                pbrVariant = true;
+                softArmVariant = true;
+            }
             else if (pageUrl.Query == "?mesh=wrist-adaptive")
             {
                 path = "/unity/mesh-variants/model_isl_wrist_adaptive.vrm";
@@ -701,3 +707,4 @@ public class SignWebPlayer : MonoBehaviour
         public float w;
     }
 }
+

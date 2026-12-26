@@ -7,7 +7,7 @@
 // not re-resolve glosses or invent a fallback order; the existing backend
 // resolver stays the single source of truth.
 
-export const UNITY_PLAYER_URL = '/unity/warm-grade-20261226/index.html?mesh=wrist-adaptive';
+export const UNITY_PLAYER_URL = '/unity/palm-pose-20261226/index.html?mesh=palm-pose';
 
 // Ordered playback segments, preserving the backend's signing order.
 export function playbackSegments(result) {

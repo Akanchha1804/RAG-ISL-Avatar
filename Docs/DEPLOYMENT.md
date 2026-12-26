@@ -46,7 +46,7 @@ see [Render](#render) for its model-weight caveat.
 - Optional: `backend/models/faster-whisper-large-v3-turbo/` for offline voice.
   Without it, faster-whisper downloads the model into the Hugging Face cache on
   first use.
-- Optional: `Dataset/` for the extra Three.js 2D reference clips (served at
+- Optional: `Dataset/` for the optional 2D source-signer reference clips (served at
   `/clips` and `/clips_web`). The Unity renderer uses the baked landmark JSON
   and does not need it.
 

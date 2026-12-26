@@ -43,7 +43,7 @@ services:
       # supplies the corpus at runtime. For image-only deployments build
       # docker/Dockerfile.animations explicitly.
       - ./backend/animations:/app/animations:ro
-      # Optional 2D reference footage for the Three.js fallback and /clips_web.
+      # Optional 2D reference footage served via /clips_web.
       # A bare clone has no Dataset; the directory is then empty and only the
       # Unity renderer (landmark JSON) is available.
       - ./Dataset:/data/Dataset:ro

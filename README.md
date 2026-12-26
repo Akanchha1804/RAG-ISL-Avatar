@@ -66,7 +66,7 @@ glossing ── FAISS retrieval of 101 curated sentences (≥0.75 similarity)
    ▼
 animation resolver ── sentence landmark file, else per-gloss clip playlist
    ▼
-WebSocket / REST → React + three.js VRM avatar (or the Unity scene)
+WebSocket / REST → React + Unity WebGL avatar
 ```
 
 1. **Retrieve** with `all-MiniLM-L6-v2` and FAISS (`similarity = 1/(1+L2)`); a
@@ -494,20 +494,19 @@ top of them — see below.
 ## Avatar animation
 
 The avatar is the project's own VRM model. Unity authors the animation and also
-ships the primary browser player:
+ships the sole browser player:
 `Assets/Scripts/SignRetarget.cs` drives the Unity humanoid rig from the
 landmark clips, `Assets/Editor/SignBake.cs` bakes every frame's local bone
 rotation to JSON, and `Assets/Scripts/SignWebPlayer.cs` replays those clips in
-the Unity WebGL build under `frontend/public/unity/`. The three.js viewport
-reads the same JSON as the labelled fallback. Nothing Unity-related runs on the
-server; the WebGL player is a static client-side asset.
+the Unity WebGL build under `frontend/public/unity/`. Unity is the only
+renderer. Nothing Unity-related runs on the server; the WebGL player is a
+static client-side asset. If it is unavailable, the UI shows a clear error.
 
 ```
 ISL_MediaPipe/output_landmarks_pose/gloss_*.json   (body pose + signer hands)
         -> Unity: SignRetarget + SignBake           (Tools > ISL > Bake Sign Animations)
         -> backend/animations/anim_gloss_*.json
-        -> browser: UnityAvatar.jsx (Unity WebGL, primary)
-                    AvatarView.jsx  (three.js, fallback)
+        -> browser: UnityAvatar.jsx (Unity WebGL only)
 ```
 
 | Endpoint | Method | Purpose |
@@ -561,7 +560,7 @@ the last frame. It does not loop: a looped sequence never reports `done`, so the
 `Signing: <gloss>` label stays on the last word and the sentence restarts
 forever, which reads as the avatar being stuck. `UnityAvatar` sends `loop:false`
 and offers a **Replay** button (re-translating the same sentence also replays
-it). The three.js fallback follows the same play-once rule.
+it).
 `backend/make_idle_pose.py` writes `animations/anim_rest.json`: a hands-at-sides
 stance solved from the VRM skeleton. Both wrists hang beside the thighs, the
 elbows keep a soft bend, and the palms turn in towards the legs with a small
@@ -754,7 +753,7 @@ backwards). The fix is baked into the JSON once, in `SignBake.VrmFrame`:
 bone. Applied to all 36 bones of the unposed model it reproduces the glTF rest
 rotations to within float noise (worst 0.09°), so it is the frame change itself,
 not a fitted correction. Converting in the player instead would split the source
-of truth, so the JSON is the single source of truth for three.js and the Python
+of truth, so the JSON is the single source of truth for Unity playback and the Python
 evaluators alike.
 
 The same handedness issue affected the hand's palm normal: `PalmFrame` used

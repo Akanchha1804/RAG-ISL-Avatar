@@ -1,9 +1,8 @@
-﻿# Unity WebGL as the primary renderer
+﻿# Unity WebGL as the sole renderer
 
-Decision (2026-12-01): Unity WebGL is the submission renderer. Three.js/VRM is kept as
-the labelled live fallback. The WebGL artifact passed the acceptance list below on
-2026-12-04, so it is the primary viewport and Three.js is explicitly secondary. This file records the implementation, the
-trade-offs, and the checks.
+Decision (2026-12-26): Unity WebGL is the sole browser renderer. The previous
+Three.js fallback has been retired, including its dependency and source.
+This file records the implementation, trade-offs, and checks.
 
 ## Current state (measured)
 
@@ -174,8 +173,7 @@ Why replay baked rotations instead of porting `SignRetarget` to the browser:
 - The bake (`Tools > ISL > Bake Sign Animations`) already runs the full MediaPipe
   retarget in the editor. Re-running it in WebGL would ship a second retarget
   implementation, and the two could drift.
-- The baked JSON is the same data the three.js viewport and the Python evaluators
-  consume, so all three stay comparable.
+- The Unity player and Python evaluators consume the same baked JSON.
 - `SignRig` is still used at runtime â€” not to retarget, but to resolve the **same bone
   transforms** the bake wrote, so names and hierarchy cannot diverge.
 
@@ -464,15 +462,14 @@ Measured 2026-12-04 against the rebuilt artifact (Chrome, via the Vite dev serve
 - [ ] A gloss with no clip is reported to the host page, never silently frozen.
       (Path implemented; not exercised in this run.)
 - [ ] Playback start is measured (target < 3-5 s warm) and recorded in `Docs/EVALUATION.md`.
-- [x] The Three.js viewport is explicitly labelled a fallback in the UI.
+- [x] Unity WebGL is the sole viewport, with no alternate renderer selector.
 
 
-## Why two renderers, temporarily
+## Unity-only playback
 
-Two runtime pipelines double the animation, testing, and asset work. The fallback is
-time-boxed: it exists only until the Unity artifact passes the checks above. If a
-build is removed, the app labels the Unity option "(not built)" and keeps the
-Three.js fallback, so a missing artifact is visible rather than silent.
+The frontend always mounts the Unity player. If the WebGL build is unavailable
+or fails to start, the avatar panel reports that error while preserving the
+translation result. There is no secondary rendering pipeline.
 
 ## 1. Pipeline overview
 

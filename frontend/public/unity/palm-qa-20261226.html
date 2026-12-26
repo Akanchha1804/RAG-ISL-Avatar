@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>ISL palm candidate QA</title>
+<style>body{margin:0;background:#151820;color:#d5eee4;font:16px system-ui;display:grid;grid-template-columns:230px minmax(0,1fr);height:100dvh}main{padding:16px}button{display:block;margin:12px 0;padding:10px;border-radius:7px;background:#7ab8a4;border:0;font:inherit;cursor:pointer}iframe{width:100%;height:100%;border:0}#status{font-weight:600}#events{font-size:13px;white-space:pre-wrap}</style>
+<main><h2>Candidate QA</h2><p id="status">Loading</p><div id="buttons"></div><pre id="events"></pre></main>
+<iframe id="player" title="Candidate Unity avatar" src="/unity/palm-pose-20261226/index.html?mesh=palm-pose"></iframe>
+<script>
+const frame=document.getElementById("player"),status=document.getElementById("status"),events=document.getElementById("events");
+let ready=false; const started=performance.now();
+const clips={"Morning / Good":["gloss_morning","gloss_good"],"Release":["gloss_release"],"Food":["gloss_food"],"Good":["gloss_good"],"Namaste":["gloss_namaste"],"Help me":["help_me"],"Congratulations":["gloss_congratulations"]};
+for(const [name,list] of Object.entries(clips)){const b=document.createElement("button");b.textContent=name;b.disabled=true;
+ b.addEventListener("click",()=>frame.contentWindow.postMessage({source:"isl-host",type:"play",payload:JSON.stringify({segments:list.map(x=>({gloss:x,url:"/animations/anim_"+x+".json"})),loop:true})},"*"));document.getElementById("buttons").append(b);}
+window.addEventListener("message",e=>{if(e.source!==frame.contentWindow||e.data?.source!=="isl-unity")return;const d=e.data;
+ if(d.type==="ready"){ready=true;status.textContent="Ready ("+((performance.now()-started)/1000).toFixed(1)+"s)";document.querySelectorAll("button").forEach(b=>b.disabled=false)}
+ if(d.type==="error") status.textContent="Error: "+d.message;
+ events.textContent=(d.type+" "+(d.gloss||d.message||"")+"\n"+events.textContent).slice(0,600)});
+</script></html>

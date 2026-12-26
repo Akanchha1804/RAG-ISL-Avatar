@@ -18,7 +18,8 @@ public sealed class WristPoseCorrectives
     }
 
     readonly List<Entry> _entries = new List<Entry>(6);
-    public int Count => _entries.Count;
+    readonly PalmPoseCorrectives _palm;
+    public int Count => _entries.Count + (_palm?.Count ?? 0);
 
     public WristPoseCorrectives(Transform root, SignRig rig)
     {
@@ -39,6 +40,7 @@ public sealed class WristPoseCorrectives
             Add(renderer, rig.Left?.Hand, "WristFill_L_C", true,
                 new Quaternion(0.6143188f, -0.4387468f, -0.2885216f, -0.5889559f));
         }
+        _palm = new PalmPoseCorrectives(root, rig);
         if (_entries.Count > 0) Debug.Log("[WristPoseCorrectives] bound " + _entries.Count + " skin shapes");
     }
 
@@ -58,6 +60,7 @@ public sealed class WristPoseCorrectives
 
     public void Apply()
     {
+        _palm?.Apply();
         float leftMin = 180f, rightMin = 180f, leftSum = 0f, rightSum = 0f;
         foreach (var entry in _entries)
         {
